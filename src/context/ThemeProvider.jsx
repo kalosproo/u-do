@@ -57,15 +57,22 @@ const pour = (update, from) => {
         { clipPath: drop.frames.map((path) => `path("${path}")`) },
         { duration: INK_MS, fill: "both", pseudoElement: "::view-transition-new(root)" },
       );
-      const paint = () => {
-        if (pouring !== transition) return;
-        ink?.draw(cut.currentTime / INK_MS);
-        requestAnimationFrame(paint);
-      };
-      paint();
-      // The first frame is the slow one: hold the pour for it, or it eats the start.
       cut.pause();
-      requestAnimationFrame(() => requestAnimationFrame(() => cut.play()));
+      // One clock for the cut and the ink, so neither runs ahead on a slow device.
+      // It starts on the second frame: the first is slow, and would eat the start.
+      let start;
+      const paint = (now) => {
+        if (pouring !== transition) return;
+        const t = Math.min(1, (now - (start ?? now)) / INK_MS);
+        cut.currentTime = t * INK_MS;
+        ink?.draw(t);
+        if (t === 1) cut.finish();
+        else requestAnimationFrame(paint);
+      };
+      requestAnimationFrame((now) => {
+        paint(now);
+        requestAnimationFrame((next) => { start = next; });
+      });
     })
     .catch(() => {});
 
