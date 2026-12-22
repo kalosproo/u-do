@@ -1,11 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FiArrowRight, FiCommand, FiX } from "react-icons/fi";
 
-const isTypingTarget = (target) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+import Sheet from "./Sheet";
 
 const NAVIGATION = [
   ["Home", "/", "Overview of your life"],
@@ -19,9 +15,6 @@ const NAVIGATION = [
 
 export default function CommandPalette() {
   const navigate = useNavigate();
-  const labelId = useId();
-  const inputRef = useRef(null);
-  const lastFocusRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -46,50 +39,73 @@ export default function CommandPalette() {
   const execute = (command) => { close(); command.run(); };
 
   useEffect(() => {
-    const onOpen = () => { lastFocusRef.current = document.activeElement; setOpen(true); };
+    const onOpen = () => setOpen(true);
     const onKeyDown = (event) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        if (!open) onOpen();
-        return;
-      }
-      if (!open || isTypingTarget(event.target)) return;
-      if (event.key === "Escape") close();
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      onOpen();
     };
     window.addEventListener("udo:command-palette", onOpen);
     window.addEventListener("keydown", onKeyDown);
-    return () => { window.removeEventListener("udo:command-palette", onOpen); window.removeEventListener("keydown", onKeyDown); };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    inputRef.current?.focus();
-    return () => lastFocusRef.current?.focus?.();
-  }, [open]);
-
-  const selectedIndex = Math.min(activeIndex, Math.max(matches.length - 1, 0));
+    return () => {
+      window.removeEventListener("udo:command-palette", onOpen);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   if (!open) return null;
-  return createPortal(
-    <div className="command-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <section className="command-palette" role="dialog" aria-modal="true" aria-labelledby={labelId}>
-        <div className="command-search-row">
-          <FiCommand aria-hidden="true" />
-          <label id={labelId} className="sr-only" htmlFor="command-search">Command palette</label>
-          <input id="command-search" ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search commands" onKeyDown={(event) => {
-            if (event.key === "ArrowDown") { event.preventDefault(); setActiveIndex((index) => Math.min(index + 1, matches.length - 1)); }
-            if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex((index) => Math.max(index - 1, 0)); }
-            if (event.key === "Enter" && matches[selectedIndex]) execute(matches[selectedIndex]);
-            if (event.key === "Escape") close();
-          }} />
-          <button type="button" className="btn btn-icon" onClick={close} aria-label="Close command palette"><FiX /></button>
-        </div>
-        <div className="command-results" role="listbox" aria-label="Commands">
-          {matches.map((command, index) => <button key={command.label} type="button" className={`command-item ${index === selectedIndex ? "is-active" : ""}`} role="option" aria-selected={index === selectedIndex} onMouseEnter={() => setActiveIndex(index)} onClick={() => execute(command)}><span><strong>{command.label}</strong><small>{command.hint}</small></span><FiArrowRight aria-hidden="true" /></button>)}
-          {!matches.length ? <p className="command-empty">No matching commands.</p> : null}
-        </div>
-        <footer className="command-footer"><span><kbd>↑</kbd><kbd>↓</kbd> to navigate</span><span><kbd>↵</kbd> to select</span><span><kbd>Esc</kbd> to close</span></footer>
-      </section>
-    </div>, document.body
+
+  const selectedIndex = Math.min(activeIndex, Math.max(matches.length - 1, 0));
+  const onKeyDown = (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex(Math.min(selectedIndex + 1, matches.length - 1));
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex(Math.max(selectedIndex - 1, 0));
+    }
+    if (event.key === "Enter" && matches[selectedIndex]) execute(matches[selectedIndex]);
+  };
+
+  return (
+    <Sheet
+      label="Command palette"
+      onClose={close}
+      line={
+        <input
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-results"
+          aria-activedescendant={matches.length ? `command-${selectedIndex}` : undefined}
+          aria-label="Search commands"
+          placeholder="Where to?"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      }
+    >
+      <div id="command-results" className="command-results" role="listbox" aria-label="Commands">
+        {matches.map((command, index) => (
+          <button
+            key={command.label}
+            id={`command-${index}`}
+            ref={index === selectedIndex ? (row) => row?.scrollIntoView({ block: "nearest" }) : undefined}
+            type="button"
+            className={`command-item ${index === selectedIndex ? "is-active" : ""}`}
+            role="option"
+            aria-selected={index === selectedIndex}
+            onMouseMove={() => setActiveIndex(index)}
+            onClick={() => execute(command)}
+          >
+            {command.label}
+            <small>{command.hint}</small>
+          </button>
+        ))}
+        {!matches.length ? <p className="empty">Nothing matches “{query.trim()}”.</p> : null}
+      </div>
+    </Sheet>
   );
 }

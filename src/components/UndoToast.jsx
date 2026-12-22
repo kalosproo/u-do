@@ -17,9 +17,9 @@ function UndoToast({ leading, title, detail, duration, onUndo }) {
   }, [duration]);
 
   return (
-    <div className="undo-toast" role="status" aria-live="polite">
+    <div className="toast undo-toast" role="status" aria-live="polite">
       {leading ? <span className="undo-toast-leading">{leading}</span> : null}
-      <span className="undo-toast-text">
+      <span className="toast-text">
         <strong>{title}</strong>
         {detail ? <small>{detail}</small> : null}
       </span>
@@ -37,7 +37,7 @@ function UndoToast({ leading, title, detail, duration, onUndo }) {
         </svg>
         <span aria-hidden="true">{secondsLeft}</span>
       </span>
-      <button type="button" className="undo-toast-button" onClick={onUndo}>
+      <button type="button" className="btn btn-primary" onClick={onUndo}>
         Undo
       </button>
     </div>
