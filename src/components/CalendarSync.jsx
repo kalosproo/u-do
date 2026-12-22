@@ -4,6 +4,7 @@ import { FiCalendar, FiCopy } from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
 import { getCalendarFeedUrl, googleCalendarUrl, webcalUrl } from "../services/calendarFeed";
 import { friendlyError } from "../utils/friendlyError";
+import "../styles/calendar-sync.css";
 
 /**
  * Calendar sync: one private link that Google Calendar or Apple Calendar
@@ -24,7 +25,7 @@ function CalendarSync() {
     setNote("");
     try {
       setUrl(await getCalendarFeedUrl({ reset }));
-      if (reset) setNote("New link made. The old one has stopped working — add the new one to your calendar.");
+      if (reset) setNote("New link made. The old one has stopped working, so add the new one to your calendar.");
     } catch (error) {
       // A server function that isn't deployed yet answers without CORS
       // headers, which the SDK reports as "internal"; online, that means
@@ -43,7 +44,7 @@ function CalendarSync() {
       await navigator.clipboard.writeText(url);
       setNote("Link copied.");
     } catch {
-      setNote("Couldn't copy — press and hold the link to copy it instead.");
+      setNote("Couldn't copy. Press and hold the link to copy it instead.");
     }
   };
 
@@ -73,13 +74,13 @@ function CalendarSync() {
           </div>
           <div className="calendar-sync-link">
             <code>{url}</code>
-            <button type="button" className="icon-btn" onClick={copy} aria-label="Copy link" title="Copy link">
-              <FiCopy />
+            <button type="button" className="btn btn-icon" onClick={copy} aria-label="Copy link" title="Copy link">
+              <FiCopy aria-hidden="true" />
             </button>
           </div>
           <p className="panel-note">
             Anyone with this link can see your exams and plans, so keep it to yourself.{" "}
-            <button type="button" className="focus-link" onClick={reset} disabled={busy}>
+            <button type="button" className="calendar-sync-reset" onClick={reset} disabled={busy}>
               Reset link
             </button>
           </p>

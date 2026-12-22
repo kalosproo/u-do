@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "../hooks/useAuth";
+import PlannerSheet from "./PlannerSheet";
 import { listExams } from "../services/exams";
 import { createPlan } from "../services/planner";
 import { toDateKey } from "../utils/dateKeys";
@@ -68,79 +69,72 @@ function RevisionPlanner({ onClose, onAdded }) {
   };
 
   return (
-    <div className="autoplan-overlay" role="dialog" aria-modal="true" aria-label="Plan revision">
-      <section className="autoplan-popup revision-popup">
-        <div className="autoplan-header">
-          <h4>Plan revision</h4>
-          <button type="button" className="autoplan-close" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </div>
-
-        <label className="revision-field">
-          <span>Exam</span>
-          {exams === null ? (
-            <span className="autoplan-muted">Loading your exams…</span>
-          ) : (
-            <select value={examId} onChange={(event) => setExamId(event.target.value)}>
-              {exams.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title} · {formatDay(item.date)}
-                </option>
-              ))}
-              <option value="">Another date…</option>
-            </select>
-          )}
-        </label>
-
-        {exams !== null && !exam ? (
-          <label className="revision-field">
-            <span>Exam date</span>
-            <input type="date" min={todayKey} value={customDate} onChange={(event) => setCustomDate(event.target.value)} />
-          </label>
-        ) : null}
-
-        <label className="revision-field">
-          <span>Chapters or topics · one per line</span>
-          <textarea
-            rows={5}
-            value={chapterText}
-            placeholder={"Optics\nWaves\nThermodynamics"}
-            onChange={(event) => setChapterText(event.target.value)}
-          />
-          <small className="autoplan-muted">{chapters.length ? `${chapters.length} of ${MAX_CHAPTERS} max` : ""}</small>
-        </label>
-
-        <label className="revision-check">
-          <input type="checkbox" checked={reviewDay} onChange={(event) => setReviewDay(event.target.checked)} />
-          <span>Keep the day before the exam for a full revision</span>
-        </label>
-
-        {plan.error ? <p className="autoplan-status">{plan.error}</p> : null}
-
-        {plan.items.length ? (
-          <ol className="revision-preview">
-            {plan.items.map((item, index) => (
-              <li key={`${item.date}-${index}`}>
-                <span>{formatDay(item.date)}</span>
-                <strong>{item.title}</strong>
-              </li>
+    <PlannerSheet title="Plan revision" onClose={onClose}>
+      <label className="field">
+        <span>Exam</span>
+        {exams === null ? (
+          <span className="autoplan-muted">Loading your exams…</span>
+        ) : (
+          <select value={examId} onChange={(event) => setExamId(event.target.value)}>
+            {exams.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title} · {formatDay(item.date)}
+              </option>
             ))}
-          </ol>
-        ) : null}
+            <option value="">Another date…</option>
+          </select>
+        )}
+      </label>
 
-        {status ? <p className="autoplan-status">{status}</p> : null}
+      {exams !== null && !exam ? (
+        <label className="field">
+          <span>Exam date</span>
+          <input type="date" min={todayKey} value={customDate} onChange={(event) => setCustomDate(event.target.value)} />
+        </label>
+      ) : null}
 
-        <div className="autoplan-cta-row">
-          <button type="button" className="autoplan-primary" onClick={add} disabled={busy || !plan.items.length}>
-            {busy ? "Adding…" : plan.items.length ? `Add ${plan.items.length} to Planner` : "Add to Planner"}
-          </button>
-          <button type="button" className="autoplan-secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-        </div>
-      </section>
-    </div>
+      <label className="field">
+        <span>
+          Chapters or topics, one per line
+          {chapters.length ? ` (${chapters.length} of ${MAX_CHAPTERS} max)` : ""}
+        </span>
+        <textarea
+          rows={5}
+          value={chapterText}
+          placeholder={"Optics\nWaves\nThermodynamics"}
+          onChange={(event) => setChapterText(event.target.value)}
+        />
+      </label>
+
+      <label className="autoplan-check planner-check">
+        <input type="checkbox" checked={reviewDay} onChange={(event) => setReviewDay(event.target.checked)} />
+        <span>Keep the day before the exam for a full revision</span>
+      </label>
+
+      {plan.error ? <p className="autoplan-status">{plan.error}</p> : null}
+
+      {plan.items.length ? (
+        <ol className="autoplan-rows">
+          {plan.items.map((item, index) => (
+            <li key={`${item.date}-${index}`}>
+              <span>{formatDay(item.date)}</span>
+              <strong>{item.title}</strong>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+
+      {status ? <p className="autoplan-status" role="alert">{status}</p> : null}
+
+      <div className="autoplan-actions">
+        <button type="button" className="btn" onClick={onClose} disabled={busy}>
+          Cancel
+        </button>
+        <button type="button" className="btn btn-primary" onClick={add} disabled={busy || !plan.items.length}>
+          {busy ? "Adding…" : plan.items.length ? `Add ${plan.items.length} to planner` : "Add to planner"}
+        </button>
+      </div>
+    </PlannerSheet>
   );
 }
 

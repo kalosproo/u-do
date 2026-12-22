@@ -1,0 +1,8 @@
+/* Calendar sync, on Profile. */
+.calendar-sync-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.calendar-sync > .btn { align-self: flex-start; }
+.calendar-sync-link { display: flex; align-items: center; gap: var(--s-2); padding: 3px 3px 3px 14px; border-radius: var(--r-sm); background: var(--surface-2); }
+.calendar-sync-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-xs); color: var(--text-muted); }
+.calendar-sync-reset { padding: 0; color: var(--text); font-size: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.calendar-sync-reset:disabled { opacity: 0.5; }
+@media (max-width: 640px) { .calendar-sync-actions .btn, .calendar-sync > .btn { width: 100%; } }
