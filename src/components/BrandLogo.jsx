@@ -1,4 +1,4 @@
-import logoMark from "../assets/udo-logo.svg";
+import logoMark from "../assets/udo-logo.png";
 
 function BrandLogo() {
   return (
