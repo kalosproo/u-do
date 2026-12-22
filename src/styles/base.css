@@ -21,12 +21,10 @@
 }
 .view-sun {
   position: absolute;
-  width: clamp(90px, 11vw, 170px);
+  width: clamp(420px, 56vw, 860px);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--sun) 46%, transparent 71%);
+  background: radial-gradient(closest-side, var(--sun) 15%, color-mix(in srgb, var(--sun) 34%, transparent) 19%, color-mix(in srgb, var(--sun) 12%, transparent) 48%, transparent);
   opacity: var(--sun-strength);
-  box-shadow: 0 0 260px 150px var(--sun-glow);
   transform: translate(-50%, -50%);
 }
 .view-ridges { position: absolute; inset: auto 0 0; width: 100%; height: 62vh; }
@@ -44,6 +42,9 @@
 }
 .view-fog.is-low { bottom: 2vh; animation-duration: 130s; animation-direction: alternate-reverse; }
 @keyframes view-drift { from { transform: translate3d(-9%, 0, 0); } to { transform: translate3d(9%, 0, 0); } }
+
+/* Glass re-blurs whatever moves behind it, so there the fog holds still. */
+:root[data-glass] .view-fog { animation: none; }
 
 /* One context for everything the app draws, above the view. */
 .app-layer { position: relative; z-index: 1; }
@@ -68,6 +69,8 @@ h3, .panel-title { font-size: var(--t-md); font-weight: 600; line-height: var(--
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
 }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
 .empty { padding: var(--s-8) var(--s-4); text-align: center; text-wrap: balance; }
