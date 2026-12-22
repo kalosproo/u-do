@@ -74,7 +74,7 @@ h3, .panel-title { font-size: var(--t-md); font-weight: 600; line-height: var(--
 }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
 .empty { padding: var(--s-8) var(--s-4); text-align: center; text-wrap: balance; }
-.page-error { padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--danger-soft); color: var(--danger); font-size: var(--t-sm); font-weight: 600; }
+.page-error { padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface); color: var(--danger); font-size: var(--t-sm); font-weight: 600; }
 
 /* A line of figures, set straight on the view: no tiles, a hairline between. */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-5) 0; }
