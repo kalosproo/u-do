@@ -1,0 +1,155 @@
+/* =========================================================================
+   HABITS: one line per habit, and the hill its last five weeks have made.
+   ========================================================================= */
+
+/* ---- Where things stand, straight on the view ---------------------------- */
+.habits-page .page-head { flex-direction: column; align-items: stretch; gap: var(--s-2); }
+.habits-tally { min-height: 58px; font-variant-numeric: tabular-nums; }
+.habits-now { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 500; line-height: 1.25; letter-spacing: -0.015em; }
+.habits-now.is-fresh { animation: settle 0.7s var(--ease-out); }
+.habits-facts { margin-top: var(--s-1); color: var(--text-muted); text-wrap: pretty; }
+.habits-facts strong { color: var(--text); font-weight: 650; }
+
+/* ---- The sheet: header, rows and the add line share one set of columns --- */
+.habits-sheet { --cols: 46px minmax(130px, 15rem) minmax(0, 1fr) 7.5rem 40px; --ridge-held: color-mix(in srgb, var(--slate) 52%, var(--surface)); padding-block: var(--s-5); }
+.habits-sheet-head, .habit { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: var(--s-4); }
+.habits-sheet .page-error { margin-top: var(--s-3); }
+.habits-filter { grid-column: 1 / span 2; display: flex; gap: 2px; margin-left: -6px; }
+.habits-filter .chip { min-height: 40px; }
+.habits-filter .chip.active { background: var(--surface-2); color: var(--text); }
+
+.habits-weeks { position: relative; align-self: end; height: 20px; overflow: hidden; font-size: var(--t-xs); color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+.habits-weeks > div { position: absolute; inset: 0 0 0 auto; width: 100%; }
+.habits-weeks span { position: absolute; padding-left: 5px; white-space: nowrap; }
+.habits-weeks .is-today { right: 0; color: var(--text); font-weight: 650; }
+
+/* What the slate stretches are: days missed that a freeze or grace covered. */
+.habits-key { grid-column: 4 / -1; grid-row: 1; align-self: end; display: flex; align-items: center; gap: 6px; height: 20px; font-size: var(--t-xs); color: var(--text-subtle); white-space: nowrap; }
+.habits-key::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--ridge-held); }
+
+.habits-list { list-style: none; }
+.habit { min-height: 76px; }
+
+/* ---- The tick ------------------------------------------------------------ */
+.habit-tick {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  color: transparent;
+  transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease-spring);
+}
+.habit-tick:focus-visible { border-radius: 50%; }
+.habit-tick:active { transform: scale(0.9); }
+.habit-tick svg { width: 22px; height: 22px; stroke-width: 3; }
+.habit.is-ticked .habit-tick { border-color: var(--moss); background: var(--success-soft); color: var(--moss); }
+.habit.is-done .habit-tick { border-color: var(--moss); background: var(--moss); color: var(--accent-contrast); }
+
+.habit-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.habit-name { font-size: 15.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.habit-rate, .habit-state { font-size: 12.5px; line-height: 1.4; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+
+/* ---- The hill: older weeks recede into the mist --------------------------- */
+.habit-ridge {
+  align-self: end;
+  height: 58px;
+  overflow: hidden;
+  border-bottom: 1.5px solid var(--border-strong);
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.42), #000 82%);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.42), #000 82%);
+}
+.habit-ridge svg { display: block; width: 100%; height: 100%; }
+.habit-ridge g { transform-origin: 0 100%; animation: ridge-rise 0.9s var(--ease-out) backwards 0.15s; }
+.habit-ridge rect { transform-box: fill-box; transform-origin: 0 100%; }
+.habit-ridge .is-kept, .habit-ridge .is-today { fill: var(--moss); }
+.habit-ridge .is-held { fill: var(--ridge-held); }
+.habit-ridge .is-now { fill: color-mix(in srgb, var(--moss) 24%, var(--surface)); }
+.habit-ridge-weeks { fill: none; stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.28; }
+@keyframes ridge-rise { from { transform: scaleY(0); } }
+
+/* ---- The streak ---------------------------------------------------------- */
+.habit-streak { display: flex; flex-direction: column; min-width: 0; font-variant-numeric: tabular-nums; }
+.habit-streak-figure { overflow: hidden; font-size: 13px; line-height: 1; color: var(--text-muted); white-space: nowrap; }
+.habit-streak-figure strong { display: inline-block; font-family: var(--font-display); margin-right: 3px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; color: var(--text); }
+.habit-streak.is-onTrack .habit-state { color: var(--success); }
+.habit-streak:is(.is-grace, .is-recovery) .habit-state { color: var(--warning); }
+.habit-streak.is-frozen .habit-state { color: var(--info); }
+.habit-streak.is-broken strong { color: var(--text-subtle); }
+
+.habit-delete { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); color: var(--text-subtle); transition: opacity var(--speed) var(--ease), background-color var(--speed) var(--ease), color var(--speed) var(--ease); }
+.habit-delete svg { width: 16px; height: 16px; }
+
+/* ---- The moment: stamp, today fills, the number turns over --------------- */
+.habit.is-ticked.is-done .habit-tick { animation: stamp 0.42s var(--ease); }
+.habit.is-ticked .is-today { animation: today-fill 0.6s var(--ease-out) backwards 0.1s; }
+.habit.is-ticked.is-done .habit-streak-figure strong { animation: streak-turn 0.5s var(--ease-out) backwards 0.06s; }
+@keyframes today-fill { from { transform: scaleY(0); } }
+@keyframes streak-turn { from { opacity: 0; transform: translate3d(0, 90%, 0); } }
+
+/* ---- Adding one ---------------------------------------------------------- */
+.habit-add { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s-4); margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.habit-add > svg { justify-self: center; width: 20px; height: 20px; color: var(--text-subtle); }
+.habit-add input { margin-left: -14px; width: calc(100% + 14px); background: transparent; }
+.habit-add select { width: auto; background: transparent; color: var(--text-muted); font-weight: 600; }
+
+/* ---- Nothing yet, and not here yet --------------------------------------- */
+.habits-empty { padding: var(--s-6) 0 var(--s-4); }
+.habits-empty svg { display: block; width: 100%; height: 96px; }
+.habits-empty path { fill: none; stroke: var(--moss); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.habits-empty .is-ground { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: none; }
+.habits-empty p { max-width: 46ch; margin-top: var(--s-4); color: var(--text-muted); }
+.habits-loading { animation: appear 0.4s var(--ease) backwards 0.35s; }
+.habits-loading i { display: flex; align-items: center; gap: var(--s-4); height: 76px; }
+.habits-loading i::before, .habits-loading i::after { content: ""; width: 46px; height: 46px; border-radius: 50%; background: var(--surface-2); }
+.habits-loading i::after { width: 150px; height: 14px; border-radius: 7px; }
+
+/* ---- The month, and friends ---------------------------------------------- */
+.habits-below { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.habits-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: var(--s-4); font-size: var(--t-xs); font-variant-numeric: tabular-nums; text-align: center; }
+.habits-month-grid .is-weekday { padding-bottom: 2px; color: var(--text-subtle); font-weight: 600; }
+.habits-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: linear-gradient(to top, var(--heat-1) var(--full), var(--surface-2) 0);
+  color: var(--text);
+}
+.habits-day.is-today { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--moss); font-weight: 700; }
+.habits-day.is-future { background: none; color: var(--text-subtle); }
+
+@media (hover: hover) and (pointer: fine) {
+  .habit-tick:hover { border-color: var(--moss); color: var(--moss); }
+  .habit.is-done .habit-tick:hover { color: var(--accent-contrast); }
+  .habit-delete { opacity: 0; }
+  .habit:hover .habit-delete, .habit-delete:focus-visible { opacity: 1; }
+  .habit-delete:hover { background: var(--danger-soft); color: var(--danger); }
+}
+
+@media (max-width: 900px) {
+  .habits-sheet { --cols: 46px minmax(0, 11rem) minmax(0, 1fr) 6.5rem 40px; }
+  .habits-weeks span { padding-left: 3px; font-size: 11px; }
+}
+
+@media (max-width: 640px) {
+  .habits-below { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .habits-sheet { --cols: 46px minmax(0, 1fr) auto 32px; }
+  .habits-sheet-head, .habit { column-gap: var(--s-3); }
+  .habit { padding-block: var(--s-3); row-gap: var(--s-2); }
+  /* Two weeks instead of five: the same drawing, two and a half times wider. */
+  .habit-ridge, .habits-weeks { grid-column: 1 / -1; grid-row: 2; }
+  .habit > .habit-streak { grid-column: 3; grid-row: 1; }
+  .habit > .habit-delete { grid-column: 4; grid-row: 1; width: 40px; margin-right: -8px; }
+  .habit-ridge { height: 52px; }
+  .habit-ridge svg, .habits-weeks > div { width: 250%; }
+  .habit-ridge svg { margin-left: -150%; }
+  .habits-key { grid-column: 3 / -1; align-self: center; }
+  .habits-weeks { margin-top: var(--s-3); }
+  .habit-streak { align-items: flex-end; }
+  .habit-streak-figure strong { font-size: 26px; }
+  .habit-add { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s-1); }
+  .habit-add > svg { display: none; }
+  .habit-add input { margin-left: 0; padding-left: 0; width: 100%; }
+}

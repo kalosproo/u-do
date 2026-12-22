@@ -509,8 +509,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .task-check.checked { background: var(--success); border-color: var(--success); color: var(--accent-contrast); }
-.task-delete, .habit-delete, .delete-icon { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
-.task-delete:hover, .habit-delete:hover, .delete-icon:hover { color: var(--danger); }
+.task-delete, .delete-icon { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
+.task-delete:hover, .delete-icon:hover { color: var(--danger); }
 
 /* In a 155px day column the delete icon was holding 21px of the title's width
    open at all times, which is what broke "Groceries" across two lines. Where
@@ -533,68 +533,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 /* =========================================================================
-   HABITS
+   STREAKS: the dashboard's habit rows
    ========================================================================= */
-.habits-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
-
-.habits-filter-group { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-
-.habits-add-bar { display: grid; grid-template-columns: 1fr 140px auto; gap: var(--s-2); }
-
-.habits-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: var(--s-4);
-  align-items: start;
-}
-
-/* The right column (consistency + calendar) runs about twice the height of
-   Today, which left a screen-high void under Today and pushed Friends' streaks
-   below everything. Spanning the right column across both rows lets the left
-   column stack, so the two sides end together and the void is gone. Placement
-   is desktop-only; on one column the cards fall back to source order. */
-.habits-grid > .habits-today { grid-column: 1; grid-row: 1; }
-.habits-grid > .right-panel { grid-column: 2; grid-row: 1 / span 2; }
-.habits-grid > .habits-social { grid-column: 1; grid-row: 2; }
-
-.right-panel { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-
-.today-list { display: flex; flex-direction: column; gap: var(--s-2); }
-
-.habit-row {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-elevated);
-  transition: border-color var(--speed) var(--ease);
-}
-
-.habit-row:hover { border-color: var(--border-strong); }
-.habit-row.is-done { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
-
-.habit-checkbox {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  color: transparent;
-  flex-shrink: 0;
-  transition: background var(--speed) var(--ease);
-}
-
-.habit-checkbox.checked { background: var(--success); border-color: var(--success); color: var(--accent-contrast); }
-.habit-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.habit-name { font-size: 13.5px; font-weight: 550; overflow-wrap: anywhere; }
-.habit-sub { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 11.5px; color: var(--text-muted); }
-.habit-side { display: flex; align-items: center; gap: var(--s-3); flex-shrink: 0; }
-
 .streak-badge {
   display: inline-flex;
   align-items: baseline;
@@ -609,59 +549,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .state-grace { color: var(--warning); }
 .state-frozen { color: var(--info); }
 .state-broken { color: var(--text-subtle); }
-
-.analytics-list { display: flex; flex-direction: column; }
-
-.analytics-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-3) 0;
-  border-top: 1px solid var(--border);
-}
-
-.analytics-list > :first-child { border-top: none; }
-.analytics-card > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.analytics-trend strong { font-size: 15px; font-variant-numeric: tabular-nums; }
-
-.month-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
-
-.month-weekdays,
-.month-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-}
-
-.month-weekdays {
-  margin-bottom: 4px;
-  font-size: 10.5px;
-  color: var(--text-subtle);
-  text-align: center;
-  font-weight: 600;
-}
-
-.month-cell {
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  font-size: 11px;
-  background: var(--surface-2);
-  color: var(--text-muted);
-}
-
-.month-empty { background: transparent; }
-/* A logged day used --success (#e5e5e5), which turned a good week into a block
-   of white tiles loud enough to pull the eye off the rest of the page. */
-.month-done { background: var(--heat-4); color: var(--accent-contrast); font-weight: 600; }
-/* Today is a ring with bold text, readable whether or not it is ticked yet.
-   Days still to come fade back so the month reads as "so far". */
-.month-today { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); font-weight: 700; }
-.month-done.month-today { box-shadow: inset 0 0 0 2px var(--heat-4), inset 0 0 0 4px var(--bg); color: var(--accent-contrast); }
-.month-future { background: transparent; border: 1px solid var(--border); color: var(--text-subtle); opacity: 0.7; }
 
 /* =========================================================================
    FINANCE
@@ -1321,8 +1208,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .column-list.is-scrollable { max-height: min(58vh, 560px); padding-right: 2px; }
 .day-body.is-scrollable { max-height: min(46vh, 420px); padding-right: 2px; }
-.today-list.is-scrollable { max-height: min(56vh, 520px); padding-right: 2px; }
-.analytics-list.is-scrollable { max-height: 300px; padding-right: 2px; }
 .friends-list.is-scrollable { max-height: min(60vh, 620px); padding-right: 2px; }
 .friends-request-list.is-scrollable { max-height: 280px; padding-right: 2px; }
 
@@ -1631,10 +1516,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
      consumes the swipe, and the page appears stuck. The cap is a desktop
      affordance where a mouse can reach a scrollbar. */
   .column-list.is-scrollable,
-  .today-list.is-scrollable,
   .friends-list.is-scrollable,
-  .friends-request-list.is-scrollable,
-  .analytics-list.is-scrollable { max-height: none; overflow: visible; }
+  .friends-request-list.is-scrollable { max-height: none; overflow: visible; }
 
   .sidebar {
     transform: translateX(-100%);
@@ -1688,16 +1571,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .dash-col-6,
   .dash-col-4 { grid-column: span 12; }
 
-  .habits-grid { grid-template-columns: 1fr; }
-
-  /* Source order again, so Today is still followed by consistency and the
-     calendar rather than by the friends card. */
-  .habits-grid > .habits-today,
-  .habits-grid > .right-panel,
-  .habits-grid > .habits-social {
-    grid-column: auto;
-    grid-row: auto;
-  }
   .finance-grid { grid-template-columns: 1fr; }
   .kanban-grid { grid-template-columns: 1fr; }
   .task-compose { grid-template-columns: 1fr 1fr; }
@@ -1734,7 +1607,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
   /* Full-width, thumb-sized controls. */
   .task-compose,
-  .habits-add-bar,
   .history-filters { grid-template-columns: 1fr; }
 
   /* Tasks: title and Add span the row; date/time and priority/repeat pair up,
@@ -1761,7 +1633,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
   /* Filter rows scroll sideways instead of wrapping into a tall stack. */
   .tasks-filter-row,
-  .habits-filter-group,
   .friends-mode-row,
   .chart-toggle {
     flex-wrap: nowrap;
@@ -1771,7 +1642,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   }
 
   .tasks-filter-row::-webkit-scrollbar,
-  .habits-filter-group::-webkit-scrollbar,
   .chart-toggle::-webkit-scrollbar { display: none; }
 
   .chip,
@@ -1923,7 +1793,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
   .day-body.is-scrollable { max-height: 60vh; }
 
-  .month-cell { font-size: 10px; }
   .activity-cell { width: 10px; height: 10px; }
 
   .table th:nth-child(3),
