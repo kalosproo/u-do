@@ -137,7 +137,7 @@
   --sun: #f4f4f4;
   --disc: #000;
   --disc-rim: rgba(255, 255, 255, 0.55);
-  --disc-halo: rgba(255, 255, 255, 0.17);
+  --disc-halo: rgba(255, 255, 255, 0.24);
   --fog: rgba(255, 255, 255, 0.05);
 }
 
@@ -198,7 +198,7 @@
    sheets with a lit rim, over a silver view with enough in it to see through.
    ========================================================================= */
 :root[data-glass] {
-  --glass: blur(20px);
+  --glass: blur(18px);
   --wash: 0.7;
   --text-subtle: var(--text-muted);
 }
@@ -221,8 +221,8 @@
   --surface-hover: rgba(255, 255, 255, 0.7);
   --bg-elevated: rgba(255, 255, 255, 0.72);
   --border: rgba(0, 0, 0, 0.12);
-  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.9), inset -1px -1px 0 rgba(255, 255, 255, 0.4), 0 20px 44px -20px rgba(0, 0, 0, 0.4);
-  --shadow-lg: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(255, 255, 255, 0.5), 0 34px 80px -24px rgba(0, 0, 0, 0.55);
+  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.5), inset 0 0 26px rgba(255, 255, 255, 0.34), 0 20px 44px -20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(255, 255, 255, 0.6), inset 0 0 30px rgba(255, 255, 255, 0.4), 0 34px 80px -24px rgba(0, 0, 0, 0.55);
 }
 :root[data-glass][data-theme="dark"] {
   --bg: #242424;
@@ -243,10 +243,12 @@
   --surface-2: rgba(255, 255, 255, 0.1);
   --surface-hover: rgba(255, 255, 255, 0.17);
   --bg-elevated: rgba(34, 34, 34, 0.7);
-  --disc-halo: rgba(255, 255, 255, 0.26);
+  --disc: #686868;           /* a moon behind smoked glass, kept grey so text can cross it */
+  --disc-rim: #969696;
+  --disc-halo: rgba(255, 255, 255, 0.24);
   --border: rgba(255, 255, 255, 0.13);
-  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.28), inset -1px -1px 0 rgba(255, 255, 255, 0.09), 0 20px 44px -18px rgba(0, 0, 0, 0.7);
-  --shadow-lg: inset 1px 1px 0 rgba(255, 255, 255, 0.34), inset -1px -1px 0 rgba(255, 255, 255, 0.12), 0 34px 80px -22px rgba(0, 0, 0, 0.85);
+  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.36), inset -1px -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 28px rgba(255, 255, 255, 0.07), 0 20px 44px -18px rgba(0, 0, 0, 0.7);
+  --shadow-lg: inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -1px -1px 0 rgba(255, 255, 255, 0.16), inset 0 0 32px rgba(255, 255, 255, 0.08), 0 34px 80px -22px rgba(0, 0, 0, 0.85);
 }
 /* No blur, no glass: fall back to solid sheets rather than text on scenery. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

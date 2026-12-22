@@ -63,6 +63,9 @@ const pour = (update, from) => {
         requestAnimationFrame(paint);
       };
       paint();
+      // The first frame is the slow one: hold the pour for it, or it eats the start.
+      cut.pause();
+      requestAnimationFrame(() => requestAnimationFrame(() => cut.play()));
     })
     .catch(() => {});
 

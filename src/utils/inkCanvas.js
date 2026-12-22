@@ -87,8 +87,8 @@ export const inkCanvas = (drop, color) => {
   if (!program) return null;
 
   const { innerWidth: width, innerHeight: height } = window;
-  // Ink is soft, so a big or dense screen gains nothing from every pixel.
-  const scale = Math.min(1, 1440 / Math.max(width, height));
+  // Ink is soft, so every screen draws about a phone's worth of pixels.
+  const scale = Math.min(1, Math.sqrt(400_000 / (width * height)));
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   canvas.className = "ink";
@@ -98,9 +98,9 @@ export const inkCanvas = (drop, color) => {
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.bindAttribLocation(program, 0, "p");
-  gl.vertexAttribPointer(gl.getAttribLocation(program, "p"), 2, gl.FLOAT, false, 0, 0);
+  const corner = gl.getAttribLocation(program, "p");
+  gl.enableVertexAttribArray(corner);
+  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
 
   const at = (name) => gl.getUniformLocation(program, name);
   gl.uniform2f(at("size"), canvas.width, canvas.height);

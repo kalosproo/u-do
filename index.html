@@ -23,6 +23,20 @@
     <!-- Set per page by IndexingPolicy: public pages indexable, the app not. -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#000" />
+    <!-- Before the first paint, or White and Glass open with a flash of black.
+         Same rule as ThemeProvider and sky.js; sky.test.mjs holds them together. -->
+    <script id="first-theme">
+      try {
+        const theme = localStorage.getItem("u_do_theme");
+        const now = new Date();
+        const hour = now.getHours() + now.getMinutes() / 60;
+        const root = document.documentElement;
+        root.toggleAttribute("data-glass", theme === "glass");
+        root.dataset.theme = theme === "light" || (theme === "glass" && hour >= 6 && hour < 18.5) ? "light" : "dark";
+      } catch {
+        /* No storage: Black, as in the stylesheet. */
+      }
+    </script>
     <link rel="canonical" href="https://u-do-sigma.vercel.app/" />
     <meta property="og:title" content="U.Do — Tasks, Habits, Planning &amp; Finance" />
     <meta property="og:description" content="A calm personal command center for tasks, habits, planning, finance, and friends." />

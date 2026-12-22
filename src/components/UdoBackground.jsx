@@ -23,7 +23,7 @@ export default function UdoBackground() {
 
   return (
     <div className="view" aria-hidden="true">
-      <span className="view-sun" style={{ left: `${sky.x}%`, top: `${sky.y}%` }} />
+      <span className="view-sun" style={{ "--x": `${sky.x}%`, "--y": `${sky.y}%` }} />
       <svg className="view-ridges" viewBox="0 0 1440 480" preserveAspectRatio="none">
         {RIDGES.map((d, i) => (
           <g key={d} style={{ "--ridge": `var(--ridge-${i + 1})` }}>

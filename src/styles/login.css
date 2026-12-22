@@ -1,6 +1,9 @@
 /* LOGIN: the view on one side, one calm sheet with the form on the other. */
 .login { min-height: 100dvh; display: grid; grid-template-columns: 1fr minmax(440px, 40vw); }
 
+/* Here the view has one job, so the sun holds still in the gap under the title. */
+.view:has(~ .app-layer .login) .view-sun { left: 50%; top: 60%; }
+
 .login-view { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: var(--s-5) var(--s-10); }
 .login-home { align-self: flex-start; display: flex; align-items: center; min-height: 44px; border-radius: var(--r-sm); }
 .login-home .brand { padding: 0; }

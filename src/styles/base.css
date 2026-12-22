@@ -19,11 +19,17 @@
   pointer-events: none;
   background: linear-gradient(180deg, var(--sky-top), var(--sky-low) 74%);
 }
+/* Big and low, so it lights the sheets from behind and leaves the titles alone. */
 .view-sun {
   position: absolute;
-  width: clamp(420px, 56vw, 860px);
+  left: var(--x, 0);
+  top: var(--y, 0);
+  width: clamp(640px, 150vmin, 1700px);
   aspect-ratio: 1;
-  background: radial-gradient(closest-side, var(--disc) 14.7%, var(--disc-rim) 15.1%, var(--disc-halo) 18%, transparent);
+  background: radial-gradient(closest-side, var(--disc) 39.6%, var(--disc-rim) 40%, var(--disc-halo) 40.6%, transparent);
+  /* It sinks into the hills, which are thin enough to show its foot. */
+  -webkit-mask: linear-gradient(#000 50%, transparent 64%);
+  mask: linear-gradient(#000 50%, transparent 64%);
   transform: translate(-50%, -50%);
 }
 /* Never narrower than 1000px, or a phone squeezes the hills into spikes. */

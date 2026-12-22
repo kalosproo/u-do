@@ -139,6 +139,9 @@
 /* The sun crosses the sky as the day is scrolled through. Where that isn't
    supported, or motion is unwelcome, the sun simply stays at its real hour. */
 .land-orb { display: none; }
+.land-orb .view-sun { scale: 0.3; -webkit-mask: none; mask: none; }
+/* Clear of the headline at the top and at the foot, whatever the hour. */
+.view:has(~ .app-layer .landing) .view-sun { left: 78%; top: 71%; }
 @supports ((animation-timeline: --x) and (timeline-scope: --x)) {
   @media (prefers-reduced-motion: no-preference) {
     :root:has(.land-passing) { timeline-scope: --land-day; }
