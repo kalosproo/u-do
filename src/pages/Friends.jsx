@@ -1,16 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import {
-  FiCheck,
-  FiChevronDown,
-  FiCopy,
-  FiRefreshCw,
-  FiSearch,
-  FiShare2,
-  FiUserPlus,
-  FiX,
-} from "react-icons/fi";
+import { FiCheck, FiChevronDown, FiCopy, FiRefreshCw, FiSearch, FiShare2, FiUserPlus, FiX } from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
 import {
   CLAIM_ERRORS,
@@ -23,6 +14,7 @@ import {
   declineFriendRequest,
   findUserByInviteCode,
   findUserByUsername,
+  getFriendSummary,
   getMyProfile,
   getRelationship,
   mutualFriendsWith,
@@ -39,34 +31,16 @@ import { fetchHabits } from "../services/habits";
 import ClearDataButton from "../components/ClearDataButton";
 import PageMenu, { PageMenuLabel } from "../components/PageMenu";
 import FriendsFocusing from "../components/focus/FriendsFocusing";
+import { WeekChain } from "../components/FriendStreaks";
 import UndoToast from "../components/UndoToast";
+import { byStreak, cardAge, checkedIn, friendWeek, habitWeek, keepsDays, streakUnit, unitFor } from "../utils/friendWeek";
+import "../styles/friends.css";
 
-const SEARCH_MODES = [
-  ["username", "By username"],
-  ["code", "By invite code"],
-];
+const RATE_SPAN = { daily: "30 days", weekly: "12 weeks" };
+const NO_DAYS = Array(7).fill(null);
 
-const unitFor = (frequency) => (frequency === "weekly" ? "week" : "day");
-
-function HabitRow({ habit }) {
-  return (
-    <div className="friend-habit-row">
-      <span className="friend-habit-title">{habit.title}</span>
-
-      <div className="tiny-dots" aria-hidden>
-        {(habit.dots || []).map((done, index) => (
-          <em key={`${habit.id}-${index}`} className={done ? "dot-filled" : "dot-empty"} />
-        ))}
-      </div>
-
-      <small className="friend-habit-rate">{habit.completionRate}%</small>
-      <strong className="friend-habit-streak">
-        {habit.streak} {unitFor(habit.frequency)}
-        {habit.streak === 1 ? "" : "s"}
-      </strong>
-    </div>
-  );
-}
+const mutualLine = ({ count, names }) =>
+  `${count} mutual ${count === 1 ? "friend" : "friends"} · ${names.join(", ")}${count > names.length ? " and more" : ""}`;
 
 function Avatar({ person }) {
   const label = person.displayName || person.username || "U";
@@ -75,7 +49,140 @@ function Avatar({ person }) {
     return <img src={person.photoURL} alt="" className="friend-avatar friend-avatar-image" />;
   }
 
-  return <span className="friend-avatar">{label.trim().charAt(0).toUpperCase()}</span>;
+  return (
+    <span className="friend-avatar" aria-hidden="true">
+      {label.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function Who({ person, note }) {
+  return (
+    <span className="friends-who">
+      <strong>{person.displayName || "U.Do user"}</strong>
+      {person.username ? <small>@{person.username}</small> : null}
+      {note ? <small>{note}</small> : null}
+    </span>
+  );
+}
+
+/** The last seven dates, today last, heading the column every string of beads hangs in. */
+function WeekHead() {
+  const today = new Date();
+  return (
+    <div className="person-cols people-week" aria-hidden="true">
+      <span className="people-week-days">
+        {NO_DAYS.map((_, index) => {
+          const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + index);
+          return <span key={index}>{date.toLocaleDateString("en", { weekday: "narrow" })}</span>;
+        })}
+      </span>
+    </div>
+  );
+}
+
+/** Rows with nobody in them: the shape of the list while it loads, or before anyone joins. */
+function EmptySeats({ count }) {
+  return Array.from({ length: count }, (_, index) => (
+    <li key={index} className="person is-empty" aria-hidden="true">
+      <div className="person-cols person-line">
+        <span className="friend-avatar" />
+        <span className="friends-who">
+          <i />
+          <i />
+        </span>
+        <WeekChain days={NO_DAYS} />
+      </div>
+    </li>
+  ));
+}
+
+/** Friends you share with someone already on your list, looked up when their row opens. */
+function Mutuals({ uid, friendUid }) {
+  const [mutuals, setMutuals] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    mutualFriendsWith(uid, friendUid)
+      .then((found) => !cancelled && setMutuals(found))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, friendUid]);
+
+  return mutuals?.count ? <span>{mutualLine(mutuals)}</span> : null;
+}
+
+/**
+ * One person: their week and streak on the line, their habits underneath in
+ * the same columns when it is open.
+ */
+function Person({ person, isMe = false, isNew = false, open, onToggle, children }) {
+  const { summary } = person;
+  const tracks = summary?.totalCount > 0;
+
+  return (
+    <li className={`person${isMe ? " is-me" : ""}${isNew ? " is-new" : ""}${open ? " is-open" : ""}`}>
+      <button type="button" className="person-cols person-line" onClick={onToggle} aria-expanded={open}>
+        <Avatar person={person} />
+        <Who person={isMe ? { ...person, displayName: "You" } : person} note={isMe ? "What friends see" : checkedIn(summary)} />
+        {tracks ? (
+          <>
+            {keepsDays(summary) ? <WeekChain days={friendWeek(summary)} /> : <span className="person-quiet">Weekly habits</span>}
+            <span className="person-streak">
+              <strong>{summary.longestStreak}</strong>
+              <small>{streakUnit(summary)}</small>
+              <span className="sr-only">best streak</span>
+            </span>
+          </>
+        ) : (
+          <span className="person-quiet">{summary ? "No habits yet" : "Nothing shared yet"}</span>
+        )}
+        <FiChevronDown className="person-chevron" aria-hidden="true" />
+      </button>
+
+      {open ? (
+        <div className="person-body">
+          {!summary ? (
+            <p className="panel-note">
+              {isMe ? (
+                <>
+                  Friends see nothing yet. {person.username ? "Open" : "Pick a username, then open"}{" "}
+                  <Link to="/habits">Habits</Link> once and your week shows up here.
+                </>
+              ) : (
+                "Nothing shared yet. They need to open their Habits page once."
+              )}
+            </p>
+          ) : !tracks ? (
+            <p className="panel-note">No habits tracked yet.</p>
+          ) : (
+            <ul className="person-habits">
+              {summary.habits.map((habit) => (
+                <li key={habit.id} className="person-cols">
+                  <span className="person-habit-title">
+                    {habit.title}
+                    <small>
+                      {habit.completionRate}% of the last {RATE_SPAN[habit.frequency] || RATE_SPAN.daily}
+                    </small>
+                  </span>
+                  <WeekChain
+                    days={habitWeek(habit, cardAge(summary))}
+                    unit={habit.frequency === "weekly" ? "weeks" : "days"}
+                  />
+                  <span className="person-streak">
+                    {habit.streak} <small>{unitFor(habit.streak, habit.frequency)}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {children}
+        </div>
+      ) : null}
+    </li>
+  );
 }
 
 const UNDO_MS = 10000;
@@ -89,6 +196,12 @@ function Friends() {
   const [profile, setProfile] = useState(null);
   const [usernameInput, setUsernameInput] = useState("");
   const [savingUsername, setSavingUsername] = useState(false);
+
+  const [mySummary, setMySummary] = useState(null);
+  const [profileReady, setProfileReady] = useState(false);
+  const [arrivedByLink, setArrivedByLink] = useState(false);
+  const [joinedUid, setJoinedUid] = useState("");
+  const [listFailed, setListFailed] = useState(false);
 
   const [searchMode, setSearchMode] = useState("username");
   const [searchValue, setSearchValue] = useState("");
@@ -143,6 +256,7 @@ function Friends() {
       setRequests(incoming.value.filter((item) => !isPending("request", item.uid)));
     }
     if (sent.status === "fulfilled") setOutgoing(sent.value);
+    setListFailed(mine.status === "rejected");
     if (mine.status === "fulfilled") setFriends(mine.value.filter((item) => !isPending("friend", item.uid)));
 
     // Name what actually failed rather than blaming the whole page.
@@ -154,7 +268,7 @@ function Friends() {
 
     setStatus(
       failed.length
-        ? `Couldn't load ${failed.join(" or ")}. If this persists the Firestore rules may not be deployed.`
+        ? `Couldn't load ${failed.join(" or ")}. Check your connection and refresh.`
         : ""
     );
     setLoading(false);
@@ -174,6 +288,12 @@ function Friends() {
         setProfile(myProfile);
         setUsernameInput(myProfile?.username || "");
       })
+      .catch(() => {})
+      .finally(() => !cancelled && setProfileReady(true));
+
+    // Your own card, the very one friends are shown.
+    getFriendSummary(user.uid)
+      .then((mine) => !cancelled && setMySummary(mine))
       .catch(() => {});
 
     refresh();
@@ -224,6 +344,7 @@ function Friends() {
     if (!invitedCode || !user) return;
 
     const code = normalizeInviteCode(invitedCode);
+    setArrivedByLink(true);
     setSearchMode("code");
     setSearchValue(code);
     runSearch("code", code);
@@ -466,13 +587,13 @@ function Friends() {
 
   if (!user) {
     return (
-      <section className="friends-page">
+      <section className="page friends-page">
         <header className="page-head">
           <h1 className="page-title">Friends</h1>
         </header>
-        <article className="wire-card friends-empty">
+        <article className="panel friends-signed-out">
           <p>Log in to share your streaks and follow your friends&apos; habits.</p>
-          <button type="button" className="button-primary" onClick={() => navigate("/login")}>
+          <button type="button" className="btn btn-primary" onClick={() => navigate("/login")}>
             Log in
           </button>
         </article>
@@ -481,24 +602,23 @@ function Friends() {
   }
 
   const query = friendFilter.trim().toLowerCase();
+  const me = { uid: user.uid, displayName: user.displayName, photoURL: user.photoURL, username: profile?.username, summary: mySummary };
   // Longest streak first: the list reads as who's keeping it up, not as an
-  // address book. Ties fall back to the name so the order never jumps around.
-  const shownFriends = friends
+  // address book. You sit wherever your own streak puts you.
+  const shownPeople = friends
     .filter((friend) =>
       !query ||
       String(friend.displayName || "").toLowerCase().includes(query) ||
       String(friend.username || "").toLowerCase().includes(query)
     )
-    .sort(
-      (a, b) =>
-        (b.summary?.longestStreak || 0) - (a.summary?.longestStreak || 0) ||
-        String(a.displayName || "").localeCompare(String(b.displayName || ""))
-    );
+    .concat(query ? [] : me)
+    .sort(byStreak);
+  const keptToday = friends.filter((friend) => friendWeek(friend.summary)[6] > 0).length;
 
   // With one or two friends everything is open; past that, cards start
   // folded so the list stays scannable. Tapping flips just that one.
-  const startsOpen = friends.length <= 2;
-  const isOpen = (uid) => toggled.has(uid) !== startsOpen;
+  const startsOpen = (uid) => friends.length <= 2 && uid !== user.uid;
+  const isOpen = (uid) => toggled.has(uid) !== startsOpen(uid);
   const toggle = (uid) =>
     setToggled((current) => {
       const next = new Set(current);
@@ -507,397 +627,409 @@ function Friends() {
       return next;
     });
 
-  const focusAdd = () => {
-    const input = document.getElementById("friends-add-input");
+  const focusField = (id) => {
+    const input = document.getElementById(id);
     input?.scrollIntoView({ behavior: "smooth", block: "center" });
     input?.focus({ preventScroll: true });
   };
 
+  const accept = (uid) => {
+    setJoinedUid(uid);
+    handleAccept(uid);
+  };
+
+  const switchSearchMode = () => {
+    setSearchMode(searchMode === "code" ? "username" : "code");
+    setSearchValue("");
+    setSearchResult(null);
+  };
+
+  const waysIn = (
+    <>
+      {inviteLink ? (
+        <button type="button" className="btn btn-primary" onClick={shareInvite}>
+          <FiShare2 aria-hidden="true" /> Share your link
+        </button>
+      ) : (
+        <button type="button" className="btn btn-primary" onClick={() => focusField("friends-handle-input")}>
+          Pick a username
+        </button>
+      )}
+      <button type="button" className="btn" onClick={() => focusField("friends-add-input")}>
+        <FiUserPlus aria-hidden="true" /> Add someone
+      </button>
+    </>
+  );
+
+  const handleField = (
+    <>
+      <div className="friends-field">
+        <span className="friends-at" aria-hidden="true">@</span>
+        <input
+          id="friends-handle-input"
+          placeholder="yourname"
+          value={usernameInput}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck="false"
+          aria-label="Your username"
+          onChange={(event) => setUsernameInput(normalizeUsername(event.target.value))}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") handleClaimUsername();
+          }}
+        />
+        <button type="button" className="btn btn-primary" onClick={handleClaimUsername} disabled={savingUsername}>
+          {savingUsername ? "Saving..." : profile?.username ? "Change" : "Claim"}
+        </button>
+      </div>
+      <p className="panel-note">
+        Letters, numbers and underscores, 3 to 20 characters.
+        {profile?.username ? " Changing it frees the old one." : ""}
+      </p>
+    </>
+  );
+
   return (
-    <section className="friends-page">
-      <header className="page-head">
-        <div className="page-head-row">
-          <div>
-            <h1 className="page-title">Friends</h1>
-            <p className="page-sub">
-              Friends see your habit names, streaks and completion rates — nothing else.
-            </p>
+    <>
+      <section className={`page friends-page settle${arrivedByLink ? " is-invited" : ""}${profileReady && !profile?.username ? " is-unnamed" : ""}`}>
+        <header className="page-head">
+          <div className="page-head-row">
+            <div>
+              <h1 className="page-title">Friends</h1>
+              <p className="page-sub">
+                Friends see your habit names, streaks and when you last checked in. Never your tasks, plans or money.
+              </p>
+            </div>
+
+            <PageMenu label="Friend actions">
+              <PageMenuLabel>Danger zone</PageMenuLabel>
+              <ClearDataButton
+                label="Remove all friends"
+                noun="friendships and pending requests"
+                count={friends.length + requests.length}
+                clear={clearFriendGraph}
+                onCleared={refresh}
+              />
+            </PageMenu>
           </div>
 
-          <PageMenu label="Friend actions">
-            <PageMenuLabel>Danger zone</PageMenuLabel>
-            <ClearDataButton
-              label="Remove all friends"
-              noun="friendships and pending requests"
-              count={friends.length + requests.length}
-              clear={clearFriendGraph}
-              onCleared={refresh}
-            />
-          </PageMenu>
-        </div>
-      </header>
+          {/* Where the page is one column, inviting sits below the whole list. */}
+          {profileReady && friends.length > 0 ? <div className="friends-ways is-shortcut">{waysIn}</div> : null}
+        </header>
 
-      {/* Up here rather than under the last card, where on a phone it landed
-          off screen and a copied link looked like a button that did nothing. */}
+        <div className="friends-main">
+          {/* Only when there is something to answer, and then first. */}
+          {requests.length > 0 ? (
+            <section className="panel friends-asking">
+              <h2 className="panel-title">
+                {requests.length === 1 ? "1 friend request" : `${requests.length} friend requests`}
+              </h2>
+              <ul>
+                {requests.map((request) => (
+                  <li key={request.uid} className="friends-person">
+                    <Avatar person={request} />
+                    <Who person={request} />
+                    <span className="friends-answers">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => accept(request.uid)}
+                        disabled={busyUid === request.uid}
+                        aria-label={`Accept request from ${request.displayName || "them"}`}
+                      >
+                        <FiCheck aria-hidden="true" /> {busyUid === request.uid ? "Accepting..." : "Accept"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => handleDecline(request)}
+                        disabled={busyUid === request.uid}
+                        aria-label={`Delete request from ${request.displayName || "them"}`}
+                      >
+                        Delete
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <FriendsFocusing compact />
+
+          <section className="panel people" aria-busy={loading}>
+            <div className="people-head">
+              <h2 className="panel-title">Your friends</h2>
+              <p className="panel-note">
+                {loading
+                  ? "Checking..."
+                  : keptToday
+                    ? `${keptToday} of ${friends.length} kept going today`
+                    : friends.length
+                      ? `${friends.length} ${friends.length === 1 ? "friend" : "friends"}`
+                      : ""}
+              </p>
+              {friends.length > 4 ? (
+                <label className="people-find">
+                  <FiSearch aria-hidden="true" />
+                  <input
+                    placeholder="Find a friend"
+                    value={friendFilter}
+                    onChange={(event) => setFriendFilter(event.target.value)}
+                    aria-label="Find a friend"
+                  />
+                </label>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={refresh}
+                disabled={loading}
+                aria-label="Check for new friends and requests"
+                title="Check for new friends and requests"
+              >
+                <FiRefreshCw aria-hidden="true" />
+              </button>
+            </div>
+
+            {loading && friends.length === 0 ? (
+              <ul className="people-list" aria-label="Loading your friends">
+                <EmptySeats count={4} />
+              </ul>
+            ) : listFailed && friends.length === 0 ? (
+              <div className="people-empty">
+                <p>Your friends couldn&apos;t be loaded. They&apos;re still there.</p>
+                <button type="button" className="btn" onClick={refresh}>
+                  Try again
+                </button>
+              </div>
+            ) : shownPeople.length === 0 ? (
+              <p className="empty">No friend matches &ldquo;{friendFilter}&rdquo;.</p>
+            ) : (
+              <>
+                <WeekHead />
+                <ul className="people-list">
+                  {shownPeople.map((person) =>
+                    person === me ? (
+                      <Person key={me.uid} person={me} isMe open={isOpen(me.uid)} onToggle={() => toggle(me.uid)} />
+                    ) : (
+                      <Person
+                        key={person.uid}
+                        person={person}
+                        isNew={person.uid === joinedUid}
+                        open={isOpen(person.uid)}
+                        onToggle={() => toggle(person.uid)}
+                      >
+                        <div className="person-foot">
+                          <p>
+                            {person.summary?.totalCount ? (
+                              <span>
+                                {person.summary.doneCount} of {person.summary.totalCount} done
+                              </span>
+                            ) : null}
+                            {person.badgeCount ? (
+                              <span>
+                                {person.badgeCount} {person.badgeCount === 1 ? "badge" : "badges"}
+                              </span>
+                            ) : null}
+                            <Mutuals uid={user.uid} friendUid={person.uid} />
+                          </p>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => handleRemove(person)}
+                            aria-label={`Remove ${person.displayName}`}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </Person>
+                    )
+                  )}
+                  {friends.length === 0 ? <EmptySeats count={2} /> : null}
+                </ul>
+                {friends.length === 0 ? (
+                  <div className="people-empty">
+                    <p>
+                      <strong>These seats are for your people.</strong>{" "}
+                      {inviteLink
+                        ? "Send someone your link and their week lines up with yours."
+                        : "Pick a username and you get a link to send them."}
+                    </p>
+                    <div className="friends-ways">{waysIn}</div>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </section>
+        </div>
+
+        <div className="friends-side">
+          <section className="panel friends-add">
+            <h2 className="panel-title">
+              <label htmlFor="friends-add-input">
+                {searchMode === "code" ? "Add by invite code" : "Add by username"}
+              </label>
+            </h2>
+
+            <div className="friends-field">
+              {searchMode === "username" ? <span className="friends-at" aria-hidden="true">@</span> : null}
+              <input
+                id="friends-add-input"
+                placeholder={searchMode === "code" ? "ABCD2345" : "theirname"}
+                value={searchValue}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck="false"
+                onChange={(event) =>
+                  setSearchValue(
+                    searchMode === "code"
+                      ? normalizeInviteCode(event.target.value)
+                      : normalizeUsername(event.target.value)
+                  )
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") runSearch(searchMode, searchValue);
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => runSearch(searchMode, searchValue)}
+                disabled={searching || !searchValue}
+              >
+                {searching ? "Finding..." : "Find"}
+              </button>
+            </div>
+            <button type="button" className="friends-switch" onClick={switchSearchMode}>
+              {searchMode === "code" ? "Use a username instead" : "Use an invite code instead"}
+            </button>
+
+            {searchResult ? (
+              <div className="friends-person friends-found">
+                <Avatar person={searchResult} />
+                <Who person={searchResult} note={searchMutuals?.count ? mutualLine(searchMutuals) : ""} />
+
+                {/* The action follows the real relationship, so the row can never
+                    offer to send a request that already exists. */}
+                {searchRelationship === RELATIONSHIP.SELF ? (
+                  <span className="friends-state">That&apos;s you</span>
+                ) : searchRelationship === RELATIONSHIP.FRIENDS ? (
+                  <span className="friends-state is-friends">
+                    <FiCheck aria-hidden="true" /> Friends
+                  </span>
+                ) : searchRelationship === RELATIONSHIP.OUTGOING ? (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => handleCancelRequest(searchResult.uid)}
+                    disabled={busyUid === searchResult.uid}
+                  >
+                    <FiX aria-hidden="true" /> {busyUid === searchResult.uid ? "Cancelling..." : "Cancel request"}
+                  </button>
+                ) : searchRelationship === RELATIONSHIP.INCOMING ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => accept(searchResult.uid)}
+                    disabled={busyUid === searchResult.uid}
+                  >
+                    <FiCheck aria-hidden="true" /> {busyUid === searchResult.uid ? "Accepting..." : "Accept request"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleSendRequest(searchResult.uid)}
+                    disabled={busyUid === searchResult.uid}
+                  >
+                    <FiUserPlus aria-hidden="true" /> {busyUid === searchResult.uid ? "Sending..." : "Connect"}
+                  </button>
+                )}
+              </div>
+            ) : null}
+
+            {outgoing.length > 0 ? (
+              <div className="friends-sent">
+                <h3 className="panel-note">
+                  Waiting on {outgoing.length === 1 ? "1 person" : `${outgoing.length} people`}. Withdrawing removes it
+                  from their page.
+                </h3>
+                <ul>
+                  {outgoing.map((person) => (
+                    <li key={person.uid} className="friends-person">
+                      <Avatar person={person} />
+                      <Who person={person} />
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => handleCancelRequest(person.uid)}
+                        disabled={busyUid === person.uid}
+                        aria-label={`Withdraw request to ${person.displayName}`}
+                      >
+                        {busyUid === person.uid ? "Cancelling..." : "Withdraw"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+
+          {profileReady ? (
+            <section className="panel friends-invite">
+              <h2 className="panel-title">{profile?.username ? "Invite" : "Pick a username"}</h2>
+
+              {profile?.inviteCode ? (
+                <>
+                  <p className="panel-note">Your link is the quickest way in. It opens straight to you.</p>
+                  <button type="button" className="btn btn-primary friends-share" onClick={shareInvite}>
+                    <FiShare2 aria-hidden="true" /> Share your link
+                  </button>
+                  <code className="friends-link">{inviteLink}</code>
+                  <div className="friends-own">
+                    <span className="label">Invite code</span>
+                    <code>{profile.inviteCode}</code>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => copyToClipboard(profile.inviteCode, "Invite code")}
+                      aria-label="Copy invite code"
+                    >
+                      <FiCopy aria-hidden="true" /> Copy
+                    </button>
+                  </div>
+                </>
+              ) : null}
+
+              {profile?.username ? (
+                // Keyed by the name, so it folds itself away once a change lands.
+                <details key={profile.username} className="friends-handle">
+                  <summary className="friends-own">
+                    <span className="label">Username</span>
+                    <strong>@{profile.username}</strong>
+                    <span className="btn btn-sm">Change</span>
+                  </summary>
+                  {handleField}
+                </details>
+              ) : (
+                <>
+                  <p className="panel-note">It&apos;s how friends find you, and it gives you a link to share.</p>
+                  {handleField}
+                </>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Fixed, so it is in view from wherever on the page it was caused. */}
       {status ? (
-        <p className="friends-status" role="status">
+        <p className={`friends-status${pendingDelete ? " is-raised" : ""}`} role="status">
           {status}
         </p>
       ) : null}
 
-      <FriendsFocusing compact />
-
-      {/* Only when there is something to answer, and then first. */}
-      {requests.length > 0 ? (
-        <article className="wire-card friends-requests-card">
-          <div className="panel-head">
-            <h3>
-              {requests.length === 1 ? "1 friend request" : `${requests.length} friend requests`}
-            </h3>
-          </div>
-          <div className="friends-request-list is-scrollable">
-            {requests.map((request) => (
-              <div key={request.uid} className="friends-result-row">
-                <Avatar person={request} />
-                <div className="friends-result-meta">
-                  <strong>{request.displayName || "U.Do user"}</strong>
-                  {request.username ? <small>@{request.username}</small> : null}
-                </div>
-                <button
-                  type="button"
-                  className="button-primary"
-                  onClick={() => handleAccept(request.uid)}
-                  disabled={busyUid === request.uid}
-                >
-                  <FiCheck /> {busyUid === request.uid ? "Accepting..." : "Accept"}
-                </button>
-                <button
-                  type="button"
-                  className="button-secondary"
-                  onClick={() => handleDecline(request)}
-                  disabled={busyUid === request.uid}
-                  aria-label={`Delete request from ${request.displayName || "them"}`}
-                >
-                  <FiX /> Delete
-                </button>
-              </div>
-            ))}
-          </div>
-        </article>
-      ) : null}
-
-      <article className="wire-card">
-        <div className="panel-head">
-          <h3 className="panel-title">
-            Your friends{friends.length ? ` (${friends.length})` : ""}
-          </h3>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={refresh}
-            disabled={loading}
-            title="Check for new friends and requests"
-          >
-            <FiRefreshCw /> {loading ? "Checking..." : "Refresh"}
-          </button>
-        </div>
-
-        {friends.length > 4 ? (
-          <div className="friends-filter">
-            <FiSearch aria-hidden="true" />
-            <input
-              className="friends-input"
-              placeholder="Find a friend"
-              value={friendFilter}
-              onChange={(event) => setFriendFilter(event.target.value)}
-              aria-label="Find a friend"
-            />
-          </div>
-        ) : null}
-
-        {loading && friends.length === 0 ? (
-          <p className="friends-muted">Loading your friends...</p>
-        ) : friends.length === 0 ? (
-          <div className="friends-empty-state">
-            <p className="friends-muted">
-              No friends yet. Send someone your invite link, or add them by username.
-            </p>
-            <div className="friends-empty-actions">
-              {inviteLink ? (
-                <button type="button" className="button-primary" onClick={shareInvite}>
-                  <FiShare2 /> Share invite link
-                </button>
-              ) : null}
-              <button type="button" className="button-secondary" onClick={focusAdd}>
-                <FiUserPlus /> Add by username
-              </button>
-            </div>
-          </div>
-        ) : shownFriends.length === 0 ? (
-          <p className="friends-muted">No friend matches &ldquo;{friendFilter}&rdquo;.</p>
-        ) : (
-          <div className="friends-list is-scrollable">
-            {shownFriends.map((friend) => {
-              const open = isOpen(friend.uid);
-              const summary = friend.summary;
-              return (
-                <section key={friend.uid} className={`friend-card ${open ? "is-open" : ""}`}>
-                  <button
-                    type="button"
-                    className="friend-card-toggle"
-                    onClick={() => toggle(friend.uid)}
-                    aria-expanded={open}
-                  >
-                    <Avatar person={friend} />
-                    <span className="friends-result-meta">
-                      <strong>{friend.displayName}</strong>
-                      <small>
-                        {friend.username ? `@${friend.username}` : "U.Do friend"}
-                        {summary && summary.totalCount > 0
-                          ? ` · ${summary.doneCount}/${summary.totalCount} done`
-                          : ""}
-                        {friend.badgeCount ? ` · ${friend.badgeCount} ${friend.badgeCount === 1 ? "badge" : "badges"}` : ""}
-                      </small>
-                    </span>
-                    {summary ? (
-                      <span className="friend-headline">
-                        <span className="friends-muted">Best streak</span>
-                        <strong>{summary.longestStreak}</strong>
-                      </span>
-                    ) : null}
-                    <FiChevronDown className="friend-card-chevron" aria-hidden="true" />
-                  </button>
-
-                  {open ? (
-                    <div className="friend-card-body">
-                      {!summary ? (
-                        <p className="friends-muted">
-                          Nothing shared yet — they need to open their Habits page once.
-                        </p>
-                      ) : summary.totalCount === 0 ? (
-                        <p className="friends-muted">No habits tracked yet.</p>
-                      ) : (
-                        <div className="friend-habit-list">
-                          {summary.habits.map((habit) => (
-                            <HabitRow key={habit.id} habit={habit} />
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="friend-card-foot">
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => handleRemove(friend)}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </section>
-              );
-            })}
-          </div>
-        )}
-      </article>
-
-      <article className="wire-card">
-        <h3>Add a friend</h3>
-
-        <div className="friends-mode-row" role="tablist" aria-label="Search mode">
-          {SEARCH_MODES.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={searchMode === value}
-              className={`friends-mode-pill button-secondary ${searchMode === value ? "active" : ""}`}
-              onClick={() => {
-                setSearchMode(value);
-                setSearchValue("");
-                setSearchResult(null);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="friends-field-row">
-          {searchMode === "username" ? <span className="friends-at">@</span> : null}
-          <input
-            id="friends-add-input"
-            className="friends-input"
-            placeholder={searchMode === "code" ? "ABCD2345" : "theirname"}
-            value={searchValue}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck="false"
-            onChange={(event) =>
-              setSearchValue(
-                searchMode === "code"
-                  ? normalizeInviteCode(event.target.value)
-                  : normalizeUsername(event.target.value)
-              )
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter") runSearch(searchMode, searchValue);
-            }}
-          />
-          <button
-            type="button"
-            className="button-primary"
-            onClick={() => runSearch(searchMode, searchValue)}
-            disabled={searching || !searchValue}
-          >
-            {searching ? "Searching..." : "Search"}
-          </button>
-        </div>
-
-        {searchResult ? (
-          <div className="friends-result-row">
-            <Avatar person={searchResult} />
-            <div className="friends-result-meta">
-              <strong>{searchResult.displayName}</strong>
-              {searchResult.username ? <small>@{searchResult.username}</small> : null}
-              {searchMutuals?.count ? (
-                <small className="friends-mutuals">
-                  {searchMutuals.count} mutual {searchMutuals.count === 1 ? "friend" : "friends"} · {searchMutuals.names.join(", ")}
-                  {searchMutuals.count > searchMutuals.names.length ? " and more" : ""}
-                </small>
-              ) : null}
-            </div>
-
-            {/* The action follows the real relationship, so the row can never
-                offer to send a request that already exists. */}
-            {searchRelationship === RELATIONSHIP.SELF ? (
-              <span className="friends-state-note">That's you</span>
-            ) : searchRelationship === RELATIONSHIP.FRIENDS ? (
-              <span className="friends-state-note is-friends">
-                <FiCheck /> Friends
-              </span>
-            ) : searchRelationship === RELATIONSHIP.OUTGOING ? (
-              <button
-                type="button"
-                className="btn"
-                onClick={() => handleCancelRequest(searchResult.uid)}
-                disabled={busyUid === searchResult.uid}
-              >
-                <FiX /> {busyUid === searchResult.uid ? "Cancelling..." : "Cancel request"}
-              </button>
-            ) : searchRelationship === RELATIONSHIP.INCOMING ? (
-              <button
-                type="button"
-                className="button-primary"
-                onClick={() => handleAccept(searchResult.uid)}
-                disabled={busyUid === searchResult.uid}
-              >
-                <FiCheck /> {busyUid === searchResult.uid ? "Accepting..." : "Accept request"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="button-primary"
-                onClick={() => handleSendRequest(searchResult.uid)}
-                disabled={busyUid === searchResult.uid}
-              >
-                <FiUserPlus /> {busyUid === searchResult.uid ? "Sending..." : "Connect"}
-              </button>
-            )}
-          </div>
-        ) : null}
-      </article>
-
-      {outgoing.length > 0 && (
-        <article className="wire-card">
-          <h3>Waiting on them ({outgoing.length})</h3>
-          <p className="friends-muted">
-            Requests you sent. Withdrawing removes it from their page.
-          </p>
-          <div className="friends-request-list is-scrollable">
-            {outgoing.map((person) => (
-              <div key={person.uid} className="friends-result-row">
-                <Avatar person={person} />
-                <div className="friends-result-meta">
-                  <strong>{person.displayName}</strong>
-                  {person.username ? <small>@{person.username}</small> : null}
-                </div>
-                <span className="friends-state-note">Pending</span>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => handleCancelRequest(person.uid)}
-                  disabled={busyUid === person.uid}
-                >
-                  <FiX /> {busyUid === person.uid ? "Cancelling..." : "Withdraw"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </article>
-      )}
-
-      <article className="wire-card friends-handle-card">
-        <h3>Your handle and invite</h3>
-        <p className="friends-muted">
-          {profile?.username
-            ? `You're @${profile.username}. Friends can find you with your handle, code or link — changing your handle frees the old one.`
-            : "Pick a username so friends can find and add you. Letters, numbers and underscores, 3-20 characters."}
-        </p>
-
-        <div className="friends-field-row">
-          <span className="friends-at">@</span>
-          <input
-            className="friends-input"
-            placeholder="yourname"
-            value={usernameInput}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck="false"
-            onChange={(event) => setUsernameInput(normalizeUsername(event.target.value))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleClaimUsername();
-            }}
-          />
-          <button
-            type="button"
-            className="button-primary"
-            onClick={handleClaimUsername}
-            disabled={savingUsername}
-          >
-            {savingUsername ? "Saving..." : profile?.username ? "Change" : "Claim"}
-          </button>
-        </div>
-
-        {profile?.inviteCode ? (
-          <div className="friends-share-grid">
-            <div className="friends-share-row">
-              <span className="friends-muted">Invite code</span>
-              <code className="friends-code">{profile.inviteCode}</code>
-              <button
-                type="button"
-                className="button-secondary friends-copy"
-                onClick={() => copyToClipboard(profile.inviteCode, "Invite code")}
-              >
-                <FiCopy /> Copy
-              </button>
-            </div>
-
-            <div className="friends-share-row">
-              <span className="friends-muted">Invite link</span>
-              <code className="friends-code friends-code-link">{inviteLink}</code>
-              <button
-                type="button"
-                className="button-secondary friends-copy"
-                onClick={shareInvite}
-              >
-                <FiShare2 /> Share
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </article>
       {pendingDelete ? (
         <UndoToast
           key={pendingDelete.id}
@@ -908,7 +1040,7 @@ function Friends() {
           onUndo={handleUndoDelete}
         />
       ) : null}
-    </section>
+    </>
   );
 }
 
