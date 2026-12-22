@@ -17,7 +17,7 @@ const readDismissed = (uid, week) => {
 const rangeLabel = (week) => {
   const fmt = (key) =>
     new Date(`${key}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return `${fmt(week.start)} – ${fmt(week.end)}`;
+  return `${fmt(week.start)} to ${fmt(week.end)}`;
 };
 
 /**
@@ -46,18 +46,11 @@ function WeeklyReview({ uid, tasks, habits, plans, expenses }) {
     setHidden(true);
   };
 
-  const stats = [
-    ["Tasks finished", review.tasksDone],
-    ["Habit check-ins", review.checkIns],
-    ["Plans kept", review.plansTotal ? `${review.plansDone}/${review.plansTotal}` : "—"],
-    ["Money in · out", review.hasMoney ? `${formatMoney(review.moneyIn)} · ${formatMoney(review.moneyOut)}` : "—"],
-  ];
-
   const share = async () => {
     const text = [
       `My week on U.Do (${rangeLabel(week)}):`,
       `${review.tasksDone} tasks finished`,
-      `${review.checkIns} habit check-ins${review.topHabit ? ` — most: ${review.topHabit.title}` : ""}`,
+      `${review.checkIns} habit check-ins${review.topHabit ? `, most: ${review.topHabit.title}` : ""}`,
       review.plansTotal ? `${review.plansDone} of ${review.plansTotal} plans kept` : null,
     ]
       .filter(Boolean)
@@ -68,51 +61,38 @@ function WeeklyReview({ uid, tasks, habits, plans, expenses }) {
         return;
       }
       await navigator.clipboard.writeText(text);
-      setNote("Copied — paste it anywhere.");
+      setNote("Copied. Paste it anywhere.");
     } catch (error) {
       if (error?.name !== "AbortError") setNote("Couldn't share right now.");
     }
   };
 
+  const times = (n) => (n === 1 ? "once" : `${n} times`);
+
   return (
-    <section className="panel weekly-review" aria-label="Weekly review">
-      <div className="weekly-review-head">
-        <div>
-          <p className="eyebrow">{week.isPast ? "LAST WEEK" : "THIS WEEK"} · {rangeLabel(week)}</p>
-          <h3 className="weekly-review-title">
-            {review.empty ? "A quiet week." : review.tasksDone + review.checkIns >= 10 ? "A strong week." : "Your week, in short."}
-          </h3>
-        </div>
-        <button type="button" className="weekly-review-close" onClick={dismiss} aria-label="Hide until next week">
-          <FiX />
-        </button>
-      </div>
+    <section className="panel lookback" aria-label="Weekly review">
+      <p className="lookback-when">{week.isPast ? "Last week" : "This week"}, {rangeLabel(week)}</p>
+      <h2>{review.empty ? "A quiet week." : review.tasksDone + review.checkIns >= 10 ? "A strong week." : "Your week, in short."}</h2>
+      <button type="button" className="btn btn-icon lookback-close" onClick={dismiss} aria-label="Hide until next week">
+        <FiX />
+      </button>
 
       {review.empty ? (
-        <p className="panel-note">
-          Nothing logged this week. A fresh one starts Monday — one task is enough to begin.
-        </p>
+        <p>Nothing logged this week. A fresh one starts Monday, and one task is enough to begin.</p>
       ) : (
         <>
-          <div className="weekly-review-grid">
-            {stats.map(([label, value]) => (
-              <div key={label} className="weekly-review-stat">
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-          {review.topHabit ? (
-            <p className="panel-note">
-              Most consistent: <strong>{review.topHabit.title}</strong>, {review.topHabit.count}{" "}
-              {review.topHabit.count === 1 ? "day" : "days"}.
-            </p>
-          ) : null}
-          <div className="weekly-review-actions">
+          <p>
+            You finished <strong>{review.tasksDone} {review.tasksDone === 1 ? "task" : "tasks"}</strong>
+            {review.checkIns ? <> and ticked off habits <strong>{times(review.checkIns)}</strong></> : null}
+            {review.topHabit ? <>, most often {review.topHabit.title} ({review.topHabit.count} {review.topHabit.count === 1 ? "day" : "days"})</> : null}.
+            {review.plansTotal ? <> You kept <strong>{review.plansDone} of {review.plansTotal}</strong> plans.</> : null}
+            {review.hasMoney ? <> <strong>{formatMoney(review.moneyIn)}</strong> came in and <strong>{formatMoney(review.moneyOut)}</strong> went out.</> : null}
+          </p>
+          <div className="lookback-actions">
             <button type="button" className="btn btn-sm" onClick={share}>
               <FiShare2 /> Share my week
             </button>
-            {note ? <span className="panel-note">{note}</span> : null}
+            {note ? <span className="panel-note" role="status">{note}</span> : null}
           </div>
         </>
       )}

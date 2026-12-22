@@ -17,7 +17,7 @@ const readDismissed = (uid, month) => {
 };
 
 /**
- * Last month in one card, on the 1st to the 3rd. Counted from the person's
+ * Last month as a short letter, on the 1st to the 3rd. Counted from the person's
  * own records; closing it hides it until next month.
  */
 function MonthlyReport({ uid, tasks, habits, plans, expenses }) {
@@ -42,22 +42,11 @@ function MonthlyReport({ uid, tasks, habits, plans, expenses }) {
     setHidden(true);
   };
 
-  const change =
-    report.focusChange === null ? "" : report.focusChange >= 0 ? `↑ ${report.focusChange}%` : `↓ ${Math.abs(report.focusChange)}%`;
-
-  const stats = [
-    ["Tasks finished", report.tasksDone],
-    ["Focus time", formatMinutes(report.focusMinutes), change],
-    ["Habit check-ins", report.checkIns],
-    ["Plans kept", report.plansTotal ? `${report.plansDone}/${report.plansTotal}` : "—"],
-    ["Money in · out", report.hasMoney ? `${formatMoney(report.moneyIn)} · ${formatMoney(report.moneyOut)}` : "—"],
-  ];
-
   const share = async () => {
     const text = [
       `My ${month.label} on U.Do:`,
       `${report.tasksDone} tasks finished`,
-      `${formatMinutes(report.focusMinutes)} focused${report.topSubject ? ` — mostly ${report.topSubject.name}` : ""}`,
+      `${formatMinutes(report.focusMinutes)} focused${report.topSubject ? `, mostly ${report.topSubject.name}` : ""}`,
       `${report.checkIns} habit check-ins`,
     ].join("\n");
     try {
@@ -66,46 +55,39 @@ function MonthlyReport({ uid, tasks, habits, plans, expenses }) {
         return;
       }
       await navigator.clipboard.writeText(text);
-      setNote("Copied — paste it anywhere.");
+      setNote("Copied. Paste it anywhere.");
     } catch (error) {
       if (error?.name !== "AbortError") setNote("Couldn't share right now.");
     }
   };
 
+  const { topSubject, topHabit, focusChange } = report;
+
   return (
-    <section className="panel weekly-review monthly-report" aria-label="Monthly report">
-      <div className="weekly-review-head">
-        <div>
-          <p className="eyebrow">MONTHLY REPORT</p>
-          <h3 className="weekly-review-title">Your {month.label}.</h3>
-        </div>
-        <button type="button" className="weekly-review-close" onClick={dismiss} aria-label="Hide until next month">
-          <FiX />
-        </button>
-      </div>
+    <section className="panel lookback" aria-label="Monthly report">
+      <p className="lookback-when">Monthly report</p>
+      <h2>Your {month.label}.</h2>
+      <button type="button" className="btn btn-icon lookback-close" onClick={dismiss} aria-label="Hide until next month">
+        <FiX />
+      </button>
 
-      <div className="weekly-review-grid monthly-grid">
-        {stats.map(([label, value, extra]) => (
-          <div key={label} className="weekly-review-stat">
-            <span>{label}</span>
-            <strong>{value}</strong>
-            {extra ? <small className="monthly-change">{extra} vs the month before</small> : null}
-          </div>
-        ))}
-      </div>
+      <p>
+        You finished <strong>{report.tasksDone} {report.tasksDone === 1 ? "task" : "tasks"}</strong>
+        {report.focusMinutes ? <> and focused for <strong>{formatMinutes(report.focusMinutes)}</strong></> : null}
+        {topSubject ? <>, mostly on {topSubject.name} ({formatMinutes(topSubject.minutes)})</> : null}.
+        {focusChange ? <> That is {Math.abs(focusChange)}% {focusChange > 0 ? "more" : "less"} focus than the month before.</> : null}
+      </p>
+      <p>
+        {report.checkIns ? <>You ticked off habits <strong>{report.checkIns === 1 ? "once" : `${report.checkIns} times`}</strong>{topHabit ? <>, most often {topHabit.title} ({topHabit.count} {topHabit.count === 1 ? "day" : "days"})</> : null}. </> : null}
+        {report.plansTotal ? <>You kept <strong>{report.plansDone} of {report.plansTotal}</strong> plans. </> : null}
+        {report.hasMoney ? <><strong>{formatMoney(report.moneyIn)}</strong> came in and <strong>{formatMoney(report.moneyOut)}</strong> went out.</> : null}
+      </p>
 
-      {report.topSubject || report.topHabit ? (
-        <p className="panel-note">
-          {report.topSubject ? <>Most studied: <strong>{report.topSubject.name}</strong>, {formatMinutes(report.topSubject.minutes)}. </> : null}
-          {report.topHabit ? <>Most consistent habit: <strong>{report.topHabit.title}</strong>, {report.topHabit.count} days.</> : null}
-        </p>
-      ) : null}
-
-      <div className="weekly-review-actions">
+      <div className="lookback-actions">
         <button type="button" className="btn btn-sm" onClick={share}>
           <FiShare2 /> Share my month
         </button>
-        {note ? <span className="panel-note">{note}</span> : null}
+        {note ? <span className="panel-note" role="status">{note}</span> : null}
       </div>
     </section>
   );
