@@ -62,7 +62,6 @@
 }
 
 /* While a finished row folds away, the pieces around it glide into place. */
-:root:has(.home.is-finishing) .quickcap-fab { view-transition-name: capture; }
 :root:has(.home.is-finishing) .mobile-bottom-nav { view-transition-name: bottom-nav; }
 .home.is-finishing .now { view-transition-name: home-today; }
 .home.is-finishing .now-add { view-transition-name: home-add; }

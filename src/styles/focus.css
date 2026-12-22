@@ -28,9 +28,9 @@
   transform: translate(calc(var(--sun-x) * 1cqw - 50%), calc(var(--sun-y) * 1cqh - 50%));
   transition: transform 1s linear;
 }
-.sky-sun i { position: absolute; inset: 0; border-radius: 50%; background: var(--sun); animation: sunrise 1.6s var(--ease-out) backwards; }
-.sky-sun::before { content: ""; position: absolute; inset: -170%; border-radius: 50%; background: radial-gradient(closest-side, var(--sun-glow), transparent); }
-@keyframes sunrise { from { opacity: 0; transform: translate3d(0, 70%, 0); } }
+.sky-sun i { position: absolute; inset: 0; border-radius: 50%; background: var(--sun); animation: sun-up 1.6s var(--ease-out) backwards; }
+.sky-sun::before { content: ""; position: absolute; inset: -170%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 16%, transparent), transparent); }
+@keyframes sun-up { from { opacity: 0; transform: translate3d(0, 70%, 0); } }
 .sky-ridges { position: absolute; inset: auto 0 0; width: 100%; height: 52%; }
 .sky-ridges .is-far { fill: var(--ridge-1); }
 .sky-ridges .is-mid { fill: var(--ridge-2); }

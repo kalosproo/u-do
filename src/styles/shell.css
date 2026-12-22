@@ -208,7 +208,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 @media (max-width: 640px) {
   .main-content, :root[data-sidebar="collapsed"] .main-content { padding: var(--s-5) var(--s-4) calc(var(--dock) + var(--s-4)); }
   .page-head { flex-direction: column; align-items: stretch; gap: var(--s-3); }
-  .btn, .button-primary, .button-secondary, input, select, textarea { min-height: var(--tap-target); }
+  .btn, input, select, textarea { min-height: var(--tap-target); }
   input:is([type="checkbox"], [type="radio"]) { min-height: 0; }
 }
 
@@ -230,11 +230,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 .modal-card, .autoplan-popup { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-6); }
 .autoplan-popup { max-width: 560px; }
 .modal-head, .autoplan-header { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.modal-close, .autoplan-close { display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -10px -8px 0; flex-shrink: 0; border-radius: var(--r-sm); color: var(--text-muted); font-size: 17px; }
-.modal-actions, .autoplan-cta-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); flex-wrap: wrap; }
-.autoplan-primary, .autoplan-secondary { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 42px; padding: 0 18px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 14px; font-weight: 650; }
-.autoplan-primary { background: var(--accent); color: var(--accent-contrast); }
-.autoplan-primary:disabled, .autoplan-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.modal-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); flex-wrap: wrap; }
 
 /* Capture, commands, shortcuts, assistant: a line to write on, then the rest.
    Near the top, where a phone's keyboard never covers it. */
@@ -285,15 +281,13 @@ kbd { min-width: 28px; padding: 4px 8px; border-radius: 7px; background: var(--s
 .tour-step { margin-right: auto; color: var(--text-muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 
 @media (hover: hover) and (pointer: fine) {
-  .modal-close:hover, .autoplan-close:hover { background: var(--surface-hover); color: var(--text); }
-  .autoplan-secondary:hover:not(:disabled) { background: var(--surface-hover); }
   .assistant-ideas .command-item:hover { background: var(--accent-soft); }
 }
 @media (max-width: 640px) {
   .modal-overlay, .autoplan-overlay { align-items: flex-end; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); }
   .modal-card, .autoplan-popup { max-width: none; max-height: 90dvh; padding: var(--s-5); }
   .modal-card, .autoplan-popup, .sheet { transform-origin: 50% 100%; }
-  .modal-actions > .btn, .autoplan-cta-row > *, .capture-check .sheet-foot > * { flex: 1; }
+  .modal-actions > .btn, .capture-check .sheet-foot > * { flex: 1; }
   .sheet, .sheet.is-wide { width: auto; max-width: none; margin: calc(10px + env(safe-area-inset-top)) 10px auto; }
   .sheet-line { padding-left: var(--s-5); }
   .sheet-body > .sheet-foot { flex-direction: column; align-items: stretch; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); }
@@ -323,17 +317,9 @@ kbd { min-width: 28px; padding: 4px 8px; border-radius: 7px; background: var(--s
   transform-origin: calc(100% - 20px) 0;
 }
 .page-menu-label { padding: var(--s-2) var(--s-3) var(--s-1); }
-.page-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 var(--s-3); border-radius: var(--r-sm); font-size: 14px; font-weight: 600; text-align: left; transition: background-color var(--speed) var(--ease); }
-.page-menu-item svg { width: 16px; height: 16px; flex-shrink: 0; }
-.page-menu-item-text { flex: 1; min-width: 0; }
 /* The count is what makes "Clear tasks" honest about its blast radius. */
-.page-menu-item-count { flex-shrink: 0; font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.75; }
-.page-menu-item.is-danger { color: var(--danger); }
-.page-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
 @media (hover: hover) and (pointer: fine) {
   .page-menu-trigger:hover { background: var(--surface); color: var(--text); }
-  .page-menu-item:hover:not(:disabled) { background: var(--surface-hover); }
-  .page-menu-item.is-danger:hover:not(:disabled) { background: var(--danger-soft); }
 }
 
 /* ---- Toasts and tips ---------------------------------------------------- */
@@ -405,9 +391,6 @@ kbd { min-width: 28px; padding: 4px 8px; border-radius: 7px; background: var(--s
 @keyframes breathe { to { opacity: 0.5; } }
 .skeleton-title { width: min(260px, 60%); height: 40px; }
 .skeleton-subtitle { width: min(380px, 85%); height: 16px; margin-top: var(--s-3); }
-.skeleton-section { width: 120px; height: 16px; margin-bottom: var(--s-4); }
-.skeleton-row { height: 44px; margin-top: var(--s-2); }
-.skeleton-card { min-height: 240px; }
 .skeleton-text { height: 14px; }
 .skeleton-text + .skeleton-text { width: 64%; margin-top: 10px; }
 .skeleton-line { display: flex; align-items: center; gap: var(--s-4); min-height: 56px; }

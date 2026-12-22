@@ -5,7 +5,7 @@
  */
 
 export const TIPS = [
-  { id: "capture", text: "Add anything in one tap — a task, a plan, a note." },
+  { id: "capture", text: "Add anything in one tap: a task, a plan, a note." },
   { id: "focus", text: "Start a 25-minute focus session." },
   { id: "steps", text: "Tap a task to break it into small steps." },
   { id: "revision", text: "Spread your chapters out before an exam." },
