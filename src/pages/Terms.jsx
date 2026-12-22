@@ -1,6 +1,4 @@
-import { Link } from "react-router-dom";
-import { FiArrowLeft } from "react-icons/fi";
-
+import LegalPage from "../components/legal/LegalPage";
 import TermsContent from "../components/legal/TermsContent";
 import { TERMS_UPDATED, TERMS_VERSION } from "../utils/consent";
 
@@ -14,24 +12,9 @@ import { TERMS_UPDATED, TERMS_VERSION } from "../utils/consent";
  */
 function Terms() {
   return (
-    <section className="page legal-page">
-      <header className="page-head">
-        <h1 className="page-title">Terms of Service</h1>
-        <p className="page-sub">
-          Version {TERMS_VERSION} · Last updated {TERMS_UPDATED}
-        </p>
-      </header>
-
-      <div className="panel legal-body">
-        <TermsContent />
-
-        <div className="toolbar legal-foot">
-          <Link to="/" className="btn">
-            <FiArrowLeft /> Back to U.Do
-          </Link>
-        </div>
-      </div>
-    </section>
+    <LegalPage title="Terms of Service" version={TERMS_VERSION} updated={TERMS_UPDATED}>
+      <TermsContent />
+    </LegalPage>
   );
 }
 

@@ -12,6 +12,7 @@ import { authorizeAttempt } from "../services/authGuard";
 import { sendVerification } from "../services/verification";
 import { sendPasswordReset } from "../services/account";
 import AgreementReader from "../components/legal/AgreementReader";
+import "../styles/login.css";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -60,7 +61,7 @@ const describeAuthError = (error) => {
     case "auth/too-many-requests":
       return "Too many attempts. Wait a moment and try again.";
     case "auth/network-request-failed":
-      return "Network problem — check your connection.";
+      return "Network problem. Check your connection.";
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "";
@@ -199,127 +200,128 @@ function Login() {
     setNotice("");
   };
 
-  if (isReset) {
-    return (
-      <section className="login-page">
-        <div className="login-card">
-          <BrandLogo />
-          <p>Enter your email and we'll send you a link to set a new password.</p>
-
-          <label>
-            Email
-            <input
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") requestReset();
-              }}
-            />
-          </label>
-
-          {error ? <p className="login-error">{error}</p> : null}
-          {notice ? <p className="login-note" role="status">{notice}</p> : null}
-
-          <button
-            type="button"
-            className="btn btn-primary login-primary"
-            onClick={requestReset}
-            disabled={busy}
-          >
-            {busy ? "Please wait…" : "Send reset link"}
-          </button>
-
-          <button type="button" className="login-link" onClick={() => showReset(false)}>
-            Back to login
-          </button>
-        </div>
-      </section>
-    );
-  }
+  const line = isReset
+    ? "Set a new password and carry on."
+    : isSignup
+      ? "Start with one thing you want to get done."
+      : "Pick up where you left off.";
 
   return (
-    <section className="login-page">
-      <div className="login-card">
-        <BrandLogo />
-        <p>{isSignup ? "Create an account to get started." : "Log in to pick up where you left off."}</p>
-
-        <div className="login-tabs" role="tablist" aria-label="Auth mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSignup}
-            className={!isSignup ? "active" : ""}
-            onClick={() => switchMode(false)}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSignup}
-            className={isSignup ? "active" : ""}
-            onClick={() => switchMode(true)}
-          >
-            Sign Up
-          </button>
-        </div>
-
-        <button type="button" className="btn login-google" onClick={googleLogin} disabled={busy}>
-          Continue with Google
-        </button>
-
-        <div className="login-divider" />
-
-        <label>
-          Email
-          <input
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete={isSignup ? "new-password" : "current-password"}
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
-            }}
-          />
-        </label>
-
-        {isSignup ? (
-          <AgreementReader checked={agreed} onChange={setAgreed} />
-        ) : null}
-
-        {!isSignup ? (
-          <button type="button" className="login-link login-forgot" onClick={() => showReset(true)}>
-            Forgot password?
-          </button>
-        ) : null}
-
-        {error ? <p className="login-error">{error}</p> : null}
-
-        <button
-          type="button"
-          className="btn btn-primary login-primary"
-          onClick={submit}
-          disabled={busy || (isSignup && !agreed)}
-        >
-          {busy ? "Please wait…" : isSignup ? "Create Account" : "Login"}
-        </button>
+    <main className="login">
+      <div className="login-view">
+        <Link to="/" className="login-home" aria-label="U.Do, back to the front page">
+          <BrandLogo />
+        </Link>
+        <h1 key={line}>{line}</h1>
       </div>
-    </section>
+
+      <div className="login-sheet">
+        {isReset ? (
+          <div className="login-form">
+            <p className="login-intro">
+              Enter your email and we&apos;ll send you a link to set a new password.
+            </p>
+
+            <label className="field">
+              <span>Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") requestReset();
+                }}
+              />
+            </label>
+
+            {error ? <p className="page-error" role="alert">{error}</p> : null}
+            {notice ? <p className="login-note" role="status">{notice}</p> : null}
+
+            <button type="button" className="btn btn-primary login-submit" onClick={requestReset} disabled={busy}>
+              {busy ? "Please wait…" : "Send reset link"}
+            </button>
+
+            <button type="button" className="login-link" onClick={() => showReset(false)}>
+              Back to log in
+            </button>
+          </div>
+        ) : (
+          <div className="login-form">
+            <div className="login-tabs" role="tablist" aria-label="Log in or sign up">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isSignup}
+                onClick={() => switchMode(false)}
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isSignup}
+                onClick={() => switchMode(true)}
+              >
+                Sign up
+              </button>
+            </div>
+
+            <button type="button" className="btn login-google" onClick={googleLogin} disabled={busy}>
+              Continue with Google
+            </button>
+
+            <p className="login-or">or use your email</p>
+
+            <label className="field">
+              <span>Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+
+            <div className="login-password">
+              <label className="field">
+                <span>Password</span>
+                <input
+                  type="password"
+                  autoComplete={isSignup ? "new-password" : "current-password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") submit();
+                  }}
+                />
+              </label>
+              {!isSignup ? (
+                <button type="button" className="login-link" onClick={() => showReset(true)}>
+                  Forgot password?
+                </button>
+              ) : null}
+            </div>
+
+            {isSignup ? <AgreementReader checked={agreed} onChange={setAgreed} /> : null}
+
+            {error ? <p className="page-error" role="alert">{error}</p> : null}
+
+            <button
+              type="button"
+              className="btn btn-primary login-submit"
+              onClick={submit}
+              disabled={busy || (isSignup && !agreed)}
+            >
+              {busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}
+            </button>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
 

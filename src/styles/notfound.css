@@ -1,0 +1,22 @@
+/* 404: the number goes down behind the hill, and the way home is on the hill. */
+.page.lost { max-width: 760px; gap: 0; }
+.lost-code { margin-top: clamp(0px, 4vh, 40px); font-family: var(--font-display); font-size: clamp(150px, 27vw, 330px); font-weight: 650; line-height: 0.8; letter-spacing: -0.06em; text-align: center; color: color-mix(in oklab, var(--text) 26%, transparent); user-select: none; animation: lost-set 1.4s var(--ease-out) backwards; }
+@keyframes lost-set { from { opacity: 0; transform: translate3d(0, -36%, 0); } }
+
+/* One sheet whose top edge is a hill, so it stays one piece in every theme. */
+.lost-ground {
+  --crest: clamp(44px, 9vw, 90px);
+  position: relative;
+  margin-top: clamp(-120px, -10vw, -56px);
+  padding: calc(var(--crest) + var(--s-2)) clamp(20px, 5vw, 56px) clamp(24px, 5vw, 48px);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--glass, none);
+  backdrop-filter: var(--glass, none);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 90' preserveAspectRatio='none'%3E%3Cpath d='M0 62C120 30 210 4 340 14 480 25 560 66 690 58 810 50 880 22 1000 34V90H0Z'/%3E%3C/svg%3E") 0 0 / 100% var(--crest) no-repeat, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--crest) + 1px) no-repeat;
+}
+.lost-ground code { padding: 2px 6px; border-radius: 6px; background: var(--surface-2); font: 0.92em var(--font-mono); overflow-wrap: anywhere; }
+.lost-ground .btn { margin-top: var(--s-6); }
+.lost-links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); margin-top: var(--s-6); }
+.lost-links a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; color: var(--text-muted); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .lost-links a:hover { color: var(--text); text-decoration-color: currentColor; } }
