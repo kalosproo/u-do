@@ -926,10 +926,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; }}
 @media (max-width: 640px) { .command-overlay, .shortcut-overlay { place-items: end center; padding: 0; }.command-palette, .shortcuts-dialog { border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 85dvh; }.command-footer { display: none; } }
 
-   label. */
-@media (prefers-reduced-motion: reduce) {
-  .today-task.is-finishing .today-check > svg { animation: none; transition: none; }
-}
 
 .offline-notice {
   position: fixed;
