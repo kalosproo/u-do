@@ -446,99 +446,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .state-broken { color: var(--text-subtle); }
 
 /* =========================================================================
-   FINANCE
-   ========================================================================= */
-.finance-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
-
-.finance-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-  gap: var(--s-4);
-  align-items: start;
-}
-
-.finance-left,
-.finance-right { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-
-.add-transaction { display: flex; flex-direction: column; gap: var(--s-3); }
-
-.transaction-type-toggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-2);
-}
-
-.transaction-type-toggle button {
-  min-height: 36px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.transaction-type-toggle button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.category-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-3) 0;
-  border-top: 1px solid var(--border);
-}
-
-.category-breakdown ul,
-.recent-transactions ul { list-style: none; }
-.category-breakdown li:first-child,
-.recent-transactions li:first-child { border-top: none; }
-
-.chart-toggle { display: flex; gap: var(--s-2); }
-.chart-card { min-width: 0; }
-.chart-legend { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-3); }
-
-/* A 200px donut centred in a 1000px card leaves most of the card empty and the
-   key stranded underneath it. Setting the key alongside uses the width the card
-   already has and takes about 60px of height out of the panel. */
-.pie-layout {
-  display: flex;
-  align-items: center;
-  gap: var(--s-8);
-}
-
-.pie-layout > .chart-shell { flex: 1 1 0; min-width: 0; }
-
-.pie-layout > .chart-legend {
-  flex: 0 0 auto;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: var(--s-3);
-  margin-top: 0;
-}
-
-/* Below this the two no longer sit side by side without squeezing the donut. */
-@media (max-width: 760px) {
-  .pie-layout { flex-direction: column; align-items: stretch; gap: var(--s-3); }
-  .pie-layout > .chart-legend { flex-direction: row; flex-wrap: wrap; }
-}
-.legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
-.legend-swatch { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
-
-.history-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--s-2);
-}
-
-.row-actions { display: flex; gap: var(--s-1); justify-content: flex-end; }
-
-/* =========================================================================
    PLANNER
    ========================================================================= */
 .board-page { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
@@ -947,8 +854,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-close,
 .assistant-close-btn,
-.autoplan-close,
-.modal-close {
+.autoplan-close {
   width: 30px;
   height: 30px;
   border-radius: var(--r-sm);
@@ -960,8 +866,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-close:hover,
 .assistant-close-btn:hover,
-.autoplan-close:hover,
-.modal-close:hover { background: var(--surface-hover); color: var(--text); }
+.autoplan-close:hover { background: var(--surface-hover); color: var(--text); }
 
 .quickcap-fab,
 .assistant-launch-btn {
@@ -1116,8 +1021,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .is-scrollable::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); background-clip: content-box; }
 .is-scrollable { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-
-.show-more { width: 100%; margin-top: var(--s-3); }
 
 /* =========================================================================
    CLICKABLE DASHBOARD — a metric links to the page it came from
@@ -1464,7 +1367,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .dash-col-6,
   .dash-col-4 { grid-column: span 12; }
 
-  .finance-grid { grid-template-columns: 1fr; }
   .week-grid { grid-template-columns: repeat(7, minmax(140px, 1fr)); }
 }
 
@@ -1493,7 +1395,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .stat-value { font-size: 18px; }
 
   /* Full-width, thumb-sized controls. */
-  .history-filters { grid-template-columns: 1fr; }
+  .habits-add-bar { grid-template-columns: 1fr; }
 
   .btn,
   .button-primary,
@@ -1509,18 +1411,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .profile-actions { flex-direction: column; }
   .profile-actions > * { width: 100%; }
 
-  .transaction-type-toggle button { min-height: var(--tap-target); }
-
   /* Filter rows scroll sideways instead of wrapping into a tall stack. */
-  .friends-mode-row,
-  .chart-toggle {
+  .friends-mode-row {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
   }
 
-  .chart-toggle::-webkit-scrollbar { display: none; }
+  .habits-filter-group::-webkit-scrollbar { display: none; }
 
   .chip,
   .friends-mode-pill { min-height: 36px; flex-shrink: 0; }
@@ -1672,9 +1571,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .day-body.is-scrollable { max-height: 60vh; }
 
   .activity-cell { width: 10px; height: 10px; }
-
-  .table th:nth-child(3),
-  .table td:nth-child(3) { display: none; }
 }
 
 @media (max-width: 380px) {
