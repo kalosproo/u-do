@@ -1,48 +1,30 @@
 /* =========================================================================
-   DESIGN TOKENS — the only place a colour is chosen.
+   DESIGN TOKENS: the only place a colour is chosen.
 
-   Three layers, in order:
-
-     1. RAMP     --n-0 … --n-950. A 12-step neutral scale. It REVERSES
-                 between themes: --n-0 is always the theme's "paper" and
-                 --n-950 always its "ink". So --n-900 is near-black in
-                 light and near-white in dark.
-     2. SEMANTIC --text, --surface, --border … Every one resolves to a ramp
-                 step. Because the ramp reverses, text/border/accent tokens
-                 use the SAME expression in both themes; only the surface
-                 stack differs, because elevation moves toward paper in
-                 light and away from it in dark.
-     3. STATUS   --success/--danger/--warning/--info and the chart tones.
-                 There is no hue anywhere in this palette — every one of
-                 these is a step on the ramp above. Status is carried by
-                 tone, weight and icon instead of colour.
-
-   Components never name a colour. They name a role.
+   Muted, like a landscape in mist. One cool grey-green neutral ramp does
+   almost all the work; six dusty tones (moss, slate, plum, clay, ochre,
+   stone) appear only where they mean something: a category, a status, a
+   logged day. Components name a role, never a colour.
    ========================================================================= */
 
 :root {
-  /* Type */
+  /* Type: Bricolage for titles and big figures, Manrope for everything read. */
+  --font-display: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
   --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, monospace;
 
-  /* Type scale. The app had six near-identical small sizes — 11, 11.5, 12,
-     12.5, 13 and 13.5 — doing the work of two, and a page title only 1.57x
-     the body text, which is what makes a dense UI read as flat. This is a
-     modular scale: few steps, each clearly apart from its neighbours. */
-  --t-xs: 11.5px;   /* uppercase eyebrows, counts, micro-labels */
-  --t-sm: 13px;     /* metadata, secondary copy, control text */
-  --t-base: 14px;   /* body — unchanged */
-  --t-md: 15.5px;   /* panel titles, emphasised body */
-  --t-lg: 20px;     /* section headings */
-  --t-xl: 27px;     /* page titles */
-  --t-2xl: 30px;    /* hero figures */
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-base: 14.5px;
+  --t-md: 17px;     /* panel titles */
+  --t-lg: 22px;     /* section headings */
+  --t-xl: clamp(30px, 3.4vw, 42px);   /* page titles */
+  --t-2xl: clamp(28px, 2.6vw, 36px);  /* figures */
 
-  /* Headings set tighter than body; the larger they are, the tighter they go. */
-  --lh-tight: 1.15;
+  --lh-tight: 1.08;
   --lh-snug: 1.3;
-  --lh-body: 1.5;
+  --lh-body: 1.55;
 
-  /* Spacing scale */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -54,234 +36,161 @@
   --s-12: 48px;
   --s-16: 64px;
 
-  /* Radii */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  /* Tighter inside, softer outside: controls, rows, sheets. */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
   --r-pill: 999px;
 
-  /* Motion. One language: everything that moves borrows from here, so the
-     app accelerates and settles the same way wherever you touch it.
-     --ease and --speed keep their names and values — they are the default
-     for state changes and are already used throughout. */
+  /* One motion language. --ease for state, --ease-out for arriving,
+     --ease-spring for letting go of a press. */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --speed: 0.18s;
-  --speed-slow: 0.24s;
-
-  /* Decelerating: fast to start, long to settle. Entrances and overlays. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  /* A touch of overshoot, for release after a press. Never for entrances. */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --speed-fast: 0.1s;
+  --speed: 0.2s;
+  --speed-slow: 0.5s;
+  --lift: -2px;
+  --press: 0.98;
 
-  --speed-fast: 0.1s;   /* press — must feel instant */
-  --speed-slow: 0.34s;  /* entrances, modals */
-
-  /* How far things travel. Small on purpose: motion should be felt, not watched. */
-  --lift: -1px;
-  --press: 0.985;
-
-  /* Layout */
-  --sidebar-w: 240px;
-  --sidebar-rail-w: 66px;
+  --sidebar-w: 232px;
+  --sidebar-rail-w: 72px;
   --tap-target: 44px;
-}
 
-/* =========================================================================
-   1. RAMP
-   ========================================================================= */
-
-/* Dark is the default theme: --n-0 black (paper) climbing to --n-950 near-white (ink). */
-:root,
-:root[data-theme="dark"] {
-  --n-0: #000000;
-  --n-50: #0a0a0a;
-  --n-100: #171717;
-  --n-200: #262626;
-  --n-300: #373737;
-  --n-400: #525252;
-  --n-500: #8a8a8a;
-  --n-600: #a3a3a3;
-  --n-700: #d4d4d4;
-  --n-800: #e5e5e5;
-  --n-900: #f5f5f5;
-  --n-950: #fafafa;
-}
-
-/* Light mirrors it: --n-0 white (paper) descending to --n-950 near-black (ink). */
-:root[data-theme="light"] {
-  --n-0: #ffffff;
-  --n-50: #fafafa;
-  --n-100: #f5f5f5;
-  --n-200: #e5e5e5;
-  --n-300: #d4d4d4;
-  --n-400: #a3a3a3;
-  --n-500: #737373;
-  --n-600: #525252;
-  --n-700: #404040;
-  --n-800: #262626;
-  --n-900: #171717;
-  --n-950: #0a0a0a;
-}
-
-/* =========================================================================
-   2. SEMANTIC — shared expressions
-   These read identically in both themes because the ramp already flipped.
-   ========================================================================= */
-
-:root {
+  /* Roles that read the same in both themes, because the ramp flips. */
   --text: var(--n-900);
-  --text-muted: var(--n-600);
-  --text-subtle: var(--n-500);
-
-  --border: var(--n-300);
-  --border-strong: var(--n-400);
-
-  /* Control fills — buttons, active nav, progress tracks. These sit on both
-     the page ground and on cards, so they take a step that separates from
-     each; that is why they are not tied to --surface. */
-  --surface-2: var(--n-200);
-  --surface-hover: var(--n-300);
-
-  --accent: var(--n-900);
-  --accent-contrast: var(--n-50);
-
-  /* Focus is its own token so it can stay loud while --info stays muted. */
-  --focus: var(--info);
-}
-
-/* =========================================================================
-   2b. PAPER + ACCENTS — the only per-theme groups
-   Theme-dependent tokens are set here so dark can use its supplied palette
-   without altering the mirrored light-theme values above.
-   ========================================================================= */
-
-:root,
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-  --text: var(--n-950);
   --text-muted: var(--n-700);
   --text-subtle: var(--n-600);
   --border: var(--n-200);
-  --border-strong: var(--n-300);
-  --surface-2: var(--n-100);
-  --surface-hover: var(--n-100);
+  --border-strong: var(--n-400);
   --accent-contrast: var(--n-0);
+  --focus: var(--accent);
+  --info: var(--slate);
+  --success: var(--moss);
+  --warning: var(--ochre);
+  --danger: var(--clay);
+  --success-soft: color-mix(in srgb, var(--moss) 16%, transparent);
+  --warning-soft: color-mix(in srgb, var(--ochre) 18%, transparent);
+  --danger-soft: color-mix(in srgb, var(--clay) 15%, transparent);
+  --info-soft: color-mix(in srgb, var(--slate) 16%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
 
-  --bg: var(--n-0);            /* #000000 page ground */
-  --bg-elevated: var(--n-100); /* #171717 sidebar / chrome */
-  --surface: var(--n-50);      /* #0a0a0a cards */
+  /* Six series, ordered so neighbours differ in both hue and lightness. */
+  --chart-1: var(--slate);
+  --chart-2: var(--clay);
+  --chart-3: var(--moss);
+  --chart-4: var(--ochre);
+  --chart-5: var(--plum);
+  --chart-6: var(--stone);
+  --chart-track: color-mix(in srgb, var(--text) 7%, transparent);
+  --grid-line: color-mix(in srgb, var(--text) 9%, transparent);
+  --dot-empty: color-mix(in srgb, var(--text) 14%, transparent);
 
-  --accent-soft: rgba(250, 250, 250, 0.08);
-
-  /* Ambient background. Near-black must stay near-black, so these sit at the
-     very bottom of the ink range rather than lifting the ground to grey. */
-  --bg-orb: rgba(250, 250, 250, 0.05);
-  --bg-line: rgba(250, 250, 250, 0.05);
-  --bg-particle: rgba(250, 250, 250, 0.16);
-  /* Ambient light pooling behind the content. Two sources, opposite corners. */
-  --bg-glow-1: rgba(250, 250, 250, 0.045);
-  --bg-glow-2: rgba(250, 250, 250, 0.028);
-  --bg-grain: 0.035;
-  --grid-line: rgba(250, 250, 250, 0.07);
-  --dot-empty: rgba(250, 250, 250, 0.13);
-  /* Three tiers so depth reads as a hierarchy rather than one flat drop.
-     --shadow keeps its name and role as the middle tier. */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.36);
-  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.5), 0 16px 48px rgba(0, 0, 0, 0.46);
-  /* A one-pixel inner highlight along the top edge. What makes a surface read
-     as lit from above rather than merely filled. */
-  --edge-top: inset 0 1px 0 rgba(250, 250, 250, 0.04);
-  /* A barely-there vertical fall across a card, so a large surface is not one
-     dead value. Two stops, three percent apart. */
-  --surface-sheen: linear-gradient(180deg, rgba(250, 250, 250, 0.022), rgba(250, 250, 250, 0) 42%);
-  --accent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
-  --overlay: rgba(0, 0, 0, 0.72);
-
-  /* Status, in tone only. There is no hue in this palette, so emphasis and
-     iconography carry the meaning: danger takes the brightest ink, then
-     success, then warning and info, which sit at reading weight. */
-  --danger: var(--n-950);
-  --success: var(--n-800);
-  --warning: var(--n-700);
-  --info: var(--n-700);
-
-  --success-soft: rgba(250, 250, 250, 0.08);
-  --danger-soft: rgba(250, 250, 250, 0.14);
-  --warning-soft: rgba(250, 250, 250, 0.08);
-
-  /* Painted areas use the same supplied neutral ramp as the rest of dark mode. */
-  --chart-1: var(--n-800);
-  --chart-2: var(--n-700);
-  --chart-3: var(--n-600);
-  --chart-4: var(--n-500);
-  --chart-5: var(--n-400);
-  --chart-6: var(--n-300);
-
-  /* Heat levels, same band and same reasoning. --heat-4 is the top of a
-     calendar or activity grid, which used --success (#e5e5e5) and turned a
-     logged week into a row of white tiles. */
-  --heat-1: var(--n-300);
-  --heat-2: var(--n-500);
-  --heat-3: var(--n-700);
-  --heat-4: var(--n-800);
-
-  /* The rail a bar is drawn in. A category with a count of zero has no bar,
-     which read as a row that had failed to render; the track gives it an
-     empty lane instead. Well below the 3:1 bar on purpose — it carries no
-     information itself, it only shows where the bar would be. */
-  --chart-track: rgba(250, 250, 250, 0.055);
+  /* How full a day was, four steps of moss. */
+  --heat-1: color-mix(in srgb, var(--moss) 32%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--moss) 55%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--moss) 78%, var(--surface));
+  --heat-4: var(--moss);
 }
 
+/* Dark: after rain. Slate-green ink, never black. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --n-0: #141b1f;
+  --n-50: #1b2429;
+  --n-100: #232e33;
+  --n-200: #2e3b41;
+  --n-300: #3b4a50;
+  --n-400: #56676d;
+  --n-500: #7b8d92;
+  --n-600: #98a8ab;
+  --n-700: #b3c0c0;
+  --n-800: #cdd7d5;
+  --n-900: #e2e9e6;
+  --n-950: #eef3f0;
+
+  --accent: #b7cdbf;
+  --moss: #93ad8b;
+  --slate: #8caac0;
+  --plum: #b397b0;
+  --clay: #d09a83;
+  --ochre: #cfb37c;
+  --stone: #9aa4a2;
+
+  --bg: #171f23;
+  --bg-elevated: var(--n-50);
+  --surface: #1e282d;        /* sheets: solid, so text never sits on the view */
+  --surface-2: #27333a;      /* fields, rows, tracks inside a sheet */
+  --surface-hover: #2f3d44;
+  --overlay: rgba(10, 15, 18, 0.62);
+
+  --shadow-sm: 0 1px 2px rgba(6, 11, 14, 0.3);
+  --shadow: 0 2px 4px rgba(6, 11, 14, 0.22), 0 14px 34px -14px rgba(6, 11, 14, 0.55);
+  --shadow-lg: 0 4px 10px rgba(6, 11, 14, 0.3), 0 30px 70px -20px rgba(6, 11, 14, 0.75);
+
+  --sky-top: #131a1f;
+  --sky-low: #2c3d45;
+  --ridge-1: #2b3d46;
+  --ridge-2: #223139;
+  --ridge-3: #19252b;
+  --sun-strength: 0.17;
+  --sun: #d9dfd6;
+  --sun-glow: rgba(200, 214, 210, 0.1);
+  --fog: rgba(150, 172, 178, 0.1);
+}
+
+/* Light: morning mist. */
 :root[data-theme="light"] {
   color-scheme: light;
+  --n-0: #fafbf9;
+  --n-50: #f2f5f3;
+  --n-100: #e7ecea;
+  --n-200: #d8dfdd;
+  --n-300: #c3cdcb;
+  --n-400: #9caaa9;
+  --n-500: #75858a;
+  --n-600: #556468;
+  --n-700: #435156;
+  --n-800: #313e43;
+  --n-900: #202b30;
+  --n-950: #172024;
 
-  --bg: var(--n-100);          /* #f5f5f5 page ground — deliberately not pure white */
-  --bg-elevated: var(--n-0);   /* #ffffff sidebar / chrome */
-  --surface: var(--n-0);       /* #ffffff cards */
+  --accent: #35524d;
+  --moss: #526c4c;
+  --slate: #456781;
+  --plum: #7d5f7a;
+  --clay: #94533d;
+  --ochre: #7a5f25;
+  --stone: #5e6967;
 
-  --accent-soft: rgba(23, 23, 23, 0.06);
+  --bg: #dbe2e1;
+  --bg-elevated: var(--n-0);
+  --surface: #f6f8f6;
+  --surface-2: #e9eeec;
+  --surface-hover: #dfe6e4;
+  --overlay: rgba(32, 43, 48, 0.38);
 
-  --bg-orb: rgba(10, 10, 10, 0.05);
-  --bg-line: rgba(10, 10, 10, 0.06);
-  --bg-particle: rgba(10, 10, 10, 0.14);
-  --bg-glow-1: rgba(10, 10, 10, 0.035);
-  --bg-glow-2: rgba(10, 10, 10, 0.022);
-  --bg-grain: 0.022;
-  --grid-line: rgba(23, 23, 23, 0.08);
-  --dot-empty: rgba(23, 23, 23, 0.12);
-  --shadow-sm: 0 1px 2px rgba(10, 10, 10, 0.04);
-  --shadow: 0 1px 2px rgba(10, 10, 10, 0.05), 0 8px 24px rgba(10, 10, 10, 0.07);
-  --shadow-lg: 0 2px 4px rgba(10, 10, 10, 0.06), 0 16px 48px rgba(10, 10, 10, 0.1);
-  --edge-top: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --surface-sheen: linear-gradient(180deg, rgba(10, 10, 10, 0.012), rgba(10, 10, 10, 0) 42%);
-  --accent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
-  --overlay: rgba(10, 10, 10, 0.42);
+  --shadow-sm: 0 1px 2px rgba(38, 56, 62, 0.07);
+  --shadow: 0 1px 3px rgba(38, 56, 62, 0.06), 0 16px 36px -18px rgba(38, 56, 62, 0.24);
+  --shadow-lg: 0 4px 10px rgba(38, 56, 62, 0.08), 0 30px 70px -22px rgba(38, 56, 62, 0.36);
 
-  --danger: var(--n-950);
-  --success: var(--n-800);
-  --warning: var(--n-700);
-  --info: var(--n-700);
-
-  --success-soft: rgba(10, 10, 10, 0.06);
-  --danger-soft: rgba(10, 10, 10, 0.10);
-  --warning-soft: rgba(10, 10, 10, 0.06);
-
-  /* The same band, mirrored: against a white card the bar puts the ceiling at
-     #949494, and a near-black slab is every bit as harsh on white as a white
-     one is on black. 11.4:1 down to 3.1:1. */
-  --chart-1: #3a3a3a;
-  --chart-2: #505050;
-  --chart-3: #656565;
-  --chart-4: #777777;
-  --chart-5: #868686;
-  --chart-6: #929292;
-
-  --heat-1: #929292;
-  --heat-2: #757575;
-  --heat-3: #575757;
-  --heat-4: #3a3a3a;
-
-  --chart-track: rgba(10, 10, 10, 0.05);
+  --sky-top: #cbd7da;
+  --sky-low: #e6eae4;
+  --ridge-1: #c3d1d0;
+  --ridge-2: #b6c6c3;
+  --ridge-3: #a9bbb7;
+  --sun-strength: 0.95;
+  --sun: #f6f3e7;
+  --sun-glow: rgba(255, 252, 238, 0.6);
+  --fog: rgba(246, 249, 247, 0.55);
 }
+
+/* The view follows the clock: UdoBackground sets data-phase on the root. */
+:root[data-phase="dawn"] { --sky-top: #171c25; --sky-low: #463e45; --sun: #e3c4ae; --sun-glow: rgba(222, 180, 156, 0.14); }
+:root[data-phase="day"] { --sky-top: #18232a; --sky-low: #33464d; --sun: #e6dfc4; --sun-glow: rgba(224, 214, 178, 0.11); }
+:root[data-phase="dusk"] { --sky-top: #181b26; --sky-low: #4a3a40; --sun: #dba98d; --sun-glow: rgba(214, 154, 126, 0.16); }
+:root[data-theme="light"][data-phase="dawn"] { --sky-top: #cdd2dd; --sky-low: #efe1d6; --sun: #f7e3d2; --sun-glow: rgba(250, 226, 206, 0.75); }
+:root[data-theme="light"][data-phase="day"] { --sky-top: #c8d6db; --sky-low: #e8ece4; --sun: #fbf6e2; --sun-glow: rgba(255, 251, 230, 0.7); }
+:root[data-theme="light"][data-phase="dusk"] { --sky-top: #c9c9d6; --sky-low: #ebd5c8; --sun: #f0c9b2; --sun-glow: rgba(240, 200, 176, 0.6); }
+:root[data-theme="light"][data-phase="night"] { --sky-top: #bdc9d1; --sky-low: #dbe2e1; --sun: #f3f5ef; }

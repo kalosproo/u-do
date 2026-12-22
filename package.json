@@ -15,7 +15,6 @@
     "test:functions": "firebase emulators:exec --only firestore,auth --project u-do-0 \"node functions/usage.it.mjs && node functions/errors.it.mjs && node functions/razorpay.it.mjs && node functions/account.it.mjs\""
   },
   "dependencies": {
-    "animejs": "^4.5.0",
     "firebase": "^12.7.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
