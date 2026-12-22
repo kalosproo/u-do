@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+
+import Sheet from "./Sheet";
 
 const isTypingTarget = (target) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 const destinations = { t: "/tasks", h: "/habits", p: "/planner", f: "/finance", r: "/friends" };
+const MOD = /Mac|iP/.test(navigator.platform) ? "⌘" : "Ctrl";
+const SHORTCUTS = [
+  [[MOD, "K"], "Open command palette"],
+  [["G", "T"], "Go to Tasks"],
+  [["G", "H"], "Go to Habits"],
+  [["G", "P"], "Go to Planner"],
+  [["G", "F"], "Go to Finance"],
+  [["G", "R"], "Go to Friends"],
+  [["Esc"], "Close a dialog"],
+];
 
 export default function KeyboardShortcuts() {
   const navigate = useNavigate();
@@ -33,5 +43,16 @@ export default function KeyboardShortcuts() {
   }, [navigate]);
 
   if (!open) return null;
-  return createPortal(<div className="shortcut-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}><section className="shortcuts-dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title"><header><div><p className="eyebrow">KEYBOARD</p><h2 id="shortcuts-title">Move through U.Do faster</h2></div><button type="button" className="btn btn-icon" onClick={close} aria-label="Close keyboard shortcuts"><FiX /></button></header><div className="shortcut-list"><p><kbd>⌘</kbd><kbd>K</kbd><span>Open command palette</span></p><p><kbd>G</kbd><kbd>T</kbd><span>Go to Tasks</span></p><p><kbd>G</kbd><kbd>H</kbd><span>Go to Habits</span></p><p><kbd>G</kbd><kbd>P</kbd><span>Go to Planner</span></p><p><kbd>G</kbd><kbd>F</kbd><span>Go to Finance</span></p><p><kbd>G</kbd><kbd>R</kbd><span>Go to Friends</span></p><p><kbd>Esc</kbd><span>Close a dialog</span></p></div></section></div>, document.body);
+  return (
+    <Sheet label="Keyboard shortcuts" onClose={close} line={<h2>Move through U.Do faster</h2>}>
+      <dl className="shortcut-list">
+        {SHORTCUTS.map(([keys, does]) => (
+          <div key={does}>
+            <dt>{does}</dt>
+            <dd>{keys.map((key) => <kbd key={key}>{key}</kbd>)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Sheet>
+  );
 }

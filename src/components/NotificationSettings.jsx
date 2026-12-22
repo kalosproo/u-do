@@ -1,7 +1,6 @@
-import { FiBell, FiBellOff, FiSend } from "react-icons/fi";
-
 import { usePush } from "../hooks/usePush";
 import InstallCard from "./InstallCard";
+import SettingRow from "./SettingRow";
 
 /**
  * Each reminder has its own rhythm, and the copy says what it is.
@@ -34,7 +33,7 @@ const TYPES = [
   {
     key: "friends",
     label: "Friends",
-    note: "Friend requests and study room invites, as they happen. Ignores the window.",
+    note: "Friend requests, as they happen. Ignores the window.",
   },
 ];
 
@@ -56,119 +55,96 @@ function NotificationSettings() {
     sendTest,
   } = usePush();
 
-  if (loading) return null;
+  if (loading) return <p className="setting-wait panel-note">Checking reminders on this device…</p>;
+
+  const problem = error ? <p className="page-error" role="alert">{error}</p> : null;
+
+  if (availability !== "available") {
+    return (
+      <>
+        <SettingRow label="Reminders" help={unavailableCopy(availability)}>
+          {availability === "ios-not-installed" ? <InstallCard inline /> : null}
+        </SettingRow>
+        {problem}
+      </>
+    );
+  }
 
   return (
-    <article className="panel profile-card">
-      <div className="panel-head">
-        <h3 className="panel-title">Reminders</h3>
-      </div>
+    <>
+      <SettingRow
+        label="Reminders"
+        help="Nudges that keep coming until the thing is actually done, inside a window you set. Turning this off deletes the token your browser gave us."
+      >
+        <button
+          type="button"
+          className={enabled ? "btn" : "btn btn-primary"}
+          onClick={enabled ? disable : enable}
+          disabled={busy}
+        >
+          {busy ? "Working…" : enabled ? "Turn reminders off" : "Turn reminders on"}
+        </button>
+      </SettingRow>
 
-      {availability === "available" ? (
+      {problem}
+
+      {enabled && device === "needs-permission" ? (
+        <SettingRow
+          label="This device"
+          help="Reminders are on for your account, but this device hasn't been allowed to show them yet."
+        >
+          <button type="button" className="btn btn-primary" onClick={enable} disabled={busy}>
+            Turn on for this device
+          </button>
+        </SettingRow>
+      ) : null}
+
+      {enabled ? (
         <>
-          <p className="profile-data-copy">
-            Nudges that keep coming until the thing is actually done, inside a window
-            you set. Turning this off deletes the token your browser gave us.
-          </p>
+          <SettingRow
+            label="Remind me between"
+            help="Nothing is sent outside this. Repeating reminders without an end is how you get a notification at 3am."
+          >
+            <span className="setting-times">
+              <input
+                type="time"
+                value={start}
+                aria-label="Reminders start"
+                onChange={(event) => update({ start: event.target.value })}
+              />
+              <span aria-hidden="true">and</span>
+              <input
+                type="time"
+                value={end}
+                aria-label="Reminders end"
+                onChange={(event) => update({ end: event.target.value })}
+              />
+            </span>
+          </SettingRow>
 
-          <div className="profile-actions">
-            <button
-              type="button"
-              className={enabled ? "btn" : "btn btn-primary"}
-              onClick={enabled ? disable : enable}
-              disabled={busy}
-            >
-              {enabled ? <FiBellOff /> : <FiBell />}
-              {busy ? "Working…" : enabled ? "Turn reminders off" : "Turn reminders on"}
-            </button>
+          <div className="setting-set">
+            {TYPES.map(({ key, label, note }) => (
+              <SettingRow key={key} as="label" label={label} help={note}>
+                <input
+                  type="checkbox"
+                  checked={types[key] !== false}
+                  onChange={(event) => update({ types: { ...types, [key]: event.target.checked } })}
+                />
+              </SettingRow>
+            ))}
           </div>
 
-          {enabled && device === "needs-permission" ? (
-            <div className="push-device-note">
-              <p className="panel-note">
-                Reminders are on for your account, but this device hasn&apos;t been allowed to
-                show them yet.
-              </p>
-              <button type="button" className="btn btn-primary" onClick={enable} disabled={busy}>
-                <FiBell /> Turn on for this device
-              </button>
-            </div>
-          ) : null}
-
-          {enabled ? (
-            <div className="push-test">
-              <button
-                type="button"
-                className="btn"
-                onClick={sendTest}
-                disabled={test.state === "sending"}
-              >
-                <FiSend /> {test.state === "sending" ? "Sending…" : "Send a test notification"}
-              </button>
-              {test.state === "done" ? (
-                <p className={`panel-note ${test.result?.ok && test.result.sent > 0 ? "" : "push-test-problem"}`} role="status">
-                  {testCopy(test.result)}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {enabled ? (
-            <div className="push-settings">
-              <div className="push-window">
-                <span className="push-window-label">Remind me between</span>
-
-                <div className="push-window-times">
-                  <input
-                    type="time"
-                    value={start}
-                    aria-label="Reminders start"
-                    onChange={(event) => update({ start: event.target.value })}
-                  />
-                  <span aria-hidden="true">and</span>
-                  <input
-                    type="time"
-                    value={end}
-                    aria-label="Reminders end"
-                    onChange={(event) => update({ end: event.target.value })}
-                  />
-                </div>
-              </div>
-
-              <p className="panel-note push-window-note">
-                Nothing is sent outside this. Repeating reminders without an end is how
-                you get a notification at 3am.
-              </p>
-
-              <div className="push-types">
-                {TYPES.map(({ key, label, note }) => (
-                  <label key={key} className="push-type">
-                    <input
-                      type="checkbox"
-                      checked={types[key] !== false}
-                      onChange={(event) =>
-                        update({ types: { ...types, [key]: event.target.checked } })
-                      }
-                    />
-                    <span>
-                      <strong>{label}</strong>
-                      <span className="panel-note">{note}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          ) : null}
+          <SettingRow
+            label="Check they reach you"
+            help={test.state === "done" ? <span role="status">{testCopy(test.result)}</span> : "Sends one notification now."}
+          >
+            <button type="button" className="btn" onClick={sendTest} disabled={test.state === "sending"}>
+              {test.state === "sending" ? "Sending…" : "Send a test"}
+            </button>
+          </SettingRow>
         </>
-      ) : (
-        <>
-          <p className="profile-data-copy">{unavailableCopy(availability)}</p>
-          {availability === "ios-not-installed" ? <InstallCard inline /> : null}
-        </>
-      )}
-
-      {error ? <p className="login-error">{error}</p> : null}
-    </article>
+      ) : null}
+    </>
   );
 }
 
@@ -194,7 +170,7 @@ function unavailableCopy(availability) {
     case "ios-not-installed":
       return "On iPhone and iPad, Safari only delivers notifications once U.Do is on your Home Screen. Tap Share, then Add to Home Screen, open U.Do from there, and this will be ready to switch on.";
     case "not-configured":
-      return "Reminders aren't set up on this deployment yet — it's missing its web push key.";
+      return "Reminders aren't set up on this deployment yet: it's missing its web push key.";
     default:
       return "This browser doesn't support web notifications. Chrome, Edge, Firefox and Safari 16.4+ all do.";
   }

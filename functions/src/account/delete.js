@@ -28,7 +28,10 @@ import { KEY_ID, KEY_SECRET, cancelSubscriptionNow } from "../billing/razorpay.j
 /** Sensitive enough to require the sign-in to be recent, not merely valid. */
 const REAUTH_WINDOW_SECONDS = 5 * 60;
 
-/** Workspace subcollections, mirroring WORKSPACE_COLLECTIONS in the app. */
+/**
+ * Workspace subcollections, mirroring WORKSPACE_COLLECTIONS in the app.
+ * Nothing writes "prefs" any more, but older accounts still hold it.
+ */
 const WORKSPACE = ["tasks", "planner", "expenses", "habits", "focus", "exams", "classes", "grades", "prefs"];
 
 /** Top-level documents keyed by the account's own uid. */
@@ -100,8 +103,8 @@ const detachFromOthers = async (uid) => {
     }
   }
 
-  // Study rooms: rooms I host close (their invites and members go with
-  // them), and I leave anyone else's room I was in.
+  // Study rooms are no longer in the app, but old ones still hold names: mine
+  // go with their invites and members, and I leave anyone else's.
   removed.rooms = 0;
   const hosted = await db.collection("rooms").where("host", "==", uid).get();
   for (const room of hosted.docs) {

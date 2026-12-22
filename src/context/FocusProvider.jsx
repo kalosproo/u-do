@@ -3,8 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FocusContext } from "./focusContext";
 import {
   DEFAULT_MINUTES,
-  KEEP_GOING_MINUTES,
-  STARTER_MINUTES,
   addToLog,
   breakMinutesFor,
   cleanMinutes,
@@ -99,22 +97,6 @@ const notify = (title, body) => {
 
 const elapsedMinutes = (session, now) =>
   session?.phase === "focus" ? Math.floor((session.minutes * 60_000 - remainingOf(session, now)) / 60_000) : 0;
-
-/**
- * "Just start": five minutes, because five minutes is easy to say yes to.
- * When it ends there's no break — the offer is to keep going for the rest of
- * a normal round, and it waits, paused, until the person says yes.
- */
-const afterStarter = (session) => ({
-  phase: "focus",
-  minutes: KEEP_GOING_MINUTES,
-  subject: session.subject,
-  count: 0,
-  paused: true,
-  remainingMs: KEEP_GOING_MINUTES * 60_000,
-  afterStarter: true,
-  ...(session.taskId ? { taskId: session.taskId } : {}),
-});
 
 /** A session that ended long ago while the app was closed is settled, not resumed. */
 const STALE_AFTER_MS = 30 * 60_000;
@@ -297,12 +279,7 @@ export function FocusProvider({ children }) {
     if (!session || session.paused || remainingOf(session, now) > 0) return;
 
     const timer = setTimeout(() => {
-      if (session.phase === "focus" && session.starter) {
-        record(session.minutes, session.subject);
-        buzz([60, 80, 60]);
-        notify("Five minutes done", "You started — that's the hard part. Keep going?");
-        setSession(afterStarter(session));
-      } else if (session.phase === "focus") {
+      if (session.phase === "focus") {
         record(session.minutes, session.subject);
         buzz([60, 80, 60]);
         const completed = (session.count || 0) + 1;
@@ -351,25 +328,17 @@ export function FocusProvider({ children }) {
     };
   }, [view, session]);
 
-  /**
-   * `starter` runs the five-minute "Just start" round, which leaves the saved
-   * length alone. `taskId` ties the session to a task, so ADHD mode can ask
-   * at the end whether it got done.
-   */
-  const start = useCallback((minutes = setup.minutes, subject = setup.subject, { starter = false, taskId = "" } = {}) => {
+  const start = useCallback((minutes = setup.minutes, subject = setup.subject) => {
     unlockAudio();
     const clean = String(subject || "").trim().slice(0, 80);
-    const length = starter ? STARTER_MINUTES : minutes;
-    if (!starter) setSetupState({ minutes, subject: clean });
+    setSetupState({ minutes, subject: clean });
     setSession({
       phase: "focus",
-      minutes: length,
+      minutes,
       subject: clean,
       count: 0,
-      endsAt: Date.now() + length * 60_000,
+      endsAt: Date.now() + minutes * 60_000,
       paused: false,
-      ...(starter ? { starter: true } : {}),
-      ...(taskId ? { taskId } : {}),
     });
     setNow(Date.now());
     setView("full");
@@ -383,7 +352,7 @@ export function FocusProvider({ children }) {
   const resume = useCallback(() => {
     unlockAudio();
     setSession((current) =>
-      current?.paused ? { ...current, paused: false, afterStarter: undefined, endsAt: Date.now() + current.remainingMs } : current
+      current?.paused ? { ...current, paused: false, endsAt: Date.now() + current.remainingMs } : current
     );
     setNow(Date.now());
   }, []);
@@ -402,10 +371,7 @@ export function FocusProvider({ children }) {
   /** Ends this phase now. Focus time already spent still counts. */
   const skip = useCallback(() => {
     if (!session) return;
-    if (session.phase === "focus" && session.starter) {
-      record(elapsedMinutes(session, Date.now()), session.subject);
-      setSession(afterStarter(session));
-    } else if (session.phase === "focus") {
+    if (session.phase === "focus") {
       record(elapsedMinutes(session, Date.now()), session.subject);
       const completed = (session.count || 0) + 1;
       const rest = breakMinutesFor(session.minutes, completed);
@@ -422,41 +388,6 @@ export function FocusProvider({ children }) {
     setSession(null);
     setView("mini");
   }, [session, record]);
-
-  /**
-   * Puts the timer on a study room's clock: the host's end time, or paused
-   * where the host paused. Someone joining partway counts only what is left.
-   */
-  const follow = useCallback(({ room, minutes, endsAt, paused = false, remainingMs = 0 }) => {
-    setSession((current) => {
-      const same = current?.room === room;
-      const left = paused ? remainingMs : endsAt - Date.now();
-      if (left <= 0) return current;
-      if (same && current.phase === "focus" && Boolean(current.paused) === paused && (paused ? current.remainingMs === remainingMs : current.endsAt === endsAt)) {
-        return current;
-      }
-      // Pausing or resuming the same round keeps its length; anything else
-      // is a new round, counted from now.
-      const midRound = same && current.phase === "focus" && (paused || (current.paused && current.remainingMs < current.minutes * 60_000));
-      const counted = midRound ? current.minutes : Math.min(minutes, Math.max(1, Math.ceil(left / 60_000)));
-      return {
-        phase: "focus",
-        minutes: counted,
-        subject: same ? current.subject : setup.subject,
-        count: same ? current.count || 0 : 0,
-        endsAt: paused ? null : endsAt,
-        remainingMs: paused ? remainingMs : undefined,
-        paused,
-        room,
-      };
-    });
-    setNow(Date.now());
-  }, [setup.subject]);
-
-  /** Leaves a room's clock; the timer keeps going on its own. */
-  const unfollow = useCallback((room) => {
-    setSession((current) => (current?.room === room ? { ...current, room: undefined } : current));
-  }, []);
 
   const open = useCallback(() => {
     setView("full");
@@ -499,12 +430,10 @@ export function FocusProvider({ children }) {
       reset,
       skip,
       stop,
-      follow,
-      unfollow,
       goal,
       setGoal,
     }),
-    [session, now, view, style, setStyle, toggleStyle, log, shareFocus, sound, setSound, setup, setSetup, start, pause, resume, toggle, reset, skip, stop, follow, unfollow, open, goal, setGoal]
+    [session, now, view, style, setStyle, toggleStyle, log, shareFocus, sound, setSound, setup, setSetup, start, pause, resume, toggle, reset, skip, stop, open, goal, setGoal]
   );
 
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;

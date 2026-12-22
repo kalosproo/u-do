@@ -8,6 +8,7 @@ import {
   TERMS_UPDATED,
   TERMS_VERSION,
 } from "../../utils/consent";
+import "../../styles/legal.css";
 
 /** Close enough to the end to count, so a rounding pixel never blocks anyone. */
 const END_SLACK = 24;
@@ -67,7 +68,7 @@ function AgreementReader({ checked, onChange }) {
       </div>
 
       <div className="agreement-track" aria-hidden="true">
-        <span style={{ width: `${progress}%` }} />
+        <span style={{ transform: `scaleX(${progress / 100})` }} />
       </div>
 
       <label className={`consent-check ${reachedEnd ? "" : "is-locked"}`}>

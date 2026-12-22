@@ -1,0 +1,182 @@
+/* Friends: one list of people whose weeks hang in the same seven columns, so
+   opening someone drops their habits straight under their own days. */
+
+.friends-page { display: grid; grid-template-columns: minmax(0, 1fr); }
+.friends-main, .friends-side { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+.friends-page ul { list-style: none; }
+.friends-page .friend-avatar { width: 46px; height: 46px; border: 0; font-family: var(--font-display); font-size: 18px; }
+.friends-page .btn-sm { min-height: 40px; }
+.friends-page .panel-title label { display: block; }
+.friends-signed-out { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); }
+
+.friends-who { display: flex; flex-wrap: wrap; column-gap: var(--s-2); min-width: 0; line-height: 1.4; }
+.friends-who strong { flex: 0 0 100%; font-size: 15.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friends-who small { font-size: var(--t-sm); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Ways in: link first ------------------------------------------------ */
+.friends-ways { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.friends-ways.is-shortcut .btn:not(.btn-primary) { background: var(--surface); }
+
+/* ---- People asking ------------------------------------------------------ */
+.friends-asking .panel-title { margin-bottom: var(--s-3); }
+.friends-person { display: flex; align-items: center; gap: var(--s-3); }
+.friends-person > .friends-who { flex: 1; }
+.friends-asking li { padding: var(--s-2) 0; }
+.friends-asking li:last-child { padding-bottom: 0; }
+.friends-answers { display: flex; gap: var(--s-2); }
+
+/* ---- The list ----------------------------------------------------------- */
+.people { --bleed: 12px; container-type: inline-size; }
+.people-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-3); min-height: 44px; }
+.people-head .panel-note { flex: 1; }
+.people-find { position: relative; flex: 0 1 200px; }
+.people-find svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--text-subtle); pointer-events: none; }
+.people-find input { min-height: 40px; padding-left: 38px; }
+.people-head .btn-icon { width: 40px; min-height: 40px; margin-right: -10px; }
+
+.people-list { display: flex; flex-direction: column; gap: 2px; margin: 0 calc(var(--bleed) * -1); }
+.person { border-radius: var(--r-md); }
+.person.is-me { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* Every row, open or shut, and the day letters share these columns. */
+.person-cols {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto 80px 18px;
+  grid-template-areas: "face who week streak more";
+  align-items: center;
+  column-gap: var(--s-4);
+  padding: 0 var(--bleed);
+}
+.person-line { width: 100%; min-height: 72px; border-radius: var(--r-md); text-align: left; }
+.person-line > .friend-avatar { grid-area: face; }
+.person-line > .friends-who { grid-area: who; }
+.person-cols > .week-chain { --bead: 26px; grid-area: week; }
+.person-quiet { grid-area: week; min-width: calc(7 * 26px); font-size: var(--t-sm); color: var(--text-subtle); }
+.person-chevron { grid-area: more; color: var(--text-subtle); transition: transform var(--speed) var(--ease); }
+.is-open > .person-line .person-chevron { transform: rotate(180deg); }
+
+.person-streak { grid-area: streak; display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.person-streak strong { font-family: var(--font-display); font-size: 27px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.person-streak small { font-size: var(--t-xs); color: var(--text-subtle); }
+
+.people-week { margin: var(--s-2) calc(var(--bleed) * -1) 0; }
+.people-week-days { grid-area: week; display: grid; grid-template-columns: repeat(7, 26px); text-align: center; font-size: var(--t-xs); font-weight: 600; color: var(--text-subtle); }
+.people-week-days :last-child { color: var(--text); font-weight: 750; }
+
+/* ---- One person, open --------------------------------------------------- */
+.person-body { padding-bottom: var(--s-4); }
+.person-body > .panel-note, .person-foot { margin: 0 var(--bleed) 0 calc(var(--bleed) + 46px + var(--s-4)); }
+.person-body > .panel-note a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.person-habits > li { min-height: 48px; padding-block: 4px; animation: appear 0.3s var(--ease-out) backwards; }
+.person-habit-title { grid-area: who; min-width: 0; font-size: 14.5px; line-height: 1.35; }
+.person-habit-title small { display: block; font-size: var(--t-xs); color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+.person-habits .is-kept { width: 11px; height: 11px; }
+.person-habits .person-streak { font-size: 14.5px; font-weight: 600; }
+.person-foot { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-1); }
+.person-foot p { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px var(--s-4); font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Someone just joined: their week is strung bead by bead. */
+.person.is-new .friend-avatar { animation: stamp 0.5s var(--ease-out) 0.1s; }
+.person.is-new .person-line .week-chain > i { animation: open-up 0.4s var(--ease-spring) backwards; animation-delay: calc(0.15s + var(--at, 0) * 70ms); }
+.person.is-new .week-chain > :nth-child(2) { --at: 1; }
+.person.is-new .week-chain > :nth-child(3) { --at: 2; }
+.person.is-new .week-chain > :nth-child(4) { --at: 3; }
+.person.is-new .week-chain > :nth-child(5) { --at: 4; }
+.person.is-new .week-chain > :nth-child(6) { --at: 5; }
+.person.is-new .week-chain > :nth-child(7) { --at: 6; }
+
+/* Seats nobody sits in yet. */
+.person.is-empty .friend-avatar, .person.is-empty .friends-who i { background: var(--chart-track); }
+.person.is-empty .friends-who { flex-direction: column; gap: 8px; }
+.person.is-empty .friends-who i { width: min(130px, 70%); height: 9px; border-radius: var(--r-pill); }
+.person.is-empty .friends-who i + i { width: min(84px, 45%); }
+.people-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); padding-top: var(--s-4); }
+.people-empty p { max-width: 52ch; color: var(--text-muted); }
+.people-empty strong { color: var(--text); font-weight: 650; }
+
+/* Without a name you can't be found or send a request, so naming comes first. */
+.is-unnamed .friends-invite { order: -1; }
+
+/* ---- Add and invite ----------------------------------------------------- */
+.friends-field { position: relative; display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.friends-field input { flex: 1; min-width: 0; }
+.friends-at { position: absolute; left: 14px; top: 50%; translate: 0 -52%; color: var(--text-subtle); pointer-events: none; }
+.friends-at + input { padding-left: 31px; }
+.friends-switch { min-height: 40px; font-size: var(--t-sm); font-weight: 600; color: var(--text-muted); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+.friends-found { flex-wrap: wrap; margin-top: var(--s-2); animation: settle 0.45s var(--ease-out); }
+.friends-found > .friends-who { flex-basis: 110px; }
+.friends-found .friends-who small { white-space: normal; }
+.friends-state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 650; color: var(--text-muted); }
+.friends-state.is-friends { color: var(--success); }
+.friends-sent { margin-top: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.friends-sent h3 { font-family: inherit; font-weight: 500; letter-spacing: 0; }
+.friends-sent li { margin-top: var(--s-3); }
+.friends-sent .friend-avatar { width: 38px; height: 38px; font-size: 15px; }
+
+.friends-invite > .panel-note { margin-top: var(--s-1); }
+.friends-share { width: 100%; margin-top: var(--s-4); }
+.friends-link { display: block; margin: var(--s-2) 0 var(--s-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-subtle); user-select: all; }
+.friends-own { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label act" "value act"; align-items: center; column-gap: var(--s-3); padding: var(--s-3) 0; border-top: 1px solid var(--border); list-style: none; }
+.friends-own::-webkit-details-marker { display: none; }
+.friends-own .label { grid-area: label; }
+.friends-own .btn { grid-area: act; }
+.friends-own > :is(code, strong) { grid-area: value; min-width: 0; overflow-wrap: anywhere; font-size: 15.5px; font-weight: 650; }
+.friends-own > code { font-family: var(--font-mono); letter-spacing: 0.1em; user-select: all; }
+.friends-handle > summary { cursor: pointer; padding-bottom: 0; }
+.friends-handle[open] > summary .btn { visibility: hidden; }
+.friends-field + .panel-note { margin-top: var(--s-2); }
+
+/* ---- Notes that float ---------------------------------------------------- */
+.friends-status {
+  position: fixed;
+  z-index: 190;
+  inset: auto 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 32px));
+  margin: 0 auto;
+  border-radius: var(--r-md);
+  background: var(--n-800);
+  color: var(--n-0);
+  box-shadow: var(--shadow-lg);
+  animation: open-up 0.32s var(--ease-out);
+}
+.friends-status { padding: var(--s-3) var(--s-4); font-size: 14px; font-weight: 600; text-wrap: balance; }
+.friends-status.is-raised { margin-bottom: 72px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .person:not(.is-me) > button.person-line:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+  .friends-switch:hover { color: var(--text); }
+}
+
+/* ---- Room for two columns ----------------------------------------------- */
+@media (min-width: 1160px) {
+  .friends-page { grid-template-columns: minmax(0, 1fr) 332px; align-items: start; }
+  .friends-page > .page-head { grid-column: 1 / -1; }
+  .friends-ways.is-shortcut { display: none; }
+}
+@media (min-width: 700px) and (max-width: 1159px) {
+  .friends-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
+/* Someone who tapped an invite came to add a person, so that comes first. */
+@media (max-width: 1159px) { .friends-page.is-invited .friends-side { order: -1; } .friends-page.is-invited > .page-head { order: -2; } }
+
+/* ---- Narrow: the week drops under the name ------------------------------ */
+@container (max-width: 560px) {
+  .person-cols { grid-template-columns: 46px minmax(0, 1fr) auto 16px; grid-template-areas: "face who streak more" "face week streak more"; column-gap: var(--s-3); }
+  .person-line { padding-block: var(--s-3); row-gap: 6px; }
+  .person-cols > .week-chain { --bead: 22px; margin-left: -6px; justify-self: start; }
+  .people-week-days { grid-template-columns: repeat(7, 22px); margin-left: -6px; }
+  .person-line > .person-streak { flex-direction: column; align-items: flex-end; gap: 2px; }
+  .person-quiet { min-width: 0; }
+  .person-habits > li { grid-template-areas: "face who who who" "face week streak streak"; row-gap: 4px; padding-block: var(--s-2); }
+  .person-habits .person-streak { align-self: center; }
+  .person-body > .panel-note, .person-foot { margin-left: calc(var(--bleed) + 46px + var(--s-3)); }
+  .people-find { order: 1; flex: 1 0 100%; }
+}
+@media (max-width: 640px) {
+  .friends-asking li { flex-wrap: wrap; padding-block: var(--s-3); }
+  .friends-answers { flex: 0 0 100%; }
+  .friends-answers .btn { flex: 1; }
+  .friends-ways > .btn { flex: 1; padding-inline: var(--s-3); }
+  .friends-status { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}

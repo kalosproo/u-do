@@ -35,12 +35,12 @@ function OfflineNotice() {
   if (online && !justBack) return null;
 
   return (
-    <div className="offline-notice" role="status" aria-live="polite">
+    <div className="toast offline-notice" role="status" aria-live="polite">
       {online ? (
         "Back online."
       ) : (
         <>
-          <FiWifiOff aria-hidden="true" /> Offline — changes sync when you’re back
+          <FiWifiOff aria-hidden="true" /> Offline. Changes sync when you’re back.
         </>
       )}
     </div>

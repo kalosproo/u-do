@@ -1,4 +1,4 @@
-import { recordTimestamp, todayKey } from "./dateKeys.js";
+import { recordTimestamp, toDateKey, toMillis, todayKey } from "./dateKeys.js";
 import {
   DEFAULT_CURRENCY,
   MAX_AMOUNT_MINOR,
@@ -43,6 +43,29 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 const safeDate = (value) => (DATE_KEY.test(String(value || "")) ? value : todayKey());
 
+/** A stored row with an unreadable date belongs to the day it was made; calling it today made old rows look new at every visit. */
+const storedDate = (raw) => {
+  const made = toMillis(raw.createdAt) ?? toMillis(raw.updatedAt);
+  return DATE_KEY.test(String(raw.date || "")) || !made ? safeDate(raw.date) : toDateKey(new Date(made));
+};
+
+/**
+ * Rows from Firestore documents, `[docId, data]` each.
+ *
+ * Retried saves used to land under a new document id with the original id
+ * still inside. The document's id is the one that deletes it; reading the
+ * inner one made Delete remove nothing, so the row came back at next login.
+ * When the original exists too, the retry is the same purchase twice.
+ */
+export const readExpenseDocs = (docs) => {
+  const ids = new Set(docs.map(([id]) => id));
+  const isCopy = ([id, data]) => data.id !== id && ids.has(data.id);
+  return {
+    rows: docs.filter((entry) => !isCopy(entry)).map(([id, data]) => ({ ...data, id })),
+    copyIds: docs.filter(isCopy).map(([id]) => id),
+  };
+};
+
 /** Keeps a stored figure inside the range the rules will accept. */
 const clampMinor = (minor) => {
   if (!Number.isSafeInteger(minor)) return 0;
@@ -70,7 +93,7 @@ export const normalizeExpense = (raw) => {
     currency,
     type: raw.type === "income" ? "income" : "expense",
     category: trimmed(raw.category, MAX_CATEGORY_LENGTH) || "General",
-    date: safeDate(raw.date),
+    date: storedDate(raw),
   };
 };
 

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { FiAlertCircle, FiCheck, FiCpu, FiX } from "react-icons/fi";
+import { useState } from "react";
+import { FiAlertCircle, FiCheck, FiMessageCircle, FiX } from "react-icons/fi";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { ask, formatAssistantError } from "../services/ai/assistant";
 import { applyCalls } from "../services/ai/runtime";
 import { isDestructive, summarizeCall } from "../services/ai/tools";
+import Sheet from "./Sheet";
 
 const SUGGESTIONS = [
   "What should I focus on today?",
@@ -17,9 +17,8 @@ const SUGGESTIONS = [
  * assistant read, and applies staged actions only when the user confirms.
  * None of the reasoning or data access lives here.
  */
-function AIAssistant({ collapsed = false }) {
+function AIAssistant({ onOpen }) {
   const requireUser = useAuthGuard();
-  const inputRef = useRef(null);
 
   const [isOpen, setIsOpen] = useState(false);
   const [question, setQuestion] = useState("");
@@ -44,7 +43,6 @@ function AIAssistant({ collapsed = false }) {
 
   // The textarea grows with the text instead of hiding it on one line.
   const autoGrow = (element) => {
-    if (!element) return;
     element.style.height = "auto";
     element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
   };
@@ -93,159 +91,138 @@ function AIAssistant({ collapsed = false }) {
     }
   };
 
-  const launcher = collapsed ? (
-    <button
-      type="button"
-      className="assistant-launch-btn is-icon"
-      onClick={() => setIsOpen(true)}
-      aria-label="Open AI Assistant"
-      title="AI Assistant"
-    >
-      <FiCpu />
-    </button>
-  ) : (
-    <button type="button" className="assistant-launch-btn" onClick={() => setIsOpen(true)}>
-      <FiCpu />
-      <span>AI Assistant</span>
-    </button>
-  );
-
   return (
     <>
-      {launcher}
+      <button
+        type="button"
+        className="nav-item"
+        onClick={() => {
+          onOpen();
+          setIsOpen(true);
+        }}
+        title="Assistant"
+      >
+        <FiMessageCircle />
+        <span className="nav-label">Assistant</span>
+      </button>
 
-      {isOpen &&
-        createPortal(
-          <div className="assistant-overlay" role="dialog" aria-modal="true" aria-label="AI Assistant">
-            <section className="assistant-popup">
-              <header className="assistant-popup-header">
-                <h4 className="panel-title">U.Do Assistant</h4>
-                <button type="button" className="assistant-close-btn" onClick={close} aria-label="Close">
-                  <FiX />
+      {isOpen ? (
+        <Sheet
+          label="Assistant"
+          onClose={close}
+          stay
+          className="is-wide"
+          line={
+            <textarea
+              rows={1}
+              aria-label="Ask the assistant"
+              placeholder="Ask, or tell me what to change"
+              value={question}
+              onChange={(event) => {
+                setQuestion(event.target.value);
+                autoGrow(event.target);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  submit();
+                }
+              }}
+            />
+          }
+        >
+          <div className="sheet-foot">
+            <p className="panel-note">
+              I read your real tasks, habits, spending and friends. Any change is shown for you to
+              confirm first.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={() => submit()} disabled={busy || !question.trim()}>
+              {busy ? "Thinking…" : "Ask"}
+            </button>
+          </div>
+
+          {!reply && !outcome && !busy ? (
+            <div className="assistant-ideas">
+              {SUGGESTIONS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="command-item"
+                  onClick={() => {
+                    setQuestion(item);
+                    submit(item);
+                  }}
+                >
+                  {item}
                 </button>
-              </header>
+              ))}
+            </div>
+          ) : null}
 
-              <p className="assistant-muted">
-                Ask about your tasks, habits, spending or friends. I read your real data, and any
-                change is shown for you to confirm first.
+          {busy && !reply ? (
+            <div className="assistant-reply" aria-hidden="true">
+              <div className="skeleton skeleton-text" />
+              <div className="skeleton skeleton-text" />
+            </div>
+          ) : null}
+
+          {status ? <p className="sheet-error" role="alert">{status}</p> : null}
+
+          {reply ? <p className="assistant-reply" role="status">{reply}</p> : null}
+
+          {pending.length ? (
+            <div className="assistant-changes">
+              <p className="panel-note">
+                {pending.length} change{pending.length === 1 ? "" : "s"} ready. Nothing is saved until you
+                confirm.
               </p>
 
-              {!reply && !outcome ? (
-                <div className="assistant-quick-actions">
-                  {SUGGESTIONS.map((item) => (
+              <ul>
+                {pending.map((call, index) => (
+                  <li key={`${call.tool}-${index}`} className={isDestructive(call.tool) ? "is-destructive" : ""}>
+                    <span>{summarizeCall(call)}</span>
                     <button
-                      key={item}
                       type="button"
-                      className="assistant-chip"
-                      onClick={() => {
-                        setQuestion(item);
-                        submit(item);
-                      }}
+                      className="btn btn-icon"
+                      aria-label={`Drop: ${summarizeCall(call)}`}
+                      onClick={() => setPending((list) => list.filter((_, i) => i !== index))}
                     >
-                      {item}
+                      <FiX />
                     </button>
-                  ))}
-                </div>
-              ) : null}
+                  </li>
+                ))}
+              </ul>
 
-              <textarea
-                ref={inputRef}
-                className="assistant-input"
-                rows={1}
-                placeholder="e.g. add a task to submit the lab report, no due date"
-                value={question}
-                onChange={(event) => {
-                  setQuestion(event.target.value);
-                  autoGrow(event.target);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    submit();
-                  }
-                }}
-              />
-
-              <div className="assistant-cta-row">
-                <button
-                  type="button"
-                  className="assistant-apply-btn"
-                  onClick={() => submit()}
-                  disabled={busy || !question.trim()}
-                >
-                  {busy ? "Thinking…" : "Ask"}
+              <div className="sheet-foot">
+                <button type="button" className="btn" onClick={() => setPending([])} disabled={busy}>
+                  Discard
+                </button>
+                <button type="button" className="btn btn-primary" onClick={confirmActions} disabled={busy}>
+                  {busy ? "Applying…" : `Apply ${pending.length}`}
                 </button>
               </div>
+            </div>
+          ) : null}
 
-              {status ? (
-                <p className="assistant-status">
-                  <FiAlertCircle /> {status}
+          {outcome ? (
+            <div className="assistant-changes" role="status">
+              <p className="capture-saved">
+                {outcome.succeeded ? <FiCheck /> : null}
+                {outcome.succeeded} change{outcome.succeeded === 1 ? "" : "s"} applied
+                {outcome.failed.length ? `, ${outcome.failed.length} failed` : ""}.
+              </p>
+
+              {outcome.failed.map((entry, index) => (
+                <p key={`${entry.tool}-${index}`} className="sheet-error">
+                  <FiAlertCircle /> {entry.tool}: {entry.error}
                 </p>
-              ) : null}
+              ))}
 
-              {reply ? <p className="assistant-summary">{reply}</p> : null}
-
-              {pending.length ? (
-                <div className="assistant-response">
-                  <p className="assistant-muted">
-                    {pending.length} change{pending.length === 1 ? "" : "s"} ready — nothing is saved
-                    until you confirm.
-                  </p>
-
-                  <div className="assistant-action-list">
-                    {pending.map((call, index) => (
-                      <div
-                        key={`${call.tool}-${index}`}
-                        className={`assistant-action ${isDestructive(call.tool) ? "is-destructive" : ""}`}
-                      >
-                        <span>{summarizeCall(call)}</span>
-                        <button
-                          type="button"
-                          className="autoplan-remove"
-                          aria-label={`Drop: ${summarizeCall(call)}`}
-                          onClick={() => setPending((list) => list.filter((_, i) => i !== index))}
-                        >
-                          <FiX />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="assistant-cta-row">
-                    <button type="button" className="assistant-apply-btn" onClick={confirmActions} disabled={busy}>
-                      <FiCheck /> {busy ? "Applying…" : `Apply ${pending.length}`}
-                    </button>
-                    <button type="button" className="quickcap-secondary" onClick={() => setPending([])} disabled={busy}>
-                      Discard
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {outcome ? (
-                <div className="assistant-response">
-                  <p className="assistant-summary">
-                    {outcome.succeeded} change{outcome.succeeded === 1 ? "" : "s"} applied
-                    {outcome.failed.length ? `, ${outcome.failed.length} failed` : ""}.
-                  </p>
-
-                  {outcome.failed.length ? (
-                    <div className="assistant-action-list">
-                      {outcome.failed.map((entry, index) => (
-                        <p key={`${entry.tool}-${index}`} className="assistant-status">
-                          <FiAlertCircle /> {entry.tool}: {entry.error}
-                        </p>
-                      ))}
-                    </div>
-                  ) : null}
-
-                  <p className="assistant-muted">Reopen the page to see the changes.</p>
-                </div>
-              ) : null}
-            </section>
-          </div>,
-          document.body
-        )}
+              <p className="panel-note">Reopen the page to see the changes.</p>
+            </div>
+          ) : null}
+        </Sheet>
+      ) : null}
     </>
   );
 }

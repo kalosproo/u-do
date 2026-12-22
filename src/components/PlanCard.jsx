@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { usePlan } from "../hooks/usePlan";
 import { cancelPro, readProOffer, startPro } from "../services/billing";
 import { formatMoney } from "../utils/money";
+import SettingRow from "./SettingRow";
 
 const dateLabel = (date) =>
   date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -20,7 +21,7 @@ const inAndroidApp = () => typeof document !== "undefined" && document.referrer.
  * Renders nothing for a Free account while Pro isn't on sale, so the app
  * looks exactly as it does today until a price and a Razorpay plan exist.
  * Every state shown here comes from billing/{uid}, which only the server
- * writes — paying moves it to Pro when Razorpay's webhook confirms, not when
+ * writes: paying moves it to Pro when Razorpay's webhook confirms, not when
  * the checkout window closes.
  */
 function PlanCard() {
@@ -55,7 +56,7 @@ function PlanCard() {
     setNote({ tone: "", text: "" });
     try {
       const outcome = await startPro(user);
-      if (outcome === "paid") setNote({ tone: "pending", text: "Payment received. Activating Pro — this takes a few seconds." });
+      if (outcome === "paid") setNote({ tone: "pending", text: "Payment received. Activating Pro now. This takes a few seconds." });
     } catch (error) {
       setNote({ tone: "error", text: error.message });
     } finally {
@@ -84,38 +85,28 @@ function PlanCard() {
   else summary = "Free.";
 
   return (
-    <article className="panel profile-card">
-      <div className="panel-head">
-        <h3 className="panel-title">Plan</h3>
-      </div>
+    <section className="panel settings" id="plan" aria-labelledby="plan-title">
+      <h2 id="plan-title">Plan</h2>
 
-      <p className="profile-data-copy">{summary}</p>
-
-      {!isPro && canBuy ? (
-        <>
-          <p className="panel-note">
-            Pro removes ads. {formatMoney(offer.priceMinor, offer.currency)} a {offer.interval}, cancel any time.
-          </p>
-          <div className="profile-actions">
-            <button type="button" className="btn btn-primary" onClick={upgrade} disabled={busy !== "" || note.tone === "pending"}>
-              {busy === "upgrade" ? "Opening checkout…" : "Upgrade to Pro"}
-            </button>
-          </div>
-        </>
-      ) : null}
-
-      {isPro && sub && !sub.cancelAtPeriodEnd ? (
-        <div className="profile-actions">
+      <SettingRow
+        label={summary}
+        help={!isPro ? `Pro removes ads. ${formatMoney(offer.priceMinor, offer.currency)} a ${offer.interval}, cancel any time.` : null}
+      >
+        {!isPro ? (
+          <button type="button" className="btn btn-primary" onClick={upgrade} disabled={busy !== "" || note.tone === "pending"}>
+            {busy === "upgrade" ? "Opening checkout…" : "Upgrade to Pro"}
+          </button>
+        ) : sub && !sub.cancelAtPeriodEnd ? (
           <button type="button" className="btn" onClick={cancel} disabled={busy !== ""}>
             {busy === "cancel" ? "Cancelling…" : "Cancel Pro"}
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </SettingRow>
 
       {shownNote.text ? (
-        <p className={`profile-status ${shownNote.tone && shownNote.tone !== "pending" ? `is-${shownNote.tone}` : ""}`}>{shownNote.text}</p>
+        <p className={`setting-status is-${shownNote.tone}`} role="status">{shownNote.text}</p>
       ) : null}
-    </article>
+    </section>
   );
 }
 

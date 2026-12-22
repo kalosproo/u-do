@@ -62,9 +62,8 @@ function ConsentGate() {
       await recordConsent(user.uid, "notice");
     };
     return createPortal(
-      <div className="policy-notice" role="status">
-        <span>We&apos;ve updated our Terms and Privacy Policy.</span>
-        <Link to="/privacy" className="policy-notice-link">Read</Link>
+      <div className="toast policy-notice" role="status">
+        <span>We&apos;ve updated our Terms and Privacy Policy. <Link to="/privacy">Read</Link></span>
         <button type="button" className="btn btn-sm" onClick={acknowledge}>Got it</button>
       </div>,
       document.body,
@@ -102,16 +101,12 @@ function ConsentGate() {
   return createPortal(
     <div className="modal-overlay">
       <section
-        className="modal-card"
+        className="modal-card consent-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby="consent-title"
       >
-        <div className="modal-head">
-          <h3 id="consent-title">
-            Before you carry on
-          </h3>
-        </div>
+        <h2 id="consent-title">Before you carry on</h2>
 
         <p className="panel-note">
           Read U.Do&apos;s Terms of Service and Privacy Policy to the end and accept them
@@ -127,12 +122,12 @@ function ConsentGate() {
         <AgreementReader checked={agreed} onChange={setAgreed} />
 
         <div className="modal-actions">
-          <button type="button" className="btn btn-primary" onClick={accept} disabled={saving || !agreed}>
-            {saving ? "Saving…" : "Accept"}
-          </button>
-
           <button type="button" className="btn" onClick={leave} disabled={saving}>
             Sign out
+          </button>
+
+          <button type="button" className="btn btn-primary" onClick={accept} disabled={saving || !agreed}>
+            {saving ? "Saving…" : "Accept"}
           </button>
         </div>
       </section>

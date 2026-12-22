@@ -1,0 +1,211 @@
+/* =========================================================================
+   LANDING: what a signed-out visitor sees at /. The view is the poster; a
+   sample day rises from behind the nearest hill, then the light changes from
+   morning to night down the page.
+   ========================================================================= */
+.landing {
+  /* One hill nearer than the view's own, so one step darker. */
+  --hill: color-mix(in oklab, var(--ridge-3), var(--n-0) 80%);
+  --hill-h: clamp(200px, 24vw, 340px);
+  --dawn: color-mix(in oklab, var(--clay) 20%, transparent);
+  --noon: color-mix(in oklab, var(--slate) 16%, transparent);
+  --dusk: color-mix(in oklab, color-mix(in oklab, var(--plum), var(--clay) 35%) 30%, transparent);
+  --night: color-mix(in oklab, var(--n-0) 88%, transparent);
+  overflow-x: clip;
+}
+:root[data-theme="light"] .landing {
+  --hill: color-mix(in oklab, var(--ridge-3), var(--n-600) 16%);
+  --dusk: color-mix(in oklab, color-mix(in oklab, var(--plum), var(--clay) 45%) 38%, transparent);
+  --night: color-mix(in oklab, color-mix(in oklab, var(--n-900), var(--slate) 22%) 93%, transparent);
+}
+/* Glass has darker ridges and see-through sheets; keep the text on them readable. */
+:root[data-glass][data-theme="light"] .landing { --hill: color-mix(in oklab, var(--ridge-3), var(--n-0) 14%); }
+:root[data-glass][data-theme="light"] .is-night .land-sheet { background: color-mix(in srgb, var(--n-0) 84%, transparent); }
+
+.land-wrap { width: 100%; max-width: 1228px; margin: 0 auto; padding-inline: var(--s-6); }
+.landing h2 { font-size: clamp(32px, 4.4vw, 60px); line-height: 1.02; letter-spacing: -0.035em; }
+
+.land-nav { display: flex; align-items: center; justify-content: space-between; padding-block: var(--s-5); }
+.land-nav .brand { padding: 0; }
+.land-login { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); margin-right: calc(var(--s-3) * -1); font-weight: 650; border-radius: var(--r-sm); }
+
+/* ---- The poster --------------------------------------------------------- */
+.land-hero { padding-top: clamp(12px, 5vh, 64px); }
+.land-hero h1 { max-width: 17ch; font-size: clamp(46px, 7.1vw, 104px); line-height: 0.95; letter-spacing: -0.045em; font-weight: 650; }
+.land-lead { max-width: 60ch; margin-top: var(--s-6); font-size: clamp(16px, 1.3vw, 18px); color: var(--text); text-wrap: pretty; }
+.land-start { min-height: 52px; margin-top: var(--s-6); padding: 0 28px; font-size: 16px; }
+
+.land-day-sheets { display: grid; grid-template-columns: 1.35fr 0.72fr 1fr; gap: var(--s-4); margin-top: clamp(36px, 6vh, 64px); font-size: 15px; }
+.land-day-sheets > .panel { padding-bottom: calc(var(--hill-h) * 0.5 + 8px); animation: land-rise 1s var(--ease-out) backwards 0.35s; }
+.land-day-sheets > .land-focus { margin-top: 84px; animation-delay: 0.5s; }
+.land-day-sheets > .land-side { margin-top: 34px; animation-delay: 0.62s; }
+.land-day-sheets small { font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.land-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.land-count { display: grid; flex-shrink: 0; font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.land-count > * { grid-area: 1 / 1; }
+.land-count > :first-child { opacity: 0; animation: land-out 0.3s var(--ease) backwards 2.2s; }
+.land-count > :last-child { animation: appear 0.3s var(--ease) backwards 2.2s; }
+
+.land-tasks ul { list-style: none; }
+.land-tasks li { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; font-weight: 550; }
+.land-tick { flex-shrink: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-strong); font-size: 13px; color: var(--accent-contrast); }
+.is-ticked .land-tick { background: var(--moss); box-shadow: none; }
+.is-ticked .land-tick svg { stroke-width: 3; }
+.land-due { margin-left: auto; font-size: var(--t-sm); color: var(--text-muted); white-space: nowrap; }
+/* The one thing that happens: this task ticks itself, once the sheets are up. */
+.is-done .is-struck { animation: none; }
+.is-live .land-tick { animation: land-tick 0.45s var(--ease) backwards 1.9s; }
+.is-live .is-struck { animation: strike 0.5s var(--ease-out) backwards 2.05s, land-ink 0.5s var(--ease) backwards 2.05s; }
+
+.land-focus { display: grid; justify-items: center; align-content: start; gap: var(--s-3); }
+.land-focus svg { grid-area: 1 / 1; width: min(100%, 148px); transform: rotate(-90deg); }
+.land-focus circle { fill: none; stroke: var(--chart-track); stroke-width: 9; }
+.land-focus .is-done { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 66.7 100; }
+.land-focus-figure { grid-area: 1 / 1; align-self: center; display: flex; flex-direction: column; align-items: center; }
+
+.land-habit { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2) var(--s-3); font-weight: 600; }
+.land-habit + .land-habit, .land-money { margin-top: var(--s-5); }
+.land-habit .land-dots { grid-column: 1 / -1; }
+.land-dots { display: flex; gap: 7px; }
+.land-dots i { width: 13px; height: 13px; }
+.land-money { display: grid; grid-template-columns: auto auto; justify-content: space-between; }
+.land-money > span { display: flex; flex-direction: column; }
+.land-money strong { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
+/* The nearest hill: the sheets stand behind it, and its foot is lost in mist. */
+.land-hill { position: relative; display: block; width: 100%; height: var(--hill-h); margin-top: calc(var(--hill-h) * -0.47); pointer-events: none; }
+.land-hill { fill: var(--hill); }
+.land-hill stop { stop-color: var(--hill); }
+
+@keyframes land-rise { from { opacity: 0; transform: translate3d(0, 110px, 0); } }
+@keyframes land-tick { from { background: transparent; color: transparent; box-shadow: inset 0 0 0 1.5px var(--border-strong); } 45% { transform: scale(0.82); } 75% { transform: scale(1.12); } }
+@keyframes land-ink { from { color: var(--text); } }
+@keyframes land-out { from { opacity: 1; } }
+
+/* ---- A day passing ------------------------------------------------------
+   Each hour carries its own light, tied to the section rather than to the
+   scroll, so the text on it keeps its contrast in every browser. */
+.land-passing { isolation: isolate; }
+.land-passing-head { padding-block: clamp(24px, 6vh, 64px) clamp(72px, 16vh, 160px); background: linear-gradient(180deg, transparent 30%, var(--dawn)); }
+.land-moment { padding-block: clamp(44px, 9vh, 96px); background: linear-gradient(180deg, var(--from) 40%, var(--to)); }
+.is-morning { --from: var(--dawn); --to: var(--noon); }
+.is-noon { --from: var(--noon); --to: var(--dusk); }
+.is-dusk { --from: var(--dusk); --to: var(--night); }
+.is-night { --from: var(--night); --to: transparent; padding-bottom: clamp(160px, 30vh, 300px); }
+.land-moment.is-night { background: linear-gradient(180deg, var(--from) 72%, var(--to)); }
+
+.land-moment > .land-wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.land-moment > .land-wrap > * { grid-column: var(--at, 1 / -1); }
+.is-morning { --at: 1 / 9; }
+.is-noon { --at: 3 / -1; }
+.is-dusk { --at: 5 / -1; }
+.is-night { --at: 1 / 12; }
+
+.land-time { margin-bottom: var(--s-3); font-family: var(--font-display); font-size: clamp(44px, 6vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+:root[data-theme="light"] .is-night .land-time { color: var(--n-0); }
+.is-night > .land-wrap { position: relative; }
+.is-night > .land-wrap::after { content: ""; position: absolute; top: -8px; right: 13%; width: clamp(44px, 5vw, 72px); aspect-ratio: 1; border-radius: 50%; background: var(--sun); opacity: 0.85; }
+.land-sheet { display: grid; gap: var(--s-8); padding: clamp(20px, 2.8vw, 36px); }
+.land-say { max-width: 46ch; }
+.landing h3 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.03em; }
+.land-both h3 { font-size: var(--t-lg); }
+.land-say p, .land-friends p, .land-data p { margin-top: var(--s-2); font-size: 16px; color: var(--text-muted); text-wrap: pretty; }
+
+/* Half-hour marks from eight to nine. After the tick, silence. */
+.land-nudges { display: grid; grid-template-columns: 22.2% 1fr auto; font-size: var(--t-sm); color: var(--text-muted); }
+.land-nudge-marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); align-items: end; height: 56px; margin-bottom: var(--s-2); }
+.land-nudge-marks i { width: 2px; height: 14px; border-radius: 2px; background: var(--dot-empty); }
+.land-nudge-marks .is-sent { width: 4px; height: 44px; background: var(--ochre); }
+.land-nudge-marks .is-tick { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 0 5px -4px; border-radius: 50%; background: var(--moss); color: var(--accent-contrast); font-size: 18px; z-index: 1; }
+
+.land-week { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-4); }
+.land-week li { display: flex; flex-direction: column; gap: var(--s-2); min-height: 116px; padding-top: var(--s-3); border-top: 1px solid var(--border); font-size: 14px; line-height: 1.35; }
+.land-week strong { font-weight: 650; }
+.land-week li:nth-child(2) { border-top: 2px solid var(--accent); padding-top: 11px; }
+
+.is-dusk .land-sheet { grid-template-columns: auto 1fr; align-items: center; }
+.land-clock { --cw: clamp(92px, 11vw, 148px); display: flex; gap: calc(var(--cw) * 0.08); }
+.land-clock .flip-half { background: var(--surface-2); }
+.land-clock .flip-card::after { background: var(--surface); }
+
+.land-night { display: grid; grid-template-columns: 1.7fr 1fr; gap: var(--s-6) clamp(32px, 6vw, 88px); }
+.land-month { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; min-height: 40px; font-weight: 600; }
+.land-month .land-dots { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 3px; }
+.land-month .land-dots i { width: auto; height: auto; aspect-ratio: 1; }
+.land-ledger > div { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); min-height: 40px; }
+.land-ledger dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* The sun crosses the sky as the day is scrolled through. Where that isn't
+   supported, or motion is unwelcome, the sun simply stays at its real hour. */
+.land-orb { display: none; }
+@supports ((animation-timeline: --x) and (timeline-scope: --x)) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:has(.land-passing) { timeline-scope: --land-day; }
+    .land-passing { view-timeline: --land-day block; }
+    .land-orb { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; animation: land-cross linear both; animation-timeline: --land-day; }
+    :root:has(.land-passing) .view > .view-sun { animation: land-dim linear both; animation-timeline: --land-day; }
+  }
+}
+@keyframes land-dim { 10%, 90% { opacity: 0; } }
+@keyframes land-cross {
+  0%, 9% { opacity: 0; transform: translate3d(6vw, 54vh, 0); }
+  18% { opacity: 1; transform: translate3d(17vw, 38vh, 0); }
+  28% { transform: translate3d(31vw, 25vh, 0); }
+  39% { transform: translate3d(47vw, 18vh, 0); }
+  50% { transform: translate3d(63vw, 22vh, 0); }
+  60% { opacity: 1; transform: translate3d(77vw, 35vh, 0); }
+  70%, 100% { opacity: 0; transform: translate3d(90vw, 56vh, 0); }
+}
+
+/* ---- What friends see, what we keep ------------------------------------- */
+.land-friends { padding-block: clamp(24px, 6vh, 64px) var(--s-12); }
+/* Row for row the same day, except that a friend's sheet simply ends. */
+.land-both { display: grid; grid-template-columns: 1.35fr 1fr; align-items: start; gap: var(--s-4); margin-top: var(--s-6); }
+.land-both > .panel { padding: clamp(20px, 2.8vw, 36px); }
+.land-both ul { list-style: none; margin-top: var(--s-4); }
+.land-both li { padding: 14px 0; border-top: 1px solid var(--border); font-size: 16px; font-weight: 550; }
+.land-both p { max-width: 58ch; padding-top: var(--s-4); }
+
+.land-data { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 6vw, 88px); padding: 0; overflow: hidden; }
+.land-data > div { padding: clamp(24px, 4.4vw, 56px); padding-right: 0; }
+.land-data p { max-width: 42ch; margin-top: var(--s-4); }
+.land-data a { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--s-2); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.land-data pre { margin-top: clamp(24px, 4.4vw, 56px); padding: var(--s-6); border-radius: var(--r-md) 0 0 0; background: var(--surface-2); color: var(--text-muted); font: 13.5px/1.7 var(--font-mono); overflow: hidden; }
+
+.land-end { padding-block: clamp(96px, 20vh, 200px) clamp(120px, 26vh, 260px); }
+.land-end h2 { max-width: 15ch; font-size: clamp(40px, 6vw, 84px); line-height: 0.98; letter-spacing: -0.045em; }
+
+/* The page ends on the ground. */
+.land-footer .land-hill { height: 120px; margin: 0 0 -1px; }
+.land-footer > div { background: var(--hill); padding: var(--s-6) 0 calc(var(--s-6) + env(safe-area-inset-bottom, 0px)); font-size: 14px; }
+.land-footer .land-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-6); }
+.land-footer nav { display: flex; gap: var(--s-6); }
+.land-footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+@media (hover: hover) and (pointer: fine) {
+  .land-login:hover, .land-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .land-data a:hover { text-decoration-thickness: 2px; }
+}
+
+@media (max-width: 960px) {
+  .land-day-sheets { grid-template-columns: 1.4fr 1fr; }
+  .land-day-sheets > .land-tasks { grid-column: 1 / -1; padding-bottom: var(--s-6); }
+  .land-day-sheets > .land-focus, .land-day-sheets > .land-side { margin-top: 0; }
+  .land-day-sheets > .land-focus { order: 2; }
+  .land-moment { --at: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .land-wrap { padding-inline: var(--s-4); }
+  .land-day-sheets { grid-template-columns: 1fr 1.15fr; gap: var(--s-3); font-size: 14.5px; }
+  .land-day-sheets > .land-focus { order: 0; }
+  .land-week { grid-template-columns: 1fr; gap: 0; }
+  .land-week li, .land-week li:nth-child(2) { display: grid; grid-template-columns: 3.5em 1fr; gap: 2px 0; min-height: 0; padding: 11px 0; border-top: 1px solid var(--border); font-size: 15px; }
+  .land-week span { grid-column: 2; }
+  .land-money { grid-template-columns: 1fr; gap: var(--s-2); }
+  .is-dusk .land-sheet, .land-night, .land-month, .land-both, .land-data { grid-template-columns: 1fr; }
+  .land-month { gap: 6px; padding-block: 6px; }
+  .land-data { gap: 0; }
+  .land-data > div { padding-right: clamp(24px, 4.4vw, 56px); }
+  .land-data pre { margin: 0 0 0 var(--s-6); font-size: 12.5px; }
+}

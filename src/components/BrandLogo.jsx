@@ -1,8 +1,8 @@
-import logoMark from "../assets/udo-logo.svg";
+import logoMark from "../assets/udo-logo.png";
 
-function BrandLogo({ compact = false }) {
+function BrandLogo() {
   return (
-    <div className={`brand ${compact ? "brand-compact" : ""}`}>
+    <div className="brand">
       <img className="brand-mark" src={logoMark} alt="U.Do logo" />
       <span className="brand-name">U.Do</span>
     </div>

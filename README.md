@@ -78,9 +78,9 @@ Tap the ⚡ button (bottom-right, on every page) and type a line like:
 
 It shows a 1-tap confirm card (editable) before saving anything — nothing is written until you confirm.
 
-### AI Auto-Plan Week (Planner page)
+### Auto-plan (Planner page)
 
-Click **"AI Auto-Plan Week"** at the top of the Planner. It reads your pending Tasks and whatever's already on this week's planner, then proposes which day to schedule each task on (respecting due dates and a max of 4 items/day, without duplicating anything already scheduled). Review the proposed list, drop anything you don't want, then confirm to add the rest.
+Click **"Auto-plan"** on the Planner. It reads your pending Tasks and whatever's already on this week's planner, then proposes which day to schedule each task on (respecting due dates and a max of 4 items/day, without duplicating anything already scheduled). Review the proposed list, drop anything you don't want, then confirm to add the rest.
 
 ## Friends (streaks + habit progress)
 

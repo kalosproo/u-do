@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FiTrash2 } from "react-icons/fi";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import "../styles/clear-data.css";
 
 /**
  * Deletes exactly one area of the workspace.
@@ -10,7 +11,7 @@ import { useAuthGuard } from "../hooks/useAuthGuard";
  * deliberate: this is unrecoverable, so a mis-click must not be enough.
  *
  * Renders as a row inside PageMenu rather than as a button in the page
- * header — a destructive action should take a deliberate detour to reach,
+ * header: a destructive action should take a deliberate detour to reach,
  * not sit next to Add.
  */
 function ClearDataButton({ label, noun, count = 0, clear, onCleared }) {
@@ -47,15 +48,15 @@ function ClearDataButton({ label, noun, count = 0, clear, onCleared }) {
   return (
     <button
       type="button"
-      className="page-menu-item is-danger"
+      className="clear-data"
       role="menuitem"
       onClick={run}
       disabled={busy || !count}
       title={count ? `Delete all ${noun}` : `No ${noun} to clear`}
     >
-      <FiTrash2 />
-      <span className="page-menu-item-text">{busy ? "Clearing…" : label}</span>
-      <span className="page-menu-item-count">{count || "none"}</span>
+      <FiTrash2 aria-hidden="true" />
+      <span>{busy ? "Clearing…" : label}</span>
+      <small>{count || "none"}</small>
     </button>
   );
 }

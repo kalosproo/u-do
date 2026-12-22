@@ -1,0 +1,426 @@
+/* =========================================================================
+   FOCUS: a session is the sun crossing the sky. The same sky is the window
+   in the Focus card, the full-screen timer and, very small, the pill.
+   Loaded with the full-screen timer, so every page that shows a piece of
+   Focus has it.
+   ========================================================================= */
+
+/* ---- The sky ------------------------------------------------------------ */
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-low) 62%);
+}
+.sky-arc { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 2.6s var(--ease); }
+.is-dusk .sky-arc { opacity: 0; }
+.sky-arc path { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 1 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.4; }
+.sky-arc.is-passed { display: none; }
+.sky-sun {
+  --size: 44px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  transform: translate(calc(var(--sun-x) * 1cqw - 50%), calc(var(--sun-y) * 1cqh - 50%));
+  transition: transform 1s linear;
+}
+.sky-sun i { position: absolute; inset: 0; border-radius: 50%; background: var(--sun); animation: sun-up 1.6s var(--ease-out) backwards; }
+.sky-sun::before { content: ""; position: absolute; inset: -170%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 16%, transparent), transparent); }
+@keyframes sun-up { from { opacity: 0; transform: translate3d(0, 70%, 0); } }
+.sky-ridges { position: absolute; inset: auto 0 0; width: 100%; height: 52%; }
+.sky-ridges .is-far { fill: var(--ridge-1); }
+.sky-ridges .is-mid { fill: var(--ridge-2); }
+.sky-ridges .is-near { fill: var(--ridge-3); }
+/* Warm at both ends of a session, full dusk on a break. */
+.sky-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--plum) 26%, transparent), color-mix(in srgb, var(--clay) 40%, transparent) 56%, transparent);
+  transition: opacity 2.6s var(--ease);
+}
+
+/* ---- The card ----------------------------------------------------------- */
+.panel.focus-card { padding: 0; overflow: hidden; container-type: inline-size; }
+.focus-card-in { display: grid; }
+.focus-window { position: relative; height: 256px; }
+.focus-card-side { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; padding: var(--s-5); }
+.focus-card-start { min-height: 52px; font-size: 15.5px; }
+
+/* The dial: a native slider laid over the arc, with the sun as its handle. */
+.is-dial .sky-sun { transition: transform 0.35s var(--ease-out); }
+.is-dial .sky-sun { z-index: 1; }
+.is-dial .sky-arc.is-passed { display: block; clip-path: inset(0 calc(100% - var(--sun-x) * 1%) 0 0); transition: clip-path 0.35s var(--ease-out); }
+.is-dial .sky-arc.is-passed path { stroke-width: 2; stroke-dasharray: none; opacity: 0.75; }
+.focus-dial {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 0;
+  left: calc(10% - 24px);
+  width: calc(80% + 48px);
+  height: 66%;
+  margin: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.focus-dial:active { cursor: grabbing; }
+.focus-dial::-webkit-slider-runnable-track { height: 100%; }
+.focus-dial::-webkit-slider-thumb { -webkit-appearance: none; width: 48px; height: 100%; }
+.focus-dial::-moz-range-track { height: 100%; }
+.focus-dial::-moz-range-thumb { width: 48px; height: 100%; border: 0; }
+.focus-window:has(.focus-dial:focus-visible) .sky-sun i { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.focus-length, .focus-window-time {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.focus-length strong, .focus-length input, .focus-window-time strong { font: 600 60px/1 var(--font-display); letter-spacing: -0.045em; }
+.focus-length strong { margin-right: 0.04em; }
+.focus-length small { font: 600 var(--t-sm)/1 var(--font-sans); color: var(--text-muted); text-decoration: underline; text-underline-offset: 4px; }
+label.focus-length small { text-decoration: none; }
+.focus-length input { width: 1.2em; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: right; -moz-appearance: textfield; appearance: textfield; }
+/* Outranks the 16px rule that stops iOS zooming into small fields. */
+@media (pointer: coarse) { .focus-length input { font-size: 60px !important; } }
+.focus-length input:focus-visible { border: 0; box-shadow: 0 3px 0 var(--focus); }
+.focus-length input::-webkit-outer-spin-button, .focus-length input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.focus-window-time { font: 600 14px/1 var(--font-sans); gap: 8px; }
+
+.focus-presets .chip { position: absolute; bottom: 10px; translate: -50% 0; min-width: 44px; min-height: 40px; justify-content: center; padding: 0 10px; color: var(--text); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.focus-presets .chip.active { background: color-mix(in srgb, var(--text) 18%, transparent); font-weight: 800; }
+
+.focus-subject { display: flex; flex-direction: column; gap: var(--s-3); }
+.focus-card-what { font-size: var(--t-lg); overflow-wrap: anywhere; }
+.focus-card-controls { display: flex; gap: var(--s-2); }
+.focus-card-controls .btn { min-width: 48px; min-height: 48px; padding: 0 var(--s-3); }
+.focus-card-controls .btn-primary { flex: 1; }
+
+.focus-today { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); font-size: var(--t-sm); color: var(--text-muted); }
+.focus-today-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.focus-today strong { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.focus-today .bar > .is-done { background: var(--moss); }
+.focus-today a { text-decoration: underline; text-underline-offset: 3px; }
+.focus-today-week { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
+.focus-today-week > div { display: flex; align-items: flex-end; gap: 4px; width: 96px; height: 40px; }
+.focus-today-week i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--heat-2); }
+.focus-today-week .is-today { background: var(--moss); }
+.focus-today-week small { font-size: var(--t-xs); }
+
+@container (min-width: 620px) {
+  .focus-card-in { grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); }
+  .focus-window { height: auto; min-height: 304px; }
+  .focus-page .focus-window { min-height: 372px; }
+  .focus-card-side { justify-content: center; gap: var(--s-5); padding: var(--s-8); }
+  .focus-window .sky-sun { --size: 58px; }
+  .focus-window .focus-length { font-size: 22px; }
+  .focus-window :is(strong, .focus-length input) { font-size: 72px !important; }
+  .focus-page .focus-window :is(strong, .focus-length input) { font-size: 96px !important; }
+  .focus-presets .chip { bottom: 18px; }
+}
+
+/* ---- The pill: the timer while you're elsewhere ------------------------- */
+.focus-pill {
+  position: fixed;
+  inset: auto 0 calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  /* Clear of the capture button on both sides, so it stays centred. */
+  max-width: calc(100vw - 156px);
+  margin: 0 auto;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: var(--shadow-lg);
+  animation: settle 0.5s var(--ease-out);
+}
+.focus-pill-open { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 42px; padding: 0 4px 0 12px; border-radius: var(--r-pill); color: inherit; font-size: 14px; }
+.focus-pill-open svg { width: 30px; flex-shrink: 0; overflow: visible; }
+.focus-pill path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; opacity: 0.45; }
+.focus-pill circle { fill: currentColor; }
+.focus-pill.is-paused circle { opacity: 0.6; }
+.focus-pill strong { font-variant-numeric: tabular-nums; }
+.focus-pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; opacity: 0.8; }
+.focus-pill-toggle { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; color: inherit; font-size: 16px; }
+@media (max-width: 1024px) { .focus-pill { bottom: calc(62px + env(safe-area-inset-bottom, 0px) + var(--s-3)); } }
+
+/* ---- Full screen -------------------------------------------------------- */
+body.is-focusing { overflow: hidden; }
+.focus-screen {
+  --gutter: clamp(18px, 4vw, 56px);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding:
+    calc(var(--s-3) + env(safe-area-inset-top, 0px))
+    calc(var(--gutter) + env(safe-area-inset-right, 0px))
+    calc(clamp(16px, 4dvh, 44px) + env(safe-area-inset-bottom, 0px))
+    calc(var(--gutter) + env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: var(--ridge-3);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  animation: appear 0.6s var(--ease);
+}
+/* Dusk reaches the hill the time is set on, not only the sky. */
+.focus-screen::before { content: ""; position: absolute; z-index: 1; inset: 0; background: color-mix(in srgb, var(--plum) 22%, transparent); opacity: 0; transition: opacity 2.6s var(--ease); }
+.focus-screen.is-break::before { opacity: 1; }
+.focus-screen > .sky { inset: 0 0 auto; height: 58%; }
+.focus-screen .sky-sun { --size: clamp(64px, 15vmin, 124px); }
+.focus-screen > :not(.sky) { position: relative; z-index: 2; }
+
+.focus-top { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: var(--s-2); flex-shrink: 0; }
+.focus-top-left, .focus-top-right { display: flex; align-items: center; gap: var(--s-1); }
+.focus-top-right { justify-content: flex-end; }
+.focus-top-label { font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.focus-top-left, .focus-top-label, .focus-top-right > * { transition: opacity 0.5s var(--ease); }
+.focus-icon-btn, .focus-style button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); font-size: 18px; transition: background-color var(--speed) var(--ease), transform var(--speed) var(--ease-spring); }
+.focus-icon-btn.is-on, .focus-style .is-active { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.focus-icon-btn.is-main { background: var(--text); color: var(--bg); }
+.focus-top-left .focus-icon-btn:first-child { margin-left: -12px; }
+.focus-icon-btn:active { transform: scale(0.92); }
+.focus-style { display: flex; }
+
+/* 1, Landscape: the time stands on the hill, clear of the sun's way. */
+.focus-land { margin-top: auto; display: flex; flex-direction: column; gap: clamp(16px, 3dvh, 28px); }
+.focus-read { min-width: 0; }
+.focus-what { font-family: var(--font-display); font-size: clamp(19px, 2.2vw, 26px); font-weight: 600; letter-spacing: -0.015em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.focus-time { display: block; margin-left: -0.03em; font: 400 min(33vw, 26dvh)/1 var(--font-display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.focus-ends { margin-top: 6px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.focus-act { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); }
+.focus-buttons { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--s-3); }
+.focus-buttons .btn { min-height: 54px; font-size: 16px; }
+.focus-buttons .btn:not(.btn-primary) { background: color-mix(in srgb, var(--text) 13%, transparent); }
+.focus-early { min-height: 40px; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 4px; }
+.focus-sofar { text-align: center; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+
+@media (orientation: landscape) {
+  .focus-land { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: var(--s-8); }
+  .focus-act { flex: 0 0 min(340px, 40%); }
+}
+
+/* 2, Flip clock: every size comes from one width. */
+.focus-b { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 2.6dvh, 28px); }
+.focus-b-line { max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The sun stays back, behind the cards and the lines of text. */
+.focus-style-2 .sky-sun { opacity: 0.3; }
+.focus-flip { --cw: min(80vw, calc((100dvh - 200px) / 2.1)); display: flex; flex-direction: column; align-items: center; gap: calc(var(--cw) * 0.08); }
+@media (orientation: landscape) {
+  /* The top bar floats over the clock instead of taking a row. */
+  .focus-style-2 .focus-top { position: absolute; z-index: 5; top: calc(var(--s-2) + env(safe-area-inset-top, 0px)); left: calc(var(--gutter) + env(safe-area-inset-left, 0px)); right: calc(var(--gutter) + env(safe-area-inset-right, 0px)); }
+  .focus-flip { --cw: min(42vw, calc(100dvh - 168px)); flex-direction: row; }
+}
+/* While the clock runs untouched only the cards, the two lines and Pause stay. */
+.focus-screen.is-quiet :is(.focus-top-left, .focus-top-label, .focus-top-right > :not(.is-main)) { opacity: 0; pointer-events: none; }
+.focus-screen.is-quiet .is-main { opacity: 0.6; }
+.focus-screen.is-quiet .focus-sound-panel { display: none; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .focus-act { gap: var(--s-1); }
+  .focus-buttons .btn { min-height: 46px; }
+  .focus-time { font-size: 30dvh; }
+  .focus-flip { --cw: min(42vw, calc(100dvh - 118px)); }
+}
+/* The flip face carries up to six controls, and its own line says what's running. */
+@media (max-width: 500px) {
+  .focus-style-2 .focus-top-label { display: none; }
+  .focus-style-2 .focus-top { grid-template-columns: auto 1fr; }
+}
+@media (max-width: 370px) { .focus-style-2 :is(.focus-icon-btn, .focus-style button) { width: 40px; height: 40px; } }
+
+/* ---- Sounds ------------------------------------------------------------- */
+.focus-sound-panel {
+  position: fixed;
+  z-index: 5;
+  top: calc(env(safe-area-inset-top, 0px) + 66px);
+  right: calc(env(safe-area-inset-right, 0px) + var(--gutter));
+  width: min(330px, calc(100vw - 36px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: open-up 0.32s var(--ease-out);
+}
+.focus-sound-options { display: flex; flex-wrap: wrap; margin: 0 calc(var(--s-2) * -1); }
+.focus-sound-options .chip { min-height: 40px; padding: 0 11px; }
+.focus-sound-volume { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--text-muted); }
+.focus-sound-volume input { flex: 1; min-width: 0; height: 40px; accent-color: var(--accent); }
+
+/* ---- Split-flap cards (also on the landing page): sized by --cw --------- */
+.flip-card {
+  position: relative;
+  width: var(--cw);
+  height: var(--cw);
+  border-radius: calc(var(--cw) * 0.1);
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  /* Tall, condensed figures like a real flap clock (bundled in fonts.css). */
+  font: 400 calc(var(--cw) * 0.86) / 1 "Bebas Neue", "DIN Condensed", "Arial Narrow", var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.flip-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: var(--surface); }
+.flip-half > span { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; padding-top: calc(var(--cw) * 0.06); }
+.flip-top { top: 0; border-radius: calc(var(--cw) * 0.1) calc(var(--cw) * 0.1) 0 0; }
+.flip-top > span { top: 0; }
+.flip-bottom { bottom: 0; border-radius: 0 0 calc(var(--cw) * 0.1) calc(var(--cw) * 0.1); }
+.flip-bottom > span { bottom: 0; }
+/* The hinge: a hairline straight through the middle of the figures. */
+.flip-card::after { content: ""; position: absolute; z-index: 4; inset: 50% 0 auto; height: max(2px, calc(var(--cw) * 0.012)); transform: translateY(-50%); background: var(--ridge-3); }
+.flip-leaf { position: absolute; inset: 0; z-index: 3; perspective: calc(var(--cw) * 5); }
+.flip-leaf-front { transform-origin: 50% 100%; backface-visibility: hidden; animation: flip-fall 0.28s cubic-bezier(0.55, 0, 0.9, 0.4) forwards; }
+.flip-leaf-back { transform-origin: 50% 0%; transform: rotateX(90deg); backface-visibility: hidden; animation: flip-land 0.28s cubic-bezier(0.1, 0.6, 0.45, 1) 0.28s forwards; }
+@keyframes flip-fall { to { transform: rotateX(-90deg); filter: brightness(0.75); } }
+@keyframes flip-land { from { filter: brightness(1.15); } to { transform: rotateX(0deg); filter: brightness(1); } }
+@media (prefers-reduced-motion: reduce) { .flip-leaf { display: none; } }
+
+/* The sun on this page is the session's; the clock's own stands aside. */
+.view:has(~ .app-layer .focus-page) .view-sun { opacity: 0; }
+
+/* ---- Study time --------------------------------------------------------- */
+.study { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr); gap: var(--s-6) var(--s-12); }
+.study-days, .study-side { min-width: 0; }
+.study-goal { display: flex; align-items: center; margin-right: calc(var(--s-3) * -1); font-size: var(--t-sm); font-weight: 600; color: var(--text-muted); }
+.study-goal span { margin-right: var(--s-2); }
+.study-goal .chip.active { background: var(--accent-soft); color: var(--text); font-weight: 750; }
+.study-goal .chip { min-width: 40px; min-height: 40px; justify-content: center; padding: 0 10px; font-size: var(--t-sm); }
+.study-plot, .study-axis { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); }
+.study-plot { position: relative; align-items: end; height: 196px; margin-top: var(--s-8); border-bottom: 1px solid var(--border-strong); }
+.study-plot.is-empty { height: 104px; }
+.study-plot > i { position: relative; border-radius: 6px 6px 0 0; background: var(--heat-2); transform-origin: bottom; animation: study-grow 0.8s var(--ease-out) backwards 0.25s; }
+.study-plot > .is-met { background: var(--moss); }
+.study-plot em { position: absolute; inset: auto -4px calc(100% + 6px); font-style: normal; font-size: var(--t-xs); line-height: 1; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-muted); animation: appear 0.4s var(--ease) backwards 0.9s; }
+.study-plot > :last-child em { color: var(--text); font-weight: 700; }
+@keyframes study-grow { from { transform: scaleY(0); } }
+.study-goal-line { position: absolute; inset-inline: 0; border-top: 1px dashed var(--border-strong); }
+.study-goal-line span { position: absolute; right: 0; bottom: 4px; font-size: var(--t-xs); font-weight: 600; color: var(--text-subtle); }
+.study-axis { margin: var(--s-2) 0 var(--s-3); text-align: center; font-size: var(--t-xs); color: var(--text-subtle); }
+.study-axis > :last-child { color: var(--text); font-weight: 700; }
+
+.study-figures { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: var(--s-4); margin: 0 0 var(--s-8); }
+.study-figures dt { font-size: var(--t-xs); font-weight: 600; color: var(--text-subtle); }
+.study-figures dd { margin: 4px 0 0; font: 600 20px/1.1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.study-figures > :first-child { grid-column: 1 / -1; display: flex; flex-direction: column-reverse; }
+.study-figures > :first-child dt { font-size: var(--t-sm); }
+.study-figures > :first-child dd { margin: 0 0 2px; font-size: clamp(40px, 4vw, 52px); letter-spacing: -0.045em; }
+.study-subjects { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.study-subjects li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--s-3); font-size: 14px; font-weight: 600; }
+.study-subjects li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.study-subjects li > :nth-child(2) { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.study-subjects .bar { grid-column: 1 / -1; height: 5px; }
+.study-subjects .bar > span { background: var(--slate); }
+.study-side .panel-note { margin-top: var(--s-2); }
+
+/* ---- Below: exams and grades beside friends ----------------------------- */
+.focus-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); align-items: start; }
+.focus-cols > div { display: flex; flex-direction: column; gap: var(--s-6); min-width: 0; }
+.focus-form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--s-2); }
+
+.exam-form, .grades-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); margin-bottom: var(--s-5); }
+.exam-form > .is-wide, .exam-form > .page-error { grid-column: 1 / -1; }
+.grades > .page-error { margin-bottom: var(--s-4); }
+
+/* Where each one falls between today and the furthest. */
+.exam-track { position: relative; height: 2px; margin: var(--s-3) 6px var(--s-5); border-radius: 2px; background: var(--border); }
+.exam-track i { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--border-strong); transform: translate(-50%, -50%); }
+.exam-track i:first-child { width: 13px; height: 13px; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); }
+.exam-list { list-style: none; margin: 0; padding: 0; }
+.exam-list li { display: grid; grid-template-columns: minmax(92px, auto) minmax(0, 1fr) 40px; align-items: center; gap: var(--s-3); min-height: 52px; padding: 5px 0; }
+.exam-days { font-size: var(--t-sm); color: var(--text-muted); white-space: nowrap; }
+.exam-days strong { margin-right: 0.1em; font: 600 24px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+.exam-days strong.is-word { font-size: 18px; letter-spacing: -0.02em; }
+.exam-list + .panel-note { margin-top: var(--s-2); }
+.exam-list li:first-child { min-height: 72px; }
+.exam-list li:first-child .exam-days strong { font-size: 50px; letter-spacing: -0.05em; }
+.exam-list li:first-child .exam-days .is-word { font-size: 21px; letter-spacing: -0.03em; }
+.exam-list li:first-child .exam-text strong { font-size: var(--t-md); }
+.exam-list .is-close .exam-days strong { color: var(--clay); }
+.exam-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.exam-text strong { font-weight: 650; overflow-wrap: anywhere; }
+.exam-text small, .grades-name small { font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.exam-list .btn-icon, .grades-marks .btn-icon { justify-self: end; margin-right: -12px; }
+.grades .panel-title .panel-note { margin-left: var(--s-1); font-family: var(--font-sans); font-weight: 500; letter-spacing: 0; }
+.exams .btn-icon, .grades .btn-icon { width: 40px; min-height: 40px; color: var(--text-subtle); }
+
+.grades-list, .grades-marks { list-style: none; margin: 0; padding: 0; }
+.grades-list > li + li { border-top: 1px solid var(--border); }
+.grades-row { width: 100%; display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: var(--s-2) 0; color: inherit; font: inherit; text-align: left; }
+.grades-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.grades-name strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grades-name .is-up { color: var(--moss); font-weight: 650; }
+.grades-name .is-down { color: var(--clay); font-weight: 650; }
+.grades-avg { font: 600 22px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.grades-row svg { flex-shrink: 0; color: var(--text-subtle); transition: transform var(--speed) var(--ease); }
+.grades-row[aria-expanded="true"] svg { transform: rotate(180deg); }
+.grades-marks { padding-bottom: var(--s-3); animation: settle 0.35s var(--ease-out); }
+.grades-marks li { display: flex; align-items: center; gap: var(--s-3); font-size: 14px; }
+.grades-marks li > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grades-score { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---- Friends ------------------------------------------------------------ */
+.focus-avatar { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-muted); font-size: var(--t-sm); font-weight: 700; object-fit: cover; }
+.friends-focusing-list, .leaderboard-list { list-style: none; margin: 0; padding: 0; }
+.friends-focusing-list li, .leaderboard-list li { display: flex; align-items: center; gap: var(--s-3); min-height: 50px; font-size: 14.5px; }
+.friends-focusing-list .focus-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--moss); }
+.friends-focusing-list strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friends-focusing-list li > :last-child { flex-shrink: 0; color: var(--text-muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.friends-focusing .panel-note a, .focus-leaderboard .panel-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.leaderboard-rank { width: 18px; flex-shrink: 0; font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-subtle); }
+.leaderboard-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.leaderboard-main strong { font-weight: 600; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-bar { height: 3px; border-radius: 3px; background: var(--chart-track); }
+.leaderboard-bar i { display: block; height: 100%; border-radius: inherit; background: var(--border-strong); }
+.leaderboard-time { flex-shrink: 0; min-width: 62px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.leaderboard-list .is-me :is(.leaderboard-rank, .leaderboard-time) { color: var(--text); font-weight: 700; }
+.leaderboard-list .is-me strong { font-weight: 750; }
+.leaderboard-list .is-me i { background: var(--accent); }
+.leaderboard-list + .panel-note { margin-top: var(--s-3); }
+.focus-share { display: flex; align-items: flex-start; gap: var(--s-3); margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--border); cursor: pointer; }
+.focus-share input { width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.focus-share > span { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .focus-icon-btn:not(.is-main):hover, .focus-style button:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
+  .focus-buttons .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
+  .focus-presets .chip:not(.active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
+  .focus-pill button:hover { background: color-mix(in srgb, var(--bg) 14%, transparent); }
+  .focus-length:hover small, .grades-row:hover :is(svg, strong) { color: var(--text); }
+  .exams .btn-icon:hover, .grades .btn-icon:hover { color: var(--danger); }
+}
+
+@media (max-width: 900px) {
+  .study { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+  .focus-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .focus-cols, .focus-cols > div { gap: var(--s-4); }
+  .study-goal { width: 100%; margin: 0; }
+  .study-goal span { margin-right: auto; }
+  .study-plot:not(.is-empty) { height: 164px; }
+}

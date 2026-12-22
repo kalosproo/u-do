@@ -8,7 +8,6 @@ import { db } from "./src/firebaseAdmin.js";
 import { emailUnsubscribe } from "./src/email/email.js";
 import { unsubscribeSignature } from "./src/email/emailCore.js";
 import { deleteMyAccount } from "./src/account/delete.js";
-import { onStudyInvite } from "./src/notifications/friends.js";
 import { gatherExams } from "./src/notifications/digest.js";
 import { composeExamNudge } from "./src/notifications/examNudge.js";
 import { calendarFeed, getCalendarFeedUrl } from "./src/calendar/calendar.js";
@@ -66,7 +65,7 @@ await prof(host.uid).collection("friends").doc("oldpal").set({ uid: "oldpal" });
 await prof("oldpal").collection("friends").doc(host.uid).set({ uid: host.uid });
 await db.collection("users").doc(host.uid).collection("classes").doc("c1").set({ subject: "Physics", day: 4, start: "14:00", end: "15:00" });
 await db.collection("users").doc(host.uid).collection("grades").doc("g1").set({ subject: "Physics", score: 40, outOf: 50 });
-await db.collection("users").doc(host.uid).collection("prefs").doc("adhd").set({ enabled: true, day: "2026-10-23", picks: ["t1"] });
+await db.collection("users").doc(host.uid).collection("prefs").doc("settings").set({ enabled: true });
 await deleteMyAccount.run({ auth: { uid: host.uid, token: { auth_time: Math.floor(Date.now() / 1000) } }, data: {}, rawRequest: {} });
 check("10. deleting an account closes the rooms it hosts",
   !(await db.collection("rooms").doc("room1").get()).exists
@@ -82,17 +81,6 @@ check("11. ...and leaves other people's rooms, invites included",
   (await db.collection("rooms").doc("room2").get()).exists
   && !(await db.collection("rooms").doc("room2").collection("members").doc(host.uid).get()).exists
   && !(await db.collection("profiles").doc(host.uid).collection("studyInvites").doc("room2").get()).exists);
-
-// A study room invite: no push set up means nothing is sent and nothing fails;
-// a device-less subscription is reached without error.
-const invite = (uid, host) => onStudyInvite.run({ params: { uid, roomId: "r9" }, data: { data: () => ({ host }) } });
-let threw = null;
-try { await invite("nopush", "hostA"); } catch (e) { threw = e; }
-check("12. a study invite to someone without push is a quiet no-op", threw === null, threw?.message);
-await db.collection("pushSubscriptions").doc("withpush").set({ uid: "withpush", enabled: true, tokens: {} });
-threw = null;
-try { await invite("withpush", "hostA"); } catch (e) { threw = e; }
-check("13. a study invite reaches the push sender without error", threw === null, threw?.message);
 
 // The exam nudge reads the coming week's exams and two weeks of focus.
 const ws = db.collection("users").doc("exam1");

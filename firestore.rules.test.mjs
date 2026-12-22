@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, increment, deleteDoc, collection, getDocs, updateDoc, addDoc, query, where, collectionGroup } from "firebase/firestore";
+import { doc, getDoc, setDoc, increment, deleteDoc, collection, getDocs, updateDoc } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
   projectId: "u-do-rules-test",
@@ -359,97 +359,6 @@ await t("owner records earned badges", () => assertSucceeds(setDoc(doc(alice, "p
 await t("a stranger cannot see someone's badges", () => assertFails(getDoc(doc(mallory, "profiles", ALICE, "shared", "badges"))));
 await t("a stranger cannot award someone badges", () => assertFails(setDoc(doc(mallory, "profiles", ALICE, "shared", "badges"), { badges: { "tasks-500": "2026-10-21" } })));
 
-console.log("\n=== group study rooms ===");
-// Bob lists Alice as a friend, so Alice may invite Bob. Mallory is nobody's friend.
-await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "profiles", BOB, "friends", ALICE), { uid: ALICE }));
-await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "profiles", MALLORY, "friends", ALICE)));
-const room = (patch = {}) => ({ host: ALICE, hostName: "Alice", invited: [], state: "idle", endsAt: null, left: null, minutes: 25, createdAt: new Date(), updatedAt: new Date(), ...patch });
-const invite = (patch = {}) => ({ host: ALICE, hostName: "Alice", createdAt: new Date(), ...patch });
-const member = (uid, patch = {}) => ({ uid, name: "Someone", joinedAt: new Date(), ...patch });
-await t("host opens a room", () => assertSucceeds(setDoc(doc(alice, "rooms", "r1"), room())));
-await t("nobody can open a room as someone else", () => assertFails(setDoc(doc(mallory, "rooms", "r2"), room())));
-await t("a room cannot carry extra fields", () => assertFails(setDoc(doc(alice, "rooms", "r3"), room({ subject: "Physics" }))));
-await t("a room's length is capped", () => assertFails(setDoc(doc(alice, "rooms", "r3"), room({ minutes: 600 }))));
-await t("host joins their own room", () => assertSucceeds(setDoc(doc(alice, "rooms", "r1", "members", ALICE), member(ALICE))));
-await t("host invites a friend", () => assertSucceeds(setDoc(doc(alice, "profiles", BOB, "studyInvites", "r1"), invite())));
-await t("host cannot invite a stranger", () => assertFails(setDoc(doc(alice, "profiles", MALLORY, "studyInvites", "r1"), invite())));
-await t("nobody can invite on the host's behalf", () => assertFails(setDoc(doc(mallory, "profiles", BOB, "studyInvites", "r1"), invite({ host: MALLORY }))));
-await t("an invite must point at a room you host", () => assertFails(setDoc(doc(alice, "profiles", BOB, "studyInvites", "nope"), invite())));
-await t("the invitee reads the room", () => assertSucceeds(getDoc(doc(bob, "rooms", "r1"))));
-await t("a stranger cannot read the room", () => assertFails(getDoc(doc(mallory, "rooms", "r1"))));
-await t("the invitee joins", () => assertSucceeds(setDoc(doc(bob, "rooms", "r1", "members", BOB), member(BOB))));
-await t("the invitee sees who is in", () => assertSucceeds(getDocs(collection(bob, "rooms", "r1", "members"))));
-await t("a stranger cannot join", () => assertFails(setDoc(doc(mallory, "rooms", "r1", "members", MALLORY), member(MALLORY))));
-await t("a stranger cannot see who is in", () => assertFails(getDocs(collection(mallory, "rooms", "r1", "members"))));
-await t("nobody can add someone else as a member", () => assertFails(setDoc(doc(bob, "rooms", "r1", "members", MALLORY), member(MALLORY))));
-await t("host starts the timer", () => assertSucceeds(updateDoc(doc(alice, "rooms", "r1"), { state: "focus", endsAt: Date.now() + 1500000, invited: [BOB] })));
-await t("a member cannot run the timer", () => assertFails(updateDoc(doc(bob, "rooms", "r1"), { state: "paused" })));
-await t("a member cannot close the room", () => assertFails(deleteDoc(doc(bob, "rooms", "r1"))));
-await t("a member leaves", () => assertSucceeds(deleteDoc(doc(bob, "rooms", "r1", "members", BOB))));
-await t("the invitee declines", () => assertSucceeds(deleteDoc(doc(bob, "profiles", BOB, "studyInvites", "r1"))));
-await t("after declining, the room is hidden again", () => assertFails(getDoc(doc(bob, "rooms", "r1"))));
-await t("host invites again", () => assertSucceeds(setDoc(doc(alice, "profiles", BOB, "studyInvites", "r1"), invite())));
-await t("host withdraws the invite", () => assertSucceeds(deleteDoc(doc(alice, "profiles", BOB, "studyInvites", "r1"))));
-await t("host clears members and closes", () => assertSucceeds(deleteDoc(doc(alice, "rooms", "r1", "members", ALICE)).then(() => deleteDoc(doc(alice, "rooms", "r1")))));
-
-console.log("\n=== study room host handover ===");
-const CARL = "carl_uid";
-const carl = env.authenticatedContext(CARL).firestore();
-const ago = (ms) => new Date(Date.now() - ms);
-await env.withSecurityRulesDisabled(async (ctx) => {
-  const db = ctx.firestore();
-  await setDoc(doc(db, "profiles", CARL, "friends", ALICE), { uid: ALICE });
-  await setDoc(doc(db, "rooms", "h1"), room({ invited: [BOB, CARL] }));
-  for (const [uid, joined] of [[ALICE, 1000], [BOB, 2000], [CARL, 3000]]) {
-    await setDoc(doc(db, "rooms", "h1", "members", uid), member(uid, { joinedAt: new Date(joined), seenAt: new Date() }));
-    if (uid !== ALICE) await setDoc(doc(db, "profiles", uid, "studyInvites", "h1"), invite());
-  }
-});
-const takeOverAs = (as, uid, patch = {}) => updateDoc(doc(as, "rooms", "h1"), { host: uid, hostName: "New host", updatedAt: new Date(), ...patch });
-await t("nobody takes over while the host is still here", () => assertFails(takeOverAs(bob, BOB)));
-await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "rooms", "h1", "members", ALICE), { seenAt: ago(120_000) }));
-await t("taking over cannot also change the timer", () => assertFails(takeOverAs(bob, BOB, { state: "focus", endsAt: Date.now() + 60000 })));
-await t("a stranger cannot take over", () => assertFails(takeOverAs(mallory, MALLORY)));
-await t("someone in the room takes over from a host who went quiet", () => assertSucceeds(takeOverAs(bob, BOB)));
-await t("nobody else can take over from a live new host", () => assertFails(takeOverAs(carl, CARL)));
-await t("the new host runs the timer", () => assertSucceeds(updateDoc(doc(bob, "rooms", "h1"), { state: "focus", endsAt: Date.now() + 60000 })));
-await t("the old host, still in the room, can read it", () => assertSucceeds(getDoc(doc(alice, "rooms", "h1"))));
-await t("the old host checks back in", () => assertSucceeds(updateDoc(doc(alice, "rooms", "h1", "members", ALICE), { seenAt: new Date() })));
-await t("the old host cannot run the timer any more", () => assertFails(updateDoc(doc(alice, "rooms", "h1"), { state: "paused" })));
-await t("the new host removes someone's invite", () => assertSucceeds(deleteDoc(doc(bob, "profiles", CARL, "studyInvites", "h1"))));
-await t("...and their seat", () => assertSucceeds(deleteDoc(doc(bob, "rooms", "h1", "members", CARL))));
-await t("someone removed can't see the room", () => assertFails(getDoc(doc(carl, "rooms", "h1"))));
-await t("someone removed can't sit back down", () => assertFails(setDoc(doc(carl, "rooms", "h1", "members", CARL), member(CARL))));
-await t("a host can't hand the room to someone outside it", () => assertFails(updateDoc(doc(bob, "rooms", "h1"), { host: MALLORY, hostName: "M", updatedAt: new Date() })));
-await t("a host hands the room to someone in it", () => assertSucceeds(updateDoc(doc(bob, "rooms", "h1"), { host: ALICE, hostName: "Alice", updatedAt: new Date() })));
-
-console.log("\n=== study room calls ===");
-const seatAs = (as, uid, patch) => updateDoc(doc(as, "rooms", "h1", "members", uid), patch);
-await t("a member says which device they're on the call from", () => assertSucceeds(seatAs(bob, BOB, { session: "sessB", cam: true, mic: false })));
-await t("a call device id is short", () => assertFails(seatAs(bob, BOB, { session: "x".repeat(41) })));
-await t("camera and mic are on or off, nothing else", () => assertFails(seatAs(bob, BOB, { cam: "yes" })));
-const offer = { type: "offer", sdp: "v=0 fake" };
-const link = (patch = {}) => ({ users: [ALICE, BOB], sessions: ["sessA", "sessB"], offer, answer: null, createdAt: new Date(), ...patch });
-await t("someone in the room waits for a link that isn't there yet", () => assertSucceeds(getDoc(doc(bob, "rooms", "h1", "links", "L1"))));
-await t("a stranger cannot even wait for one", () => assertFails(getDoc(doc(mallory, "rooms", "h1", "links", "L1"))));
-await t("a member offers a call link to another member", () => assertSucceeds(setDoc(doc(alice, "rooms", "h1", "links", "L1"), link())));
-await t("a link must include whoever creates it", () => assertFails(setDoc(doc(mallory, "rooms", "h1", "links", "L2"), link())));
-await t("a link can't reach someone who isn't in the room", () => assertFails(setDoc(doc(alice, "rooms", "h1", "links", "L3"), link({ users: [ALICE, CARL] }))));
-await t("a link can't carry anything else", () => assertFails(setDoc(doc(alice, "rooms", "h1", "links", "L4"), link({ note: "hi" }))));
-await t("the other side reads the offer", () => assertSucceeds(getDoc(doc(bob, "rooms", "h1", "links", "L1"))));
-await t("...and finds it by looking for their own links", () => assertSucceeds(getDocs(query(collection(bob, "rooms", "h1", "links"), where("users", "array-contains", BOB)))));
-await t("a stranger cannot read the link", () => assertFails(getDoc(doc(mallory, "rooms", "h1", "links", "L1"))));
-await t("the other side answers", () => assertSucceeds(updateDoc(doc(bob, "rooms", "h1", "links", "L1"), { answer: { type: "answer", sdp: "v=0 fake" } })));
-await t("nobody can swap who a link is between", () => assertFails(updateDoc(doc(bob, "rooms", "h1", "links", "L1"), { users: [BOB, MALLORY] })));
-await t("an answer is an SDP and nothing more", () => assertFails(updateDoc(doc(bob, "rooms", "h1", "links", "L1"), { answer: { type: "answer", sdp: "v=0", extra: 1 } })));
-await t("each side adds network candidates", () => assertSucceeds(addDoc(collection(bob, "rooms", "h1", "links", "L1", "ice"), { from: "sessB", c: "{}", at: new Date() })));
-await t("a stranger cannot add candidates", () => assertFails(addDoc(collection(mallory, "rooms", "h1", "links", "L1", "ice"), { from: "x", c: "{}", at: new Date() })));
-await t("a stranger cannot read candidates", () => assertFails(getDocs(collection(mallory, "rooms", "h1", "links", "L1", "ice"))));
-await t("the two sides read candidates", () => assertSucceeds(getDocs(query(collection(alice, "rooms", "h1", "links", "L1", "ice"), where("from", "==", "sessB")))));
-await t("either side hangs up and cleans the link away", () => assertSucceeds(deleteDoc(doc(bob, "rooms", "h1", "links", "L1"))));
-await t("anyone finds their own seats from any device", () => assertSucceeds(getDocs(query(collectionGroup(bob, "members"), where("uid", "==", BOB)))));
-await t("...but can't search for someone else's", () => assertFails(getDocs(query(collectionGroup(mallory, "members"), where("uid", "==", BOB)))));
-
 console.log("\n=== tasks as the app writes them ===");
 const oneOff = { title: "Buy notebook", dueDate: "", dueTime: "", priority: "medium", leadMinutes: 30, repeat: { kind: "none", days: [] }, seriesId: null, status: "todo", completed: false, createdAt: new Date() };
 await t("a one-off task (seriesId null) can be added", () => assertSucceeds(setDoc(doc(alice, "users", ALICE, "tasks", "oneoff"), oneOff)));
@@ -469,13 +378,6 @@ await t("a task can carry a checklist", () => assertSucceeds(updateDoc(doc(alice
 await t("a checklist is capped at 30 steps", () => assertFails(updateDoc(doc(alice, "users", ALICE, "tasks", "oneoff"), { subtasks: Array.from({ length: 31 }, (_, i) => ({ id: String(i), title: "x", done: false })) })));
 await t("a checklist must be a list", () => assertFails(updateDoc(doc(alice, "users", ALICE, "tasks", "oneoff"), { subtasks: "lots" })));
 
-console.log("\n=== study room reactions ===");
-await setDoc(doc(alice, "rooms", "r5"), room());
-await setDoc(doc(alice, "rooms", "r5", "members", ALICE), member(ALICE));
-await t("a member reacts with one of the set icons", () => assertSucceeds(updateDoc(doc(alice, "rooms", "r5", "members", ALICE), { reaction: "zap", reactedAt: new Date() })));
-await t("a reaction cannot be free text", () => assertFails(updateDoc(doc(alice, "rooms", "r5", "members", ALICE), { reaction: "hello everyone" })));
-await t("nobody can react as someone else", () => assertFails(updateDoc(doc(bob, "rooms", "r5", "members", ALICE), { reaction: "heart", reactedAt: new Date() })));
-
 console.log("\n=== class timetable ===");
 const cls = (patch = {}) => ({ subject: "Physics", day: 4, start: "14:00", end: "15:00", room: "204", createdAt: new Date(), ...patch });
 await t("owner adds a class", () => assertSucceeds(setDoc(doc(alice, "users", ALICE, "classes", "c1"), cls())));
@@ -492,32 +394,6 @@ await t("a score cannot exceed the total", () => assertFails(setDoc(doc(alice, "
 await t("a total must be positive", () => assertFails(setDoc(doc(alice, "users", ALICE, "grades", "g3"), grade({ outOf: 0 }))));
 await t("extra fields are refused", () => assertFails(setDoc(doc(alice, "users", ALICE, "grades", "g4"), grade({ teacherComment: "x" }))));
 await t("a stranger cannot read someone's grades", () => assertFails(getDoc(doc(mallory, "users", ALICE, "grades", "g1"))));
-
-console.log("\n=== ADHD mode: testers only, settings owner only ===");
-const tester = env.authenticatedContext("tester_uid", { email: "HaneeshVarma2006@gmail.com" }).firestore();
-await t("a tester can see the feature before it exists", () => assertSucceeds(getDoc(doc(tester, "betaFeatures", "adhd"))));
-await t("anyone else cannot", () => assertFails(getDoc(doc(alice, "betaFeatures", "adhd"))));
-await t("signed out cannot", () => assertFails(getDoc(doc(anon, "betaFeatures", "adhd"))));
-await t("a tester cannot see features that aren't listed", () => assertFails(getDoc(doc(tester, "betaFeatures", "other"))));
-await t("nobody can switch a feature on from the app", () => assertFails(setDoc(doc(tester, "betaFeatures", "adhd"), { everyone: true })));
-await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "betaFeatures", "adhd"), { everyone: false }));
-await t("everyone: false still keeps it to testers", () => assertFails(getDoc(doc(alice, "betaFeatures", "adhd"))));
-await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "betaFeatures", "adhd"), { everyone: true }));
-await t("everyone: true gives it to every account", () => assertSucceeds(getDoc(doc(alice, "betaFeatures", "adhd"))));
-await t("...but still not to the signed out", () => assertFails(getDoc(doc(anon, "betaFeatures", "adhd"))));
-
-const prefs = (patch = {}) => ({ enabled: true, day: "2026-10-23", picks: ["t1", "t2"], updatedAt: new Date(), ...patch });
-await t("owner saves ADHD settings", () => assertSucceeds(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs())));
-await t("owner reads them back", () => assertSucceeds(getDoc(doc(alice, "users", ALICE, "prefs", "adhd"))));
-await t("a stranger cannot read them", () => assertFails(getDoc(doc(mallory, "users", ALICE, "prefs", "adhd"))));
-await t("a stranger cannot write them", () => assertFails(setDoc(doc(mallory, "users", ALICE, "prefs", "adhd"), prefs())));
-await t("up to five picks", () => assertSucceeds(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs({ picks: ["a", "b", "c", "d", "e"] }))));
-await t("but not six", () => assertFails(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs({ picks: ["a", "b", "c", "d", "e", "f"] }))));
-await t("enabled must be true or false", () => assertFails(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs({ enabled: "yes" }))));
-await t("the day must be a date", () => assertFails(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs({ day: "today" }))));
-await t("extra fields are refused", () => assertFails(setDoc(doc(alice, "users", ALICE, "prefs", "adhd"), prefs({ notes: "x" }))));
-await t("no other settings documents", () => assertFails(setDoc(doc(alice, "users", ALICE, "prefs", "theme"), prefs())));
-await t("owner can delete them", () => assertSucceeds(deleteDoc(doc(alice, "users", ALICE, "prefs", "adhd"))));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();

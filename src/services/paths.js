@@ -57,19 +57,6 @@ export const examDoc = (uid, id) => doc(db, "users", uid, "exams", id);
 // Achievements, shared with friends next to the habit summary.
 export const badgesDoc = (uid) => doc(db, "profiles", uid, "shared", "badges");
 
-// Group study rooms: the host's timer, who joined, and invites under each
-// invitee's profile. See firestore.rules.
-export const roomsCollection = () => collection(db, "rooms");
-export const roomDoc = (roomId) => doc(db, "rooms", roomId);
-export const roomMembersCollection = (roomId) => collection(db, "rooms", roomId, "members");
-export const roomMemberDoc = (roomId, uid) => doc(db, "rooms", roomId, "members", uid);
-// Call signalling between two devices in a room.
-export const roomLinksCollection = (roomId) => collection(db, "rooms", roomId, "links");
-export const roomLinkDoc = (roomId, linkId) => doc(db, "rooms", roomId, "links", linkId);
-export const roomLinkIceCollection = (roomId, linkId) => collection(db, "rooms", roomId, "links", linkId, "ice");
-export const studyInvitesCollection = (uid) => collection(db, "profiles", uid, "studyInvites");
-export const studyInviteDoc = (uid, roomId) => doc(db, "profiles", uid, "studyInvites", roomId);
-
 // This week's focus total, for the friends leaderboard.
 export const focusWeekDoc = (uid) => doc(db, "profiles", uid, "shared", "focusWeek");
 
@@ -78,8 +65,3 @@ export const classesCollection = (uid) => collection(db, "users", uid, "classes"
 export const classDoc = (uid, id) => doc(db, "users", uid, "classes", id);
 export const gradesCollection = (uid) => collection(db, "users", uid, "grades");
 export const gradeDoc = (uid, id) => doc(db, "users", uid, "grades", id);
-
-// Settings that follow the person between devices (ADHD mode for now), and
-// the switch that says whether a feature still being tried is open to them.
-export const adhdPrefsDoc = (uid) => doc(db, "users", uid, "prefs", "adhd");
-export const betaFeatureDoc = (feature) => doc(db, "betaFeatures", feature);

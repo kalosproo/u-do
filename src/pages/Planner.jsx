@@ -1,5 +1,5 @@
-import { FiChevronLeft, FiChevronRight, FiPlus, FiTrash2 } from "react-icons/fi";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiBookOpen, FiChevronLeft, FiChevronRight, FiClock, FiCpu, FiPlus, FiTrash2, FiX } from "react-icons/fi";
+import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { generateWeeklyPlan } from "../services/autoPlanner";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -14,10 +14,30 @@ import {
   setPlanCompleted,
 } from "../services/planner";
 import { celebrate } from "../utils/feedback";
+import PlannerSheet from "../components/PlannerSheet";
 import RevisionPlanner from "../components/RevisionPlanner";
 import TimetableManager from "../components/TimetableManager";
 import { listClasses } from "../services/timetable";
 import { classesOn } from "../utils/timetable";
+import "../styles/planner.css";
+
+// Seven columns need about 980px; anything narrower gets the week as an agenda.
+const AGENDA = "(max-width: 1279px)";
+const subscribeAgenda = (onChange) => {
+  const query = window.matchMedia(AGENDA);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const isAgenda = () => window.matchMedia(AGENDA).matches;
+
+const formatDate = (date, options) => date.toLocaleDateString("en-IN", options);
+
+const weekTitle = (offset) => {
+  if (offset === 0) return "This week";
+  if (offset === 1) return "Next week";
+  if (offset === -1) return "Last week";
+  return offset > 0 ? `In ${offset} weeks` : `${-offset} weeks ago`;
+};
 
 function sortPlans(list) {
   return [...list].sort((a, b) => {
@@ -33,8 +53,9 @@ function sortPlans(list) {
   });
 }
 
-function PlannerTaskCard({
+function PlanRow({
   plan,
+  isFinishing,
   isDragging,
   editingTaskId,
   editingText,
@@ -44,73 +65,61 @@ function PlannerTaskCard({
   deletePlan,
   toggleCompleted,
   onDragStart,
+  onDragEnd,
   onDropOnTask,
-  onDragOver,
 }) {
+  const done = Boolean(plan.completed) || isFinishing;
+  const editing = editingTaskId === plan.id;
+
   return (
-    <div
-      title={plan.title}
-      className={`task-card priority-${plan.priority} ${plan.completed ? "task-completed" : ""} ${
-        isDragging ? "task-dragging" : ""
-      }`}
-      draggable={!plan.completed}
+    <li
+      className={`planner-item ${done ? "is-done" : ""} ${isFinishing ? "is-fresh" : ""} ${isDragging ? "is-dragging" : ""}`}
+      draggable={!done && !editing}
       onDragStart={() => onDragStart(plan.id)}
-      onDragOver={onDragOver}
-      onDrop={() => onDropOnTask(plan.id)}
+      onDragEnd={onDragEnd}
+      onDrop={(e) => {
+        // The day underneath also takes drops, and would move it again to the end.
+        e.stopPropagation();
+        onDropOnTask(plan.id);
+      }}
     >
-      <div className="task-main">
+      <label className="planner-check">
+        <input type="checkbox" checked={done} aria-label={plan.title} onChange={() => toggleCompleted(plan)} />
+      </label>
+
+      {editing ? (
         <input
-          type="checkbox"
-          checked={Boolean(plan.completed)}
-          className="task-checkbox"
-          onDragStart={(e) => e.preventDefault()}
-          onClick={(e) => e.stopPropagation()}
-          onChange={() => toggleCompleted(plan)}
+          autoFocus
+          className="planner-input"
+          aria-label="Task title"
+          value={editingText}
+          onChange={(e) => setEditingText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") updateTask(plan.id);
+            if (e.key === "Escape") {
+              setEditingTaskId(null);
+              setEditingText("");
+            }
+          }}
         />
+      ) : (
+        <button
+          type="button"
+          className="planner-item-title"
+          onClick={() => {
+            setEditingTaskId(plan.id);
+            setEditingText(plan.title);
+          }}
+        >
+          <span className={done ? "is-struck" : ""}>{plan.title}</span>
+          {plan.time ? <small>{plan.time}</small> : null}
+        </button>
+      )}
 
-        {editingTaskId === plan.id ? (
-          <input
-            autoFocus
-            className="inline-input"
-            value={editingText}
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => setEditingText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") updateTask(plan.id);
-              if (e.key === "Escape") {
-                setEditingTaskId(null);
-                setEditingText("");
-              }
-            }}
-          />
-        ) : (
-          <button
-            type="button"
-            className="task-title-wrap planner-task-title-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditingTaskId(plan.id);
-              setEditingText(plan.title);
-            }}
-          >
-            <span className="task-title">{plan.title}</span>
-            {plan.time ? <small className="task-time">{plan.time}</small> : null}
-          </button>
-        )}
-      </div>
-
-      <button
-        type="button"
-        className="delete-icon"
-        aria-label={`Delete ${plan.title}`}
-        onClick={(e) => {
-          e.stopPropagation();
-          deletePlan(plan.id);
-        }}
-      >
+      <button type="button" className="planner-delete" aria-label={`Delete ${plan.title}`} onClick={() => deletePlan(plan.id)}>
         <FiTrash2 aria-hidden="true" />
       </button>
-    </div>
+    </li>
   );
 }
 
@@ -122,6 +131,11 @@ function Planner() {
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [editingText, setEditingText] = useState("");
   const [dragTaskId, setDragTaskId] = useState(null);
+  const [overDate, setOverDate] = useState(null);
+  const [finishingIds, setFinishingIds] = useState([]);
+  const [pickedDate, setPickedDate] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const agenda = useSyncExternalStore(subscribeAgenda, isAgenda);
   const [autoPlanOpen, setAutoPlanOpen] = useState(false);
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [timetableOpen, setTimetableOpen] = useState(false);
@@ -144,6 +158,7 @@ function Planner() {
     } catch (loadError) {
       setAutoPlanStatus(loadError?.message || "Couldn't load your planner.");
     }
+    setLoaded(true);
   }, [user]);
 
   const addTaskToDate = async (date) => {
@@ -177,16 +192,27 @@ function Planner() {
 
   const toggleCompleted = async (plan) => {
     const currentUser = requireUser();
-    if (!currentUser) return;
+    if (!currentUser || finishingIds.includes(plan.id)) return;
 
-    if (!plan.completed) celebrate();
+    const finishing = !plan.completed;
+    if (finishing) {
+      celebrate();
+      setFinishingIds((ids) => [...ids, plan.id]);
+    }
 
     const sameDay = plans.filter((item) => item.date === plan.date && item.id !== plan.id);
     const targetGroup = sameDay.filter((item) => item.completed === !plan.completed);
 
-    await setPlanCompleted(currentUser.uid, plan.id, !plan.completed, targetGroup.length);
-
-    loadPlans();
+    try {
+      // The strike plays out in place before the row joins the finished ones.
+      await Promise.all([
+        setPlanCompleted(currentUser.uid, plan.id, !plan.completed, targetGroup.length),
+        finishing ? new Promise((resolve) => setTimeout(resolve, 600)) : null,
+      ]);
+      await loadPlans();
+    } finally {
+      setFinishingIds((ids) => ids.filter((id) => id !== plan.id));
+    }
   };
 
   const deletePlan = async (planId) => {
@@ -202,7 +228,6 @@ function Planner() {
     const timer = setTimeout(loadPlans, 0);
     return () => clearTimeout(timer);
   }, [loadPlans]);
-
 
   const getStartOfWeek = (date) => {
     const d = new Date(date);
@@ -353,125 +378,157 @@ function Planner() {
   }, [user]);
   const classes = user && classState.uid === user.uid ? classState.list : [];
 
+  const now = new Date();
+  const todayKey = formatDateKey(now);
+  const weekOffset = Math.round((startOfWeek - getStartOfWeek(now)) / 604800000);
+  const loading = Boolean(user) && (!loaded || classState.uid !== user.uid);
+  const sunday = weekDays[6];
+  const weekRange = `${formatDate(startOfWeek, { day: "numeric", month: startOfWeek.getMonth() === sunday.getMonth() ? undefined : "long" })} to ${formatDate(sunday, { day: "numeric", month: "long" })}`;
+
+  const days = weekDays.map((date) => {
+    const dateKey = formatDateKey(date);
+    const dayPlans = sortedPlansByDate[dateKey] || [];
+    const dayClasses = classesOn(classes, date.getDay());
+    const isToday = dateKey === todayKey;
+    const isPast = dateKey < todayKey;
+    return {
+      date,
+      dateKey,
+      dayPlans,
+      dayClasses,
+      isToday,
+      isPast,
+      isQuiet: !loading && !isToday && !dayPlans.length && !dayClasses.length && activeInputDate !== dateKey,
+      // How much of the day is behind us: what the week's line is filled to.
+      gone: isPast ? 1 : isToday ? (now.getHours() * 60 + now.getMinutes()) / 1440 : 0,
+    };
+  });
+  const todayIndex = days.findIndex((day) => day.isToday);
+  const shownDays = agenda && todayIndex > 0 ? [...days.slice(todayIndex), ...days.slice(0, todayIndex)] : days;
+  const columns = days.map((day) => `minmax(0, ${day.isToday ? 2.2 : day.isQuiet ? 0.7 : 1.25}fr)`).join(" ");
+  const emptyWeek = !loading && days.every((day) => !day.dayPlans.length && !day.dayClasses.length);
+
+  const changeWeek = (step) =>
+    setCurrentDate((prev) => {
+      const newDate = new Date(prev);
+      newDate.setDate(newDate.getDate() + step * 7);
+      return newDate;
+    });
+
+  const jumpTo = (dateKey) => {
+    setPickedDate(dateKey);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`day-${dateKey}`)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  };
+
+  const endDrag = () => {
+    setDragTaskId(null);
+    setOverDate(null);
+  };
+
   return (
-    <section className="board-page">
-      <div className="board-header">
-        <div className="planner-title-wrap">
-          <div className="page-title-pill">
-            <h2 className="page-title">Planner</h2>
+    <>
+      <section className="page settle planner">
+        <header className="page-head">
+          <div>
+            <div className="planner-title">
+              <h1 className="page-title">{weekTitle(weekOffset)}</h1>
+              <div className="planner-nav" role="navigation" aria-label="Week navigation">
+                <button type="button" aria-label="Previous week" onClick={() => changeWeek(-1)}>
+                  <FiChevronLeft aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="Next week" onClick={() => changeWeek(1)}>
+                  <FiChevronRight aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <p className="page-sub planner-sub">
+              {weekRange}
+              {totalWeekTasks ? <span>{completedWeekTasks} of {totalWeekTasks} done</span> : null}
+              {weekOffset ? (
+                <button type="button" className="planner-back" onClick={() => setCurrentDate(new Date())}>
+                  Back to this week
+                </button>
+              ) : null}
+            </p>
           </div>
-          <p className="planner-subtitle">Plan your week by day and keep tasks in clear focus.</p>
-        </div>
 
-        <div className="week-nav" role="navigation" aria-label="Week navigation">
-          <button type="button" className="autoplan-trigger" onClick={openAutoPlanner}>AI Auto-Plan Week</button>
-          <button type="button" className="autoplan-trigger" data-tip="revision" onClick={() => { if (requireUser()) setRevisionOpen(true); }}>Plan revision</button>
-          <button type="button" className="autoplan-trigger" onClick={() => { if (requireUser()) setTimetableOpen(true); }}>Timetable</button>
-          <button
-            type="button"
-            aria-label="Previous week"
-            onClick={() =>
-              setCurrentDate((prev) => {
-                const newDate = new Date(prev);
-                newDate.setDate(newDate.getDate() - 7);
-                return newDate;
-              })
-            }
-          >
-            <FiChevronLeft />
-          </button>
-          <span>
-            Week of{" "}
-            {startOfWeek.toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
-          <button
-            type="button"
-            aria-label="Next week"
-            onClick={() =>
-              setCurrentDate((prev) => {
-                const newDate = new Date(prev);
-                newDate.setDate(newDate.getDate() + 7);
-                return newDate;
-              })
-            }
-          >
-            <FiChevronRight />
-          </button>
-        </div>
-      </div>
-
-      <div className="planner-meta">
-        <div className="planner-progress-card" aria-label={`Completed ${completedWeekTasks} of ${totalWeekTasks} this week`}>
-          <span className="meta-pill">Completed {completedWeekTasks} / {totalWeekTasks} this week</span>
-          <div className="planner-progress-track">
-            <span style={{ width: `${totalWeekTasks ? Math.round((completedWeekTasks / totalWeekTasks) * 100) : 0}%` }} />
+          <div className="planner-tools" role="group" aria-label="Planning tools">
+            <button type="button" onClick={openAutoPlanner}>
+              <FiCpu aria-hidden="true" /> Auto-plan
+            </button>
+            <button type="button" data-tip="revision" onClick={() => { if (requireUser()) setRevisionOpen(true); }}>
+              <FiBookOpen aria-hidden="true" /> Revision
+            </button>
+            <button type="button" onClick={() => { if (requireUser()) setTimetableOpen(true); }}>
+              <FiClock aria-hidden="true" /> Timetable
+            </button>
           </div>
-        </div>
-      </div>
+        </header>
 
-      <div className="week-grid-wrap">
-        <div className="week-grid">
-          {weekDays.map((date) => {
-            const dateKey = formatDateKey(date);
-            const dayPlans = sortedPlansByDate[dateKey] || [];
-            const activePlans = dayPlans.filter((plan) => !plan.completed);
-            const completedPlans = dayPlans.filter((plan) => plan.completed);
-            const isToday = date.toDateString() === new Date().toDateString();
+        {autoPlanStatus && !autoPlanOpen ? <p className="page-error" role="alert">{autoPlanStatus}</p> : null}
 
-            return (
+        <div className={`panel planner-week ${agenda ? "is-agenda" : ""}`} style={{ "--columns": columns }} aria-busy={loading}>
+          {agenda ? (
+            <div className="planner-chips" role="navigation" aria-label="Jump to a day">
+              {days.map((day) => (
+                <button
+                  key={day.dateKey}
+                  type="button"
+                  className={day.dayPlans.length || day.dayClasses.length ? "has-plans" : ""}
+                  aria-label={formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })}
+                  aria-current={day.isToday ? "date" : undefined}
+                  onClick={() => jumpTo(day.dateKey)}
+                >
+                  <span>{formatDate(day.date, { weekday: "short" })}</span>
+                  {day.date.getDate()}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {shownDays.map(({ date, dateKey, dayPlans, dayClasses, isToday, isPast, isQuiet, gone }, index) => (
+            <Fragment key={dateKey}>
+              {agenda && todayIndex > 0 && index === days.length - todayIndex ? <p className="planner-earlier">Earlier this week</p> : null}
               <div
-                key={date.toISOString()}
-                className={`day-column ${isToday ? "today-column" : ""}`}
-                onDragOver={(e) => e.preventDefault()}
+                id={`day-${dateKey}`}
+                className={`planner-day ${isToday ? "is-today" : ""} ${isPast ? "is-past" : ""} ${isQuiet ? "is-quiet" : ""} ${
+                  overDate === dateKey ? "is-over" : ""
+                } ${pickedDate === dateKey ? "is-picked" : ""}`}
+                style={{ "--gone": gone, "--n": index }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragTaskId) setOverDate(dateKey);
+                }}
                 onDrop={() => moveTask(dateKey)}
               >
-                <div className="day-header">
-                  <span className="day-name">
-                    {date.toLocaleDateString("en-US", { weekday: "short" })}
-                    {isToday ? <em className="today-pill">Today</em> : null}
-                    {dayPlans.length > 0 ? <em className="task-dot">{dayPlans.length}</em> : null}
+                <h2 className="planner-day-head">
+                  <span className="planner-day-name">
+                    {isToday ? <>Today <small>{formatDate(date, { weekday: "long" })}</small></> : formatDate(date, { weekday: "short" })}
                   </span>
+                  <span className="planner-day-num">{date.getDate()}</span>
+                </h2>
 
-                  <span className="day-date">{date.getDate()}</span>
-                </div>
+                <div className="planner-line" aria-hidden="true" />
 
-                <div className="day-body is-scrollable">
-                  {classesOn(classes, date.getDay()).map((cls) => (
-                    <div key={cls.id} className="day-class" title={`${cls.subject} ${cls.start}–${cls.end}`}>
-                      <span>{cls.start}</span>
-                      <strong>{cls.subject}</strong>
-                      {cls.room ? <small>{cls.room}</small> : null}
-                    </div>
-                  ))}
-                  {activePlans.map((plan) => (
-                    <PlannerTaskCard
-                      key={plan.id}
-                      plan={plan}
-                      isDragging={dragTaskId === plan.id}
-                      editingTaskId={editingTaskId}
-                      editingText={editingText}
-                      setEditingText={setEditingText}
-                      setEditingTaskId={setEditingTaskId}
-                      updateTask={updateTask}
-                      deletePlan={deletePlan}
-                      toggleCompleted={toggleCompleted}
-                      onDragStart={setDragTaskId}
-                      onDropOnTask={(targetTaskId) => moveTask(dateKey, targetTaskId)}
-                      onDragOver={(e) => e.preventDefault()}
-                    />
-                  ))}
-
-                  {completedPlans.length > 0 && (
-                    <div className="completed-block">
-                      <p className="completed-label">Completed</p>
-                      {completedPlans.map((plan) => (
-                        <PlannerTaskCard
+                <div className="planner-day-body">
+                  {loading ? (
+                    <div className="planner-ghost" />
+                  ) : (
+                    <ul className="planner-list">
+                      {dayClasses.map((cls) => (
+                        <li key={cls.id} className="planner-class">
+                          <strong>{cls.subject}</strong>
+                          <span>{cls.start}–{cls.end}</span>
+                          {cls.room ? <span>{cls.room}</span> : null}
+                        </li>
+                      ))}
+                      {dayPlans.map((plan) => (
+                        <PlanRow
                           key={plan.id}
                           plan={plan}
-                          isDragging={false}
+                          isFinishing={finishingIds.includes(plan.id)}
+                          isDragging={dragTaskId === plan.id}
                           editingTaskId={editingTaskId}
                           editingText={editingText}
                           setEditingText={setEditingText}
@@ -480,49 +537,111 @@ function Planner() {
                           deletePlan={deletePlan}
                           toggleCompleted={toggleCompleted}
                           onDragStart={setDragTaskId}
+                          onDragEnd={endDrag}
                           onDropOnTask={(targetTaskId) => moveTask(dateKey, targetTaskId)}
-                          onDragOver={(e) => e.preventDefault()}
                         />
                       ))}
-                    </div>
+                    </ul>
                   )}
 
-                  {dayPlans.length === 0 && classesOn(classes, date.getDay()).length === 0 && <div className="empty-day">No tasks yet</div>}
-                </div>
+                  {isToday && !loading && !emptyWeek && !dayPlans.length && !dayClasses.length ? (
+                    <p className="planner-hint">Nothing planned for today.</p>
+                  ) : null}
 
-                {activeInputDate === dateKey ? (
-                  <div className="inline-add-row">
-                    <input
-                      autoFocus
-                      className="inline-input"
-                      placeholder="New task..."
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") addTaskToDate(date);
-                        if (e.key === "Escape") {
-                          setActiveInputDate(null);
-                          setNewTaskTitle("");
-                        }
+                  {activeInputDate === dateKey ? (
+                    <form
+                      className="planner-add-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        addTaskToDate(date);
                       }}
-                    />
-                    <button type="button" className="inline-save" onClick={() => addTaskToDate(date)}>
-                      Save
+                    >
+                      <input
+                        autoFocus
+                        className="planner-input"
+                        placeholder="New task"
+                        aria-label={`New task for ${formatDate(date, { weekday: "long" })}`}
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            setActiveInputDate(null);
+                            setNewTaskTitle("");
+                          }
+                        }}
+                      />
+                      <button type="submit" className="btn btn-primary btn-sm">Save</button>
+                      <button type="button" className="btn btn-sm" onClick={() => setActiveInputDate(null)}>Cancel</button>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      className="planner-add"
+                      aria-label={`Add task on ${formatDate(date, { weekday: "long" })}`}
+                      onClick={() => startAddingTask(dateKey)}
+                    >
+                      <FiPlus aria-hidden="true" /> <span>Add task</span>
                     </button>
-                  </div>
-                ) : (
-                  <button type="button" className="add-task btn" onClick={() => startAddingTask(dateKey)}>
-                    <FiPlus />
-                    Add task
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
-            );
-          })}
+            </Fragment>
+          ))}
+
+          {emptyWeek ? (
+            <p className="planner-empty">
+              Nothing planned yet. Add a task to any day, or let Auto-plan spread your open tasks across the week.
+            </p>
+          ) : null}
         </div>
-      </div>
-      {autoPlanOpen && <div className="autoplan-overlay" role="dialog" aria-modal="true" aria-label="AI Auto-Plan Week"><section className="autoplan-popup"><div className="autoplan-header"><h4>AI Auto-Plan Week</h4><button type="button" className="autoplan-close" onClick={closeAutoPlanner} aria-label="Close">✕</button></div>
-        {autoPlanLoading ? <p className="autoplan-muted">Reading your tasks and this week's planner...</p> : <>{autoPlanSummary && <p className="autoplan-summary">{autoPlanSummary}</p>}{autoPlanStatus && <p className="autoplan-status">{autoPlanStatus}</p>}{autoPlanItems.length ? <div className="autoplan-list">{autoPlanItems.map((item) => <div key={item.id} className="autoplan-item"><div><strong>{item.title}</strong><small>{item.date} · {item.priority}</small></div><button type="button" className="autoplan-remove" onClick={() => setAutoPlanItems((items) => items.filter((current) => current.id !== item.id))} aria-label={`Remove ${item.title}`}>✕</button></div>)}</div> : !autoPlanStatus && <p className="autoplan-muted">Nothing new to schedule right now.</p>}{autoPlanItems.length ? <div className="autoplan-cta-row"><button type="button" className="autoplan-primary" onClick={applyAutoPlan} disabled={autoPlanApplying}>{autoPlanApplying ? "Adding..." : `Add ${autoPlanItems.length} to Planner`}</button><button type="button" className="autoplan-secondary" onClick={closeAutoPlanner} disabled={autoPlanApplying}>Cancel</button></div> : null}</>}</section></div>}
+      </section>
+
+      {autoPlanOpen ? (
+        <PlannerSheet title="Auto-plan your week" onClose={closeAutoPlanner}>
+          {autoPlanLoading ? (
+            <div className="autoplan-wait" role="status">
+              <p>Reading your tasks and the week so far</p>
+              <span aria-hidden="true" />
+            </div>
+          ) : (
+            <>
+              {autoPlanSummary ? <p>{autoPlanSummary}</p> : null}
+              {autoPlanStatus ? <p className="autoplan-status" role="alert">{autoPlanStatus}</p> : null}
+              {autoPlanItems.length ? (
+                <ul className="autoplan-rows">
+                  {autoPlanItems.map((item) => (
+                    <li key={item.id}>
+                      <span>{formatDate(new Date(`${item.date}T00:00:00`), { weekday: "short", day: "numeric", month: "short" })}</span>
+                      <strong>
+                        {item.title}
+                        <small>{item.priority} priority</small>
+                      </strong>
+                      <button
+                        type="button"
+                        className="planner-delete"
+                        onClick={() => setAutoPlanItems((items) => items.filter((current) => current.id !== item.id))}
+                        aria-label={`Remove ${item.title}`}
+                      >
+                        <FiX aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : !autoPlanStatus && !autoPlanSummary ? (
+                <p className="autoplan-muted">Nothing new to schedule right now.</p>
+              ) : null}
+              {autoPlanItems.length ? (
+                <div className="autoplan-actions">
+                  <button type="button" className="btn" onClick={closeAutoPlanner} disabled={autoPlanApplying}>Cancel</button>
+                  <button type="button" className="btn btn-primary" onClick={applyAutoPlan} disabled={autoPlanApplying}>
+                    {autoPlanApplying ? "Adding…" : `Add ${autoPlanItems.length} to planner`}
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </PlannerSheet>
+      ) : null}
       {timetableOpen ? (
         <TimetableManager
           classes={classes}
@@ -531,7 +650,7 @@ function Planner() {
         />
       ) : null}
       {revisionOpen ? <RevisionPlanner onClose={() => setRevisionOpen(false)} onAdded={() => loadPlans()} /> : null}
-    </section>
+    </>
   );
 }
 

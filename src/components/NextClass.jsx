@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import { FiMapPin } from "react-icons/fi";
 import { Link } from "react-router-dom";
 
-import { useAuth } from "../hooks/useAuth";
-import { listClasses } from "../services/timetable";
 import { currentOrNext, describeWait } from "../utils/timetable";
 
 const clock = (time) => {
@@ -14,44 +11,26 @@ const clock = (time) => {
 };
 
 /** Home's one line about the timetable: the class on now, or the next one. */
-function NextClass() {
-  const { user } = useAuth();
-  const [state, setState] = useState({ uid: null, classes: [] });
+function NextClass({ classes }) {
   const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    if (!user) return undefined;
-    let cancelled = false;
-    listClasses(user.uid)
-      .then((classes) => !cancelled && setState({ uid: user.uid, classes }))
-      .catch(() => !cancelled && setState({ uid: user.uid, classes: [] }));
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
-  if (!user || state.uid !== user.uid) return null;
-  const info = currentOrNext(state.classes, now);
+  const info = currentOrNext(classes, now);
   if (!info) return null;
   const { cls, status, minutes } = info;
+  const isNow = status === "now";
 
   return (
-    <Link to="/planner" className="panel next-class" aria-label={`${status === "now" ? "Now" : "Next"}: ${cls.subject}`}>
-      <span className="eyebrow">{status === "now" ? "NOW" : "NEXT CLASS"}</span>
+    <Link to="/planner" className="next-class" aria-label={`${isNow ? "Now" : "Next"}: ${cls.subject}`}>
+      <span className="next-class-when">{isNow ? "In class now" : `Next class ${describeWait(minutes, cls, now)}`}</span>
       <strong className="next-class-subject">{cls.subject}</strong>
       <span className="next-class-meta">
-        {status === "now" ? `until ${clock(cls.end)}` : `${clock(cls.start)} · ${describeWait(minutes, cls, now)}`}
-        {cls.room ? (
-          <>
-            {" · "}
-            <FiMapPin aria-hidden="true" /> {cls.room}
-          </>
-        ) : null}
+        {isNow ? `Until ${clock(cls.end)}` : `${clock(cls.start)} to ${clock(cls.end)}`}
+        {cls.room ? `, ${cls.room}` : ""}
       </span>
     </Link>
   );

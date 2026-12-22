@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { FiDownload, FiTrash2, FiUpload } from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useFocus } from "../hooks/useFocus";
 import { todayKey } from "../utils/dateKeys";
 import { resolveUserPhoto } from "../utils/profilePhoto";
 import {
@@ -17,12 +17,31 @@ import SecurityCard from "../components/SecurityCard";
 import EmailSummary from "../components/EmailSummary";
 import CalendarSync from "../components/CalendarSync";
 import AchievementsPanel from "../components/AchievementsPanel";
-import AdhdToggle from "../components/adhd/AdhdToggle";
+import InstallCard from "../components/InstallCard";
+import SettingRow from "../components/SettingRow";
+import "../styles/profile.css";
 
 const IMPORT_MODE_OPTIONS = [
   ["merge", "Keep newer", "Existing entries stay if they were changed more recently than the backup."],
   ["replace", "Overwrite", "The backup wins for every entry it contains."],
 ];
+
+const SECTIONS = [
+  ["you", "You"],
+  ["reminders", "Reminders and email"],
+  ["devices", "App and devices"],
+  ["plan", "Plan"],
+  ["data", "Your data"],
+  ["security", "Security"],
+  ["leaving", "Clear or delete"],
+];
+
+const Group = ({ id, title, children }) => (
+  <section className="panel settings" id={id} aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`}>{title}</h2>
+    {children}
+  </section>
+);
 
 const SECTION_LABEL = {
   tasks: "Tasks",
@@ -36,7 +55,7 @@ function Profile() {
   const requireUser = useAuthGuard();
   const fileInputRef = useRef(null);
 
-  const [status, setStatus] = useState({ tone: "", text: "" });
+  const [status, setStatus] = useState({ tone: "", text: "", at: "data" });
   const [busyAction, setBusyAction] = useState("");
   const [pendingImport, setPendingImport] = useState(null);
   const [importMode, setImportMode] = useState("merge");
@@ -45,7 +64,21 @@ function Profile() {
   const photo = useMemo(() => resolveUserPhoto(user), [user]);
   const avatarFallback = userName.trim().charAt(0).toUpperCase();
 
-  const say = (tone, text) => setStatus({ tone, text });
+  const since = user?.metadata?.creationTime
+    ? new Date(user.metadata.creationTime).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+    : "";
+  const focusLog = useFocus()?.log;
+  const focusHours = useMemo(
+    () => Math.floor(Object.values(focusLog || {}).reduce((sum, day) => sum + (day.minutes || 0), 0) / 60),
+    [focusLog]
+  );
+
+  // `at` is the group that acted, so the answer shows up beside the button.
+  const say = (tone, text, at = "data") => setStatus({ tone, text, at });
+  const statusFor = (group) =>
+    status.text && status.at === group ? (
+      <p className={`setting-status ${status.tone ? `is-${status.tone}` : ""}`} role="status">{status.text}</p>
+    ) : null;
 
   const handleExport = async () => {
     const currentUser = requireUser();
@@ -70,7 +103,7 @@ function Profile() {
       link.click();
       URL.revokeObjectURL(url);
 
-      say("success", "Export complete — check your downloads.");
+      say("success", "Export complete. Check your downloads.");
     } catch (error) {
       say("error", error?.message || "Failed to export your data.");
     } finally {
@@ -134,18 +167,18 @@ function Profile() {
     );
 
     if (typed !== "DELETE") {
-      if (typed !== null) say("", "Nothing was deleted.");
+      if (typed !== null) say("", "Nothing was deleted.", "leaving");
       return;
     }
 
     setBusyAction("clear");
-    say("", "Clearing your workspace…");
+    say("", "Clearing your workspace…", "leaving");
 
     try {
       await clearWorkspace(currentUser.uid);
-      say("success", "All workspace data cleared.");
+      say("success", "All workspace data cleared.", "leaving");
     } catch (error) {
-      say("error", error?.message || "Failed to clear your data.");
+      say("error", error?.message || "Failed to clear your data.", "leaving");
     } finally {
       setBusyAction("");
     }
@@ -154,158 +187,151 @@ function Profile() {
   const busy = busyAction !== "";
 
   return (
-    <section className="profile-page">
-      <header className="page-head">
-        <div>
-          <h1 className="page-title">Profile</h1>
-          <p className="page-sub">Your account and its data.</p>
+    <section className="page profile-page settle">
+      <header className="person" id="you">
+        {photo ? (
+          <img src={photo} alt="" className="person-photo" />
+        ) : (
+          <span className="person-photo" aria-hidden="true">{avatarFallback}</span>
+        )}
+        <div className="person-text">
+          <h1>{userName}</h1>
+          <p>{user?.email || "Signed in"}</p>
+          {since ? (
+            <p>
+              Here since {since}
+              {focusHours ? `, with ${focusHours} hour${focusHours === 1 ? "" : "s"} of focus so far` : ""}.
+            </p>
+          ) : null}
         </div>
       </header>
 
-      <article className="panel profile-card">
-        <div className="profile-row">
-          {photo ? (
-            <img src={photo} alt="" className="profile-photo" />
-          ) : (
-            <div className="profile-photo profile-photo-fallback">{avatarFallback}</div>
-          )}
-
-          <div className="profile-meta">
-            <h3>{userName}</h3>
-            <p>{user?.email || "Signed in"}</p>
-            <p className="panel-note">Your picture comes from the Google account you sign in with.</p>
-          </div>
-        </div>
-      </article>
-
-      <AdhdToggle />
-
-      <PlanCard />
-
       <AchievementsPanel />
 
-      <SecurityCard />
+      <div className="profile-body">
+        <nav className="profile-nav" aria-label="Settings">
+          {SECTIONS.map(([id, label]) => (
+            <a key={id} href={`#${id}`}>{label}</a>
+          ))}
+        </nav>
 
-      <NotificationSettings />
+        <div className="profile-groups">
+          <Group id="reminders" title="Reminders and email">
+            <NotificationSettings />
+            <EmailSummary />
+          </Group>
 
-      <EmailSummary />
+          <Group id="devices" title="App and devices">
+            <InstallCard row />
+            <CalendarSync />
+          </Group>
 
-      <CalendarSync />
+          <PlanCard />
 
-      <article className="panel profile-card">
-        <div className="panel-head">
-          <h3 className="panel-title">Your data</h3>
-        </div>
+          <Group id="data" title="Your data">
+            <SettingRow label="Export" help="Saves a JSON backup of your tasks, habits, planner and transactions.">
+              <button type="button" className="btn" onClick={handleExport} disabled={busy}>
+                {busyAction === "export" ? "Exporting…" : "Export data"}
+              </button>
+            </SettingRow>
 
-        <p className="profile-data-copy">
-          Export writes a JSON backup of your tasks, habits, planner and transactions. Import
-          restores one into this account — entries sharing an id are overwritten.
-        </p>
-
-        <div className="profile-actions">
-          <button type="button" className="btn" onClick={handleExport} disabled={busy}>
-            <FiUpload /> {busyAction === "export" ? "Exporting…" : "Export data"}
-          </button>
-
-          <button
-            type="button"
-            className="btn"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={busy}
-          >
-            <FiDownload /> Import data
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="upload-input"
-            onChange={handleFileChosen}
-          />
-        </div>
-
-        {pendingImport ? (
-          <div className="import-preview">
-            <strong>{pendingImport.name}</strong>
-            {pendingImport.exportedAt ? (
-              <span className="panel-note">
-                Exported {new Date(pendingImport.exportedAt).toLocaleString()}
-              </span>
-            ) : null}
-
-            {Object.entries(pendingImport.counts).map(([name, count]) => (
-              <span key={name} className="import-row">
-                <span>{SECTION_LABEL[name] || name}</span>
-                <strong>{count}</strong>
-              </span>
-            ))}
-
-            <div className="field">
-              <span>If an entry already exists</span>
-              <div className="toolbar">
-                {IMPORT_MODE_OPTIONS.map(([value, label, hint]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    title={hint}
-                    className={`chip ${importMode === value ? "active" : ""}`}
-                    onClick={() => setImportMode(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <span className="panel-note">
-                {IMPORT_MODE_OPTIONS.find(([value]) => value === importMode)?.[2]}
-              </span>
-            </div>
-
-            <div className="modal-actions">
+            <SettingRow
+              label="Import"
+              help="Restores a backup into this account. You see what's in it, and choose what happens to entries you already have, before anything is written."
+            >
               <button
                 type="button"
                 className="btn"
-                onClick={() => setPendingImport(null)}
+                onClick={() => fileInputRef.current?.click()}
                 disabled={busy}
               >
-                Cancel
+                Import data
               </button>
-              <button type="button" className="btn btn-primary" onClick={confirmImport} disabled={busy}>
-                {busyAction === "import"
-                  ? "Importing…"
-                  : `Import ${pendingImport.total} record${pendingImport.total === 1 ? "" : "s"}`}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="upload-input"
+                onChange={handleFileChosen}
+              />
+            </SettingRow>
+
+            {pendingImport ? (
+              <div className="import">
+                <div className="setting-text">
+                  <strong>{pendingImport.name}</strong>
+                  {pendingImport.exportedAt ? (
+                    <span className="panel-note">
+                      Exported {new Date(pendingImport.exportedAt).toLocaleString()}
+                    </span>
+                  ) : null}
+                </div>
+
+                <dl className="facts">
+                  {Object.entries(pendingImport.counts).map(([name, count]) => (
+                    <div key={name}>
+                      <dt>{SECTION_LABEL[name] || name}</dt>
+                      <dd>{count}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="field">
+                  <span>If an entry already exists</span>
+                  <div className="toolbar">
+                    {IMPORT_MODE_OPTIONS.map(([value, label, hint]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        title={hint}
+                        aria-pressed={importMode === value}
+                        className={`chip ${importMode === value ? "active" : ""}`}
+                        onClick={() => setImportMode(value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="panel-note">
+                    {IMPORT_MODE_OPTIONS.find(([value]) => value === importMode)?.[2]}
+                  </p>
+                </div>
+
+                <div className="setting-actions">
+                  <button type="button" className="btn btn-primary" onClick={confirmImport} disabled={busy}>
+                    {busyAction === "import"
+                      ? "Importing…"
+                      : `Import ${pendingImport.total} record${pendingImport.total === 1 ? "" : "s"}`}
+                  </button>
+                  <button type="button" className="btn" onClick={() => setPendingImport(null)} disabled={busy}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {statusFor("data")}
+          </Group>
+
+          <Group id="security" title="Security">
+            <SecurityCard />
+          </Group>
+
+          <Group id="leaving" title="Clear or delete">
+            <SettingRow
+              label="Clear all data"
+              help="Permanently removes every task, habit, planner entry and transaction in this account, on every device. Your account, friends and plan stay. It can't be undone, and we can't restore it for you, so export your data first if you might want any of it back."
+            >
+              <button type="button" className="btn btn-danger" onClick={handleClear} disabled={busy}>
+                {busyAction === "clear" ? "Clearing…" : "Clear all data"}
               </button>
-            </div>
-          </div>
-        ) : null}
+            </SettingRow>
+            {statusFor("leaving")}
 
-        {status.text ? (
-          <p className={`profile-status ${status.tone ? `is-${status.tone}` : ""}`}>{status.text}</p>
-        ) : null}
-      </article>
-
-      <article className="panel profile-card">
-        <div className="panel-head">
-          <h3 className="panel-title">Danger zone</h3>
+            <DeleteAccount />
+          </Group>
         </div>
-
-        <p className="profile-data-copy">
-          Clearing permanently removes every task, habit, planner entry and transaction in
-          this account, on every device. Your account, friends and plan stay.
-        </p>
-        <ul className="danger-list">
-          <li>It can&apos;t be undone, and we can&apos;t restore it for you.</li>
-          <li>Export your data first if you might want any of it back.</li>
-        </ul>
-
-        <div className="profile-actions">
-          <button type="button" className="btn btn-danger" onClick={handleClear} disabled={busy}>
-            <FiTrash2 /> {busyAction === "clear" ? "Clearing…" : "Clear all data"}
-          </button>
-        </div>
-      </article>
-
-      <DeleteAccount />
+      </div>
     </section>
   );
 }
