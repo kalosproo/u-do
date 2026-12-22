@@ -14,9 +14,10 @@ const initial = (name) => (name || "U").trim().charAt(0).toUpperCase();
 /**
  * This week's focus time, you and your friends, most first. Resets every
  * Monday. Your own row comes from this device's view of your log, so it
- * moves the moment a session ends.
+ * moves the moment a session ends. `children` is the sharing switch, at the
+ * foot of the list it governs.
  */
-function FocusLeaderboard() {
+function FocusLeaderboard({ children }) {
   const { user } = useAuth();
   const focus = useFocus();
   const [state, setState] = useState({ uid: null, friends: [] });
@@ -41,7 +42,8 @@ function FocusLeaderboard() {
     [friends, mine, user?.uid, week]
   );
 
-  if (!user || state.uid !== user.uid) return null;
+  if (!user) return null;
+  const loading = state.uid !== user.uid;
   const top = Math.max(1, rows[0]?.minutes || 0);
 
   return (
@@ -51,15 +53,17 @@ function FocusLeaderboard() {
         <span className="panel-note">Resets Monday</span>
       </div>
 
-      {friends.length ? (
+      {loading ? (
+        <p className="panel-note" role="status">Loading this week…</p>
+      ) : friends.length ? (
         <ol className="leaderboard-list">
           {rows.map((row) => (
             <li key={row.uid} className={row.isMe ? "is-me" : ""}>
               <span className="leaderboard-rank">{row.rank}</span>
               {row.photoURL ? (
-                <img src={row.photoURL} alt="" className="friend-avatar friend-avatar-image" />
+                <img src={row.photoURL} alt="" className="focus-avatar" />
               ) : (
-                <span className="friend-avatar">{row.isMe ? initial(user.displayName) : initial(row.name)}</span>
+                <span className="focus-avatar">{row.isMe ? initial(user.displayName) : initial(row.name)}</span>
               )}
               <span className="leaderboard-main">
                 <strong>{row.name}</strong>
@@ -80,6 +84,7 @@ function FocusLeaderboard() {
       {!focus?.shareFocus && friends.length ? (
         <p className="panel-note">Friends can&apos;t see your time while sharing is off below.</p>
       ) : null}
+      {children}
     </section>
   );
 }

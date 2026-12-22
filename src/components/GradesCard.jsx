@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiChevronDown, FiPlus, FiTrash2 } from "react-icons/fi";
 
 import { useAuth } from "../hooks/useAuth";
 import { addGrade, deleteGrade, listGrades } from "../services/grades";
@@ -63,13 +63,20 @@ function GradesCard() {
     }
   };
 
+  const field = (key, label, props) => (
+    <label className="field">
+      <span>{label}</span>
+      <input value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} {...props} />
+    </label>
+  );
+
   return (
-    <section className="panel grades-card" aria-label="Grades">
+    <section className="panel grades" aria-label="Grades">
       <div className="panel-head">
-        <div>
-          <p className="eyebrow">GRADES</p>
-          <h3 className="panel-title">{summary.overall === null ? "Your marks" : `Average ${pct(summary.overall)}`}</h3>
-        </div>
+        <h3 className="panel-title">
+          Grades
+          {summary.overall === null ? null : <span className="panel-note"> average {pct(summary.overall)}</span>}
+        </h3>
         {form ? null : (
           <button type="button" className="btn btn-sm" onClick={() => setForm(EMPTY)}>
             <FiPlus aria-hidden="true" /> Add mark
@@ -79,56 +86,46 @@ function GradesCard() {
 
       {form ? (
         <form className="grades-form" onSubmit={save}>
-          <input
-            className="grades-subject"
-            list="grade-subjects"
-            placeholder="Subject"
-            maxLength={40}
-            value={form.subject}
-            onChange={(event) => setForm({ ...form, subject: event.target.value })}
-            aria-label="Subject"
-          />
+          {field("subject", "Subject", { list: "grade-subjects", placeholder: "Physics", maxLength: 40, autoFocus: true })}
           <datalist id="grade-subjects">
             {summary.subjects.map((s) => (
               <option key={s.subject} value={s.subject} />
             ))}
           </datalist>
-          <input
-            className="grades-title"
-            placeholder="What was it? (optional)"
-            maxLength={80}
-            value={form.title}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            aria-label="Test or assignment"
-          />
-          <input type="number" inputMode="decimal" min="0" placeholder="Score" value={form.score} onChange={(event) => setForm({ ...form, score: event.target.value })} aria-label="Score" />
-          <input type="number" inputMode="decimal" min="1" placeholder="Out of" value={form.outOf} onChange={(event) => setForm({ ...form, outOf: event.target.value })} aria-label="Out of" />
-          <button type="button" className="btn" onClick={() => { setForm(null); setError(""); }}>
-            Done
-          </button>
-          <button type="submit" className="btn btn-primary">
-            Save
-          </button>
+          {field("title", "Test or assignment", { placeholder: "Optional", maxLength: 80 })}
+          {field("score", "Score", { type: "number", inputMode: "decimal", min: "0", step: "any" })}
+          {field("outOf", "Out of", { type: "number", inputMode: "decimal", min: "1", step: "any" })}
+          <div className="focus-form-actions">
+            <button type="button" className="btn" onClick={() => { setForm(null); setError(""); }}>
+              Done
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Save
+            </button>
+          </div>
         </form>
       ) : null}
-      {error ? <p className="login-error">{error}</p> : null}
+      {error ? <p className="page-error" role="alert">{error}</p> : null}
 
       {summary.subjects.length ? (
         <ul className="grades-list">
           {summary.subjects.map((s) => (
-            <li key={s.subject} className={open === s.subject ? "is-open" : ""}>
+            <li key={s.subject}>
               <button type="button" className="grades-row" aria-expanded={open === s.subject} onClick={() => setOpen(open === s.subject ? "" : s.subject)}>
                 <span className="grades-name">
                   <strong>{s.subject}</strong>
                   <small>
-                    {s.count} {s.count === 1 ? "mark" : "marks"} · latest {pct(s.latest)}
-                    {s.change ? ` (${s.change > 0 ? "+" : ""}${s.change})` : ""}
+                    {s.count} {s.count === 1 ? "mark" : "marks"}, latest {pct(s.latest)}
+                    {s.change ? (
+                      <span className={s.change > 0 ? "is-up" : "is-down"}>
+                        {s.change > 0 ? " up " : " down "}
+                        {Math.abs(s.change)}
+                      </span>
+                    ) : null}
                   </small>
                 </span>
-                <span className="grades-bar" aria-hidden="true">
-                  <i style={{ width: `${Math.min(100, s.average)}%` }} />
-                </span>
                 <span className="grades-avg">{pct(s.average)}</span>
+                <FiChevronDown aria-hidden="true" />
               </button>
               {open === s.subject ? (
                 <ul className="grades-marks">
@@ -136,9 +133,9 @@ function GradesCard() {
                     <li key={mark.id}>
                       <span>{mark.title || "Mark"}</span>
                       <span className="grades-score">
-                        {mark.score}/{mark.outOf} · {pct(Math.round(percentOf(mark) * 10) / 10)}
+                        {mark.score}/{mark.outOf}, {pct(Math.round(percentOf(mark) * 10) / 10)}
                       </span>
-                      <button type="button" className="task-delete" aria-label={`Remove ${mark.title || "mark"}`} onClick={() => remove(mark)}>
+                      <button type="button" className="btn btn-icon" aria-label={`Remove ${mark.title || "mark"}`} onClick={() => remove(mark)}>
                         <FiTrash2 />
                       </button>
                     </li>
@@ -149,7 +146,7 @@ function GradesCard() {
           ))}
         </ul>
       ) : form ? null : (
-        <p className="panel-note">Add a test or assignment mark and see your average per subject, and whether it's going up.</p>
+        <p className="panel-note">Add a test or assignment mark to see your average per subject and whether it&apos;s going up.</p>
       )}
     </section>
   );

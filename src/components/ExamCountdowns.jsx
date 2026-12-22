@@ -7,7 +7,6 @@ import { deleteExam, listExams, saveExam } from "../services/exams";
 import { toDateKey } from "../utils/dateKeys";
 import { countdownLabel, daysUntil, minutesStudied, upcomingExams } from "../utils/exams";
 import { formatMinutes } from "../utils/focusTimer";
-import FlipCard from "./focus/FlipCard";
 import { friendlyError } from "../utils/friendlyError";
 
 const SHOWN = 4;
@@ -16,9 +15,9 @@ const longDate = (key) =>
   new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
 /**
- * Exam countdowns: days left on a small flip card, and how much focus time
- * has gone to that subject. The subject links the two — focus sessions
- * started with the same subject count toward the exam.
+ * What's coming: days left to each exam, the nearest largest, and how much
+ * focus time has gone to that subject. The subject links the two: focus
+ * sessions started with the same subject count toward the exam.
  */
 function ExamCountdowns() {
   const { user } = useAuth();
@@ -65,57 +64,82 @@ function ExamCountdowns() {
     await deleteExam(user.uid, exam.id).catch(() => {});
   };
 
+  const shown = upcoming.slice(0, SHOWN);
+  const furthest = shown.length ? Math.max(1, daysUntil(shown[shown.length - 1].date)) : 1;
+
   return (
-    <section className="panel exams-card" aria-label="Countdowns">
+    <section className="panel exams" aria-label="Countdowns">
       <div className="panel-head">
-        <div>
-          <p className="eyebrow">COUNTDOWNS</p>
-          <h3 className="panel-title">Exams and deadlines</h3>
-        </div>
+        <h3 className="panel-title">Exams and deadlines</h3>
         {form ? null : (
           <button type="button" className="btn btn-sm" onClick={() => setForm({ title: "", date: "", subject: "" })}>
-            <FiPlus /> Add
+            <FiPlus aria-hidden="true" /> Add
           </button>
         )}
       </div>
 
       {form ? (
         <form className="exam-form" onSubmit={submit}>
-          <input placeholder="Physics final" value={form.title} maxLength={80} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Exam or deadline" autoFocus />
-          <input type="date" value={form.date} min={todayKey} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Date" />
-          <input placeholder="Subject for focus time (optional)" value={form.subject} maxLength={40} onChange={(e) => setForm({ ...form, subject: e.target.value })} aria-label="Subject" />
-          <div className="exam-form-actions">
+          <label className="field is-wide">
+            <span>Exam or deadline</span>
+            <input placeholder="Physics final" value={form.title} maxLength={80} onChange={(e) => setForm({ ...form, title: e.target.value })} autoFocus />
+          </label>
+          <label className="field">
+            <span>Date</span>
+            <input type="date" value={form.date} min={todayKey} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          </label>
+          <label className="field">
+            <span>Subject</span>
+            <input placeholder="Counts focus time" value={form.subject} maxLength={40} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+          </label>
+          {error ? <p className="page-error" role="alert">{error}</p> : null}
+          <div className="focus-form-actions">
             <button type="button" className="btn" onClick={() => { setForm(null); setError(""); }}>Cancel</button>
             <button type="submit" className="btn btn-primary">Save</button>
           </div>
-          {error ? <p className="login-error">{error}</p> : null}
         </form>
       ) : null}
 
-      {upcoming.length ? (
-        <ul className="exam-list">
-          {upcoming.slice(0, SHOWN).map((exam) => {
-            const days = daysUntil(exam.date);
-            const studied = minutesStudied(exam, focus?.log);
-            return (
-              <li key={exam.id} className={days <= 3 ? "is-close" : ""}>
-                <span className="exam-flip" aria-hidden="true">
-                  {days > 99 ? <span className="exam-days-plain">{days}</span> : <FlipCard value={String(days).padStart(2, "0")} />}
-                </span>
-                <span className="exam-text">
-                  <strong>{exam.title}</strong>
-                  <small>
-                    {countdownLabel(days)} · {longDate(exam.date)}
-                    {studied ? ` · ${formatMinutes(studied)} studied` : ""}
-                  </small>
-                </span>
-                <button type="button" className="icon-btn" onClick={() => remove(exam)} aria-label={`Remove ${exam.title}`}>
-                  <FiX />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      {shown.length ? (
+        <>
+          {shown.length > 1 ? (
+            <div className="exam-track" aria-hidden="true">
+              {shown.map((exam) => (
+                <i key={exam.id} style={{ left: `${(daysUntil(exam.date) / furthest) * 100}%` }} />
+              ))}
+            </div>
+          ) : null}
+          <ol className="exam-list">
+            {shown.map((exam) => {
+              const days = daysUntil(exam.date);
+              const studied = minutesStudied(exam, focus?.log);
+              return (
+                <li key={exam.id} className={days <= 3 ? "is-close" : ""}>
+                  <span className="exam-days">
+                    {days < 2 ? (
+                      <strong className="is-word">{countdownLabel(days)}</strong>
+                    ) : (
+                      <>
+                        <strong>{days}</strong> days
+                      </>
+                    )}
+                  </span>
+                  <span className="exam-text">
+                    <strong>{exam.title}</strong>
+                    <small>
+                      {longDate(exam.date)}
+                      {studied ? `, ${formatMinutes(studied)} studied` : ""}
+                    </small>
+                  </span>
+                  <button type="button" className="btn btn-icon" onClick={() => remove(exam)} aria-label={`Remove ${exam.title}`}>
+                    <FiX />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {upcoming.length > SHOWN ? <p className="panel-note">{upcoming.length - SHOWN} more after that</p> : null}
+        </>
       ) : form ? null : (
         <p className="panel-note">Add an exam or a deadline and count down to it. Give it a subject and your focus time counts toward it.</p>
       )}
