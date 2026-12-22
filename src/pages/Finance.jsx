@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiArrowDown, FiEdit2, FiTrash2, FiUpload, FiX } from "react-icons/fi";
-import { SERIES_COUNT, seriesTone } from "../utils/chartSeries";
+import { isPaleTone, seriesTone } from "../utils/chartSeries";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../config/financeCategories";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -107,7 +107,7 @@ function River({ rows, income, spend, selected, onSelect, fresh }) {
             title={`${row.category} ${money(row.amountMinor)}`}
             className={[
               "river-part",
-              index < SERIES_COUNT ? "" : "is-pale",
+              isPaleTone(index) ? "is-pale" : "",
               selected === row.category ? "is-on" : "",
               fresh?.category === row.category ? "is-fresh" : "",
             ].join(" ")}

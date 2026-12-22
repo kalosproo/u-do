@@ -35,11 +35,11 @@
 .sky-ridges .is-far { fill: var(--ridge-1); }
 .sky-ridges .is-mid { fill: var(--ridge-2); }
 .sky-ridges .is-near { fill: var(--ridge-3); }
-/* Warm at both ends of a session, full dusk on a break. */
+/* Misty at both ends of a session, full dusk on a break. */
 .sky-dusk {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--plum) 26%, transparent), color-mix(in srgb, var(--clay) 40%, transparent) 56%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 10%, transparent), color-mix(in srgb, var(--text) 18%, transparent) 56%, transparent);
   transition: opacity 2.6s var(--ease);
 }
 
@@ -114,12 +114,12 @@ label.focus-length small { text-decoration: none; }
 .focus-today { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-5); font-size: var(--t-sm); color: var(--text-muted); }
 .focus-today-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 .focus-today strong { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
-.focus-today .bar > .is-done { background: var(--moss); }
+.focus-today .bar > .is-done { background: var(--success); }
 .focus-today a { text-decoration: underline; text-underline-offset: 3px; }
 .focus-today-week { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
 .focus-today-week > div { display: flex; align-items: flex-end; gap: 4px; width: 96px; height: 40px; }
 .focus-today-week i { flex: 1; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--heat-2); }
-.focus-today-week .is-today { background: var(--moss); }
+.focus-today-week .is-today { background: var(--success); }
 .focus-today-week small { font-size: var(--t-xs); }
 
 @container (min-width: 620px) {
@@ -186,7 +186,7 @@ body.is-focusing { overflow: hidden; }
   animation: appear 0.6s var(--ease);
 }
 /* Dusk reaches the hill the time is set on, not only the sky. */
-.focus-screen::before { content: ""; position: absolute; z-index: 1; inset: 0; background: color-mix(in srgb, var(--plum) 22%, transparent); opacity: 0; transition: opacity 2.6s var(--ease); }
+.focus-screen::before { content: ""; position: absolute; z-index: 1; inset: 0; background: color-mix(in srgb, var(--text) 8%, transparent); opacity: 0; transition: opacity 2.6s var(--ease); }
 .focus-screen.is-break::before { opacity: 1; }
 .focus-screen > .sky { inset: 0 0 auto; height: 58%; }
 .focus-screen .sky-sun { --size: clamp(64px, 15vmin, 124px); }
@@ -314,7 +314,7 @@ body.is-focusing { overflow: hidden; }
 .study-plot { position: relative; align-items: end; height: 196px; margin-top: var(--s-8); border-bottom: 1px solid var(--border-strong); }
 .study-plot.is-empty { height: 104px; }
 .study-plot > i { position: relative; border-radius: 6px 6px 0 0; background: var(--heat-2); transform-origin: bottom; animation: study-grow 0.8s var(--ease-out) backwards 0.25s; }
-.study-plot > .is-met { background: var(--moss); }
+.study-plot > .is-met { background: var(--success); }
 .study-plot em { position: absolute; inset: auto -4px calc(100% + 6px); font-style: normal; font-size: var(--t-xs); line-height: 1; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-muted); animation: appear 0.4s var(--ease) backwards 0.9s; }
 .study-plot > :last-child em { color: var(--text); font-weight: 700; }
 @keyframes study-grow { from { transform: scaleY(0); } }
@@ -334,7 +334,7 @@ body.is-focusing { overflow: hidden; }
 .study-subjects li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .study-subjects li > :nth-child(2) { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .study-subjects .bar { grid-column: 1 / -1; height: 5px; }
-.study-subjects .bar > span { background: var(--slate); }
+.study-subjects .bar > span { background: var(--info); }
 .study-side .panel-note { margin-top: var(--s-2); }
 
 /* ---- Below: exams and grades beside friends ----------------------------- */
@@ -360,7 +360,7 @@ body.is-focusing { overflow: hidden; }
 .exam-list li:first-child .exam-days strong { font-size: 50px; letter-spacing: -0.05em; }
 .exam-list li:first-child .exam-days .is-word { font-size: 21px; letter-spacing: -0.03em; }
 .exam-list li:first-child .exam-text strong { font-size: var(--t-md); }
-.exam-list .is-close .exam-days strong { color: var(--clay); }
+.exam-list .is-close .exam-days strong { color: var(--danger); }
 .exam-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .exam-text strong { font-weight: 650; overflow-wrap: anywhere; }
 .exam-text small, .grades-name small { font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -373,8 +373,8 @@ body.is-focusing { overflow: hidden; }
 .grades-row { width: 100%; display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: var(--s-2) 0; color: inherit; font: inherit; text-align: left; }
 .grades-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .grades-name strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grades-name .is-up { color: var(--moss); font-weight: 650; }
-.grades-name .is-down { color: var(--clay); font-weight: 650; }
+.grades-name .is-up { color: var(--success); font-weight: 650; }
+.grades-name .is-down { color: var(--danger); font-weight: 650; }
 .grades-avg { font: 600 22px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .grades-row svg { flex-shrink: 0; color: var(--text-subtle); transition: transform var(--speed) var(--ease); }
 .grades-row[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -387,7 +387,7 @@ body.is-focusing { overflow: hidden; }
 .focus-avatar { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-muted); font-size: var(--t-sm); font-weight: 700; object-fit: cover; }
 .friends-focusing-list, .leaderboard-list { list-style: none; margin: 0; padding: 0; }
 .friends-focusing-list li, .leaderboard-list li { display: flex; align-items: center; gap: var(--s-3); min-height: 50px; font-size: 14.5px; }
-.friends-focusing-list .focus-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--moss); }
+.friends-focusing-list .focus-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--success); }
 .friends-focusing-list strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friends-focusing-list li > :last-child { flex-shrink: 0; color: var(--text-muted); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .friends-focusing .panel-note a, .focus-leaderboard .panel-note a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }

@@ -53,4 +53,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .page-error { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .page-error div { display: flex; flex-direction: column; gap: 2px; }
-.page-error span { color: var(--text-muted); }
+.page-error span { opacity: 0.8; }

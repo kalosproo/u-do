@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { DEFAULT_THEME, THEMES, ThemeContext } from "./themeContext";
+import { inkDrop } from "../utils/ink";
+import { inkCanvas } from "../utils/inkCanvas";
 import { readSky } from "../utils/sky";
 
 const STORAGE_KEY = "u_do_theme";
+const INK_MS = 1300;
 
 const readStoredTheme = () => {
   try {
@@ -22,9 +26,65 @@ const applyTheme = (theme) => {
   root.setAttribute("data-theme", glass ? (readSky().phase === "night" ? "dark" : "light") : theme);
 };
 
-/** Dark is the default; Light and Glass are opt-in and remembered. */
+let pouring = null;
+
+/** Soaks the page in the next theme, starting from the control that was pressed. */
+const pour = (update, from) => {
+  if (!document.startViewTransition || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    update();
+    return;
+  }
+
+  const root = document.documentElement;
+  const { innerWidth: width, innerHeight: height } = window;
+  const box = from?.getBoundingClientRect() ?? { left: 0, top: 0, width, height };
+  const drop = inkDrop(box.left + box.width / 2, box.top + box.height / 2, width, height);
+  let ink = null;
+
+  document.querySelector("canvas.ink")?.remove();
+  root.setAttribute("data-inking", "");
+  const transition = document.startViewTransition(() => {
+    flushSync(update);
+    // The ink is the colour of the ground it leaves behind.
+    ink = inkCanvas(drop, getComputedStyle(root).getPropertyValue("--bg"));
+    if (ink) document.body.append(ink.canvas);
+  });
+  pouring = transition;
+
+  transition.ready
+    .then(() => {
+      const cut = root.animate(
+        { clipPath: drop.frames.map((path) => `path("${path}")`) },
+        { duration: INK_MS, fill: "both", pseudoElement: "::view-transition-new(root)" },
+      );
+      const paint = () => {
+        if (pouring !== transition) return;
+        ink?.draw(cut.currentTime / INK_MS);
+        requestAnimationFrame(paint);
+      };
+      paint();
+    })
+    .catch(() => {});
+
+  // A second press cuts the first pour short; only the last one clears up.
+  transition.finished.finally(() => {
+    ink?.canvas.remove();
+    if (pouring !== transition) return;
+    pouring = null;
+    root.removeAttribute("data-inking");
+  });
+};
+
+/** Black is the default; White and Glass are opt-in and remembered. */
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(readStoredTheme);
+  const [theme, setThemeState] = useState(readStoredTheme);
+
+  const setTheme = useCallback((next, from) => {
+    pour(() => {
+      setThemeState(next);
+      applyTheme(next);
+    }, from);
+  }, []);
 
   useEffect(() => {
     applyTheme(theme);
@@ -40,7 +100,7 @@ export function ThemeProvider({ children }) {
     return () => clearInterval(timer);
   }, [theme]);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme]);
+  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

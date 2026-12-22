@@ -49,8 +49,8 @@ const LINKS = [
 const BAR = ["/", "/tasks", null, "/planner"];
 
 const THEMES = [
-  { id: "dark", label: "Dark", icon: <FiMoon /> },
-  { id: "light", label: "Light", icon: <FiSun /> },
+  { id: "dark", label: "Black", icon: <FiMoon /> },
+  { id: "light", label: "White", icon: <FiSun /> },
   { id: "glass", label: "Glass", icon: <FiDroplet /> },
 ];
 
@@ -205,7 +205,7 @@ function Sidebar({ user, preload }) {
                   name="theme"
                   className="sr-only"
                   checked={theme === id}
-                  onChange={() => setTheme(id)}
+                  onChange={(event) => setTheme(id, event.currentTarget.closest("label"))}
                   aria-label={label}
                 />
                 {icon}
