@@ -509,28 +509,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .task-check.checked { background: var(--success); border-color: var(--success); color: var(--accent-contrast); }
-.task-delete, .habit-delete, .delete-icon { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
-.task-delete:hover, .habit-delete:hover, .delete-icon:hover { color: var(--danger); }
-
-/* In a 155px day column the delete icon was holding 21px of the title's width
-   open at all times, which is what broke "Groceries" across two lines. Where
-   there is a pointer it waits for hover or keyboard focus; where there isn't,
-   it stays exactly where it was — there is no hover to reveal it with. */
-@media (hover: hover) and (pointer: fine) {
-  .day-column .delete-icon {
-    opacity: 0;
-    width: 0;
-    margin-left: 0;
-    transition: opacity var(--speed) var(--ease);
-  }
-
-  .day-column .task-card:hover .delete-icon,
-  .day-column .task-card:focus-within .delete-icon {
-    opacity: 1;
-    width: auto;
-    margin-left: var(--s-2);
-  }
-}
+.task-delete, .habit-delete { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
+.task-delete:hover, .habit-delete:hover { color: var(--danger); }
 
 /* =========================================================================
    HABITS
@@ -757,165 +737,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .row-actions { display: flex; gap: var(--s-1); justify-content: flex-end; }
 
 /* =========================================================================
-   PLANNER
-   ========================================================================= */
-.board-page { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
-
-.board-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s-4);
-  flex-wrap: wrap;
-}
-
-.planner-title-wrap { display: flex; flex-direction: column; gap: 2px; }
-.planner-subtitle { font-size: 13px; color: var(--text-muted); }
-
-.week-nav { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-
-.week-nav button {
-  min-width: 34px;
-  min-height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-}
-
-.week-nav button:hover { background: var(--surface-hover); color: var(--text); }
-.week-nav span { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-
-.autoplan-trigger {
-  padding: 0 var(--s-4);
-  min-height: 34px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  font-size: 13px;
-  font-weight: 550;
-}
-
-.autoplan-trigger:hover { background: var(--surface-hover); }
-.planner-meta { display: flex; }
-.planner-progress-card { flex: 1; display: flex; flex-direction: column; gap: var(--s-2); }
-
-.week-grid-wrap { overflow-x: auto; }
-
-.week-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(150px, 1fr));
-  gap: var(--s-2);
-  /* Stretch, not start: a week is one band, and seven columns ending at seven
-     different heights read as a broken row rather than as a lighter Thursday. */
-  align-items: stretch;
-}
-
-.day-column {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: var(--s-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  min-height: 190px;
-  min-width: 0;
-}
-
-.today-column { border-color: var(--info); }
-
-/* The name side carries a "Today" pill and a count, and with both present it
-   outgrew the column and pushed the date onto the card's border. It is the part
-   that can give way, so it shrinks and the date keeps its place. */
-.day-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-  min-width: 0;
-}
-
-.day-name {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  min-width: 0;
-}
-
-/* A day column is 155px and the header has to hold a name, a "Today" marker, a
-   task count and the date. Full-size pills came to 122px of the 108 available,
-   so the count was being cut in half. They are compact here, and the row is
-   allowed to wrap: if a day ever carries a wider count it drops to a second
-   line rather than clipping. */
-.day-header { flex-wrap: wrap; row-gap: var(--s-1); }
-
-.day-name .today-pill,
-.day-name .task-dot {
-  padding: 1px 5px;
-  gap: 3px;
-  font-size: 10.5px;
-  letter-spacing: 0.01em;
-}
-
-.day-date { font-size: 15px; font-weight: 650; flex: none; }
-.day-body { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; }
-
-.task-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: var(--s-2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-  font-size: 13px;
-}
-
-.task-card:hover { border-color: var(--border-strong); }
-.task-dragging { opacity: 0.45; }
-.task-completed .task-title { text-decoration: line-through; color: var(--text-subtle); }
-.task-main { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
-.task-checkbox { accent-color: var(--success); width: 18px; height: 18px; flex-shrink: 0; }
-/* flex: 1 so the title owns whatever the checkbox leaves, rather than
-   shrink-wrapping and letting the row's spare width go nowhere. */
-.task-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.planner-task-title-button { flex: 1; text-align: left; }
-/* `anywhere` breaks at any character, which turned "Groceries run" into
-   "Grocerie / s run" as soon as the column narrowed. `break-word` wraps between
-   words and only splits one that could not fit on a line by itself. */
-.task-card .task-title { overflow-wrap: break-word; }
-.completed-block { display: flex; flex-direction: column; gap: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--border); }
-.completed-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-subtle); font-weight: 600; }
-.inline-add-row { display: flex; gap: var(--s-2); }
-.inline-save { padding: 0 var(--s-3); border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; }
-/* One per day column, so it is a repeated affordance rather than the page's
-   primary action — filled, it made a row of seven white slabs the loudest thing
-   on the screen. Quiet at rest, and it firms up under the pointer. */
-.add-task {
-  width: 100%;
-  justify-content: center;
-  background: transparent;
-  border-style: dashed;
-  color: var(--text-muted);
-  font-weight: 550;
-}
-
-.add-task:hover {
-  background: var(--surface-2);
-  border-style: solid;
-  color: var(--text);
-}
-.empty-day { text-align: center; padding: var(--s-4) 0; font-size: 12px; }
-
-/* =========================================================================
    FRIENDS
    ========================================================================= */
 .friends-handle-card { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -1119,7 +940,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
    ========================================================================= */
 .quickcap-overlay,
 .assistant-overlay,
-.autoplan-overlay,
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1134,7 +954,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-popup,
 .assistant-popup,
-.autoplan-popup,
 .modal-card {
   width: 100%;
   max-width: 440px;
@@ -1151,11 +970,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .assistant-popup { max-width: 520px; }
-.autoplan-popup { max-width: 560px; }
 
 .quickcap-header,
 .assistant-popup-header,
-.autoplan-header,
 .modal-head {
   display: flex;
   align-items: center;
@@ -1165,7 +982,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-close,
 .assistant-close-btn,
-.autoplan-close,
 .modal-close {
   width: 30px;
   height: 30px;
@@ -1178,7 +994,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-close:hover,
 .assistant-close-btn:hover,
-.autoplan-close:hover,
 .modal-close:hover { background: var(--surface-hover); color: var(--text); }
 
 .quickcap-fab,
@@ -1214,15 +1029,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-muted,
 .assistant-muted,
-.autoplan-muted,
 .quickcap-status,
 .assistant-status,
-.autoplan-status,
 .quickcap-clarify { font-size: 12.5px; color: var(--text-muted); }
 
 .quickcap-status,
-.assistant-status,
-.autoplan-status { color: var(--warning); }
+.assistant-status { color: var(--warning); }
 
 .quickcap-confirm { display: flex; flex-direction: column; gap: var(--s-3); }
 .quickcap-type-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
@@ -1232,11 +1044,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .quickcap-cta-row,
 .assistant-cta-row,
-.autoplan-cta-row,
 .modal-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 
 .quickcap-primary,
-.autoplan-primary,
 .assistant-apply-btn {
   flex: 1;
   min-height: 38px;
@@ -1252,8 +1062,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   gap: var(--s-2);
 }
 
-.quickcap-secondary,
-.autoplan-secondary {
+.quickcap-secondary {
   min-height: 38px;
   padding: 0 var(--s-4);
   border-radius: var(--r-sm);
@@ -1263,7 +1072,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .quickcap-primary:disabled,
-.autoplan-primary:disabled,
 .quickcap-secondary:disabled,
 .assistant-apply-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -1271,23 +1079,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .assistant-response { display: flex; flex-direction: column; gap: var(--s-3); }
 .assistant-summary { font-size: 13.5px; }
 .assistant-motivation { font-size: 12.5px; color: var(--text-muted); font-style: italic; }
-.assistant-action-list,
-.autoplan-list { display: flex; flex-direction: column; gap: var(--s-2); max-height: 300px; overflow-y: auto; }
+.assistant-action-list { display: flex; flex-direction: column; gap: var(--s-2); max-height: 300px; overflow-y: auto; }
 
-.autoplan-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-}
-
-.autoplan-item small { display: block; color: var(--text-muted); font-size: 11.5px; }
 .autoplan-remove { color: var(--text-subtle); }
 .autoplan-remove:hover { color: var(--danger); }
-.autoplan-summary { font-size: 13px; }
 
 /* =========================================================================
    CHARTS — recharts surfaces inherit tokens rather than hardcoding
@@ -1320,7 +1115,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .column-list.is-scrollable { max-height: min(58vh, 560px); padding-right: 2px; }
-.day-body.is-scrollable { max-height: min(46vh, 420px); padding-right: 2px; }
 .today-list.is-scrollable { max-height: min(56vh, 520px); padding-right: 2px; }
 .analytics-list.is-scrollable { max-height: 300px; padding-right: 2px; }
 .friends-list.is-scrollable { max-height: min(60vh, 620px); padding-right: 2px; }
@@ -1703,7 +1497,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .task-compose { grid-template-columns: 1fr 1fr; }
   .task-compose > input:first-child { grid-column: 1 / -1; }
   .task-compose > .btn { grid-column: 1 / -1; }
-  .week-grid { grid-template-columns: repeat(7, minmax(140px, 1fr)); }
 }
 
 /* Phone: single column, full-width controls, comfortable touch targets. */
@@ -1777,13 +1570,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .chip,
   .friends-mode-pill { min-height: 36px; flex-shrink: 0; }
 
-  /* One day under the next. Side by side at 82vw a phone showed a single day
-     at a time behind a sideways swipe, with the rest of the screen empty. */
-  .week-grid-wrap { overflow-x: visible; }
-  .week-grid { grid-template-columns: 1fr; }
-  .day-column { min-height: 0; }
-  .day-column .empty-day { padding: var(--s-2) 0; }
-
   /* Header row never stacks: the menu stays beside the title, top-right,
      far from the bottom-right capture button. */
   .page-head-row { align-items: flex-start; }
@@ -1837,13 +1623,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
   .quickcap-overlay,
   .assistant-overlay,
-  .autoplan-overlay,
   .modal-overlay { align-items: flex-end; padding: 0; }
 
   /* Sheet-style dialogs: reachable with one thumb. */
   .quickcap-popup,
   .assistant-popup,
-  .autoplan-popup,
   .modal-card {
     max-width: 100%;
     max-height: 90vh;
@@ -1853,10 +1637,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   }
 
   .quickcap-cta-row,
-  .autoplan-cta-row,
   .modal-actions { flex-direction: column-reverse; }
   .quickcap-cta-row > *,
-  .autoplan-cta-row > *,
   .modal-actions > * { width: 100%; }
 
   /* Header: avatar and name on one line, the streak headline beside them,
@@ -1920,8 +1702,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .friend-habit-row .tiny-dots { grid-area: dots; }
   .friend-habit-rate { grid-area: rate; min-width: 0; }
   .friend-habit-streak { grid-area: streak; min-width: 0; }
-
-  .day-body.is-scrollable { max-height: 60vh; }
 
   .month-cell { font-size: 10px; }
   .activity-cell { width: 10px; height: 10px; }
@@ -2329,13 +2109,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .today-task.is-finishing .today-check > svg { animation: udo-mark 0.26s var(--ease-spring); }
 .today-task.is-finishing .today-task-title { text-decoration: line-through; }
 
-/* Planner items tick the way task cards do. */
-.task-checkbox:checked { animation: udo-tick 0.32s var(--ease-out); }
-
 @media (prefers-reduced-motion: reduce) {
   .today-task,
-  .today-task.is-finishing .today-check > svg,
-  .task-checkbox:checked { animation: none; transition: none; }
+  .today-task.is-finishing .today-check > svg { animation: none; transition: none; }
   .today-task.is-finishing { transform: none; }
 }
 
@@ -2944,41 +2720,7 @@ body.is-focusing { overflow: hidden; }
 @keyframes chart-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .chart-loading { animation: none; } }
 
-/* Calendar sync */
-.calendar-sync-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-.calendar-sync-actions .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
-.calendar-sync-link { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
-.calendar-sync-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
-.calendar-sync .focus-link { padding: 0; cursor: pointer; }
-.calendar-sync > .btn { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
-
-/* Revision planner */
-.revision-popup { display: flex; flex-direction: column; gap: var(--s-3); max-height: min(88dvh, 720px); overflow-y: auto; }
-.revision-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
-.revision-field select, .revision-field input, .revision-field textarea { font-weight: 400; color: var(--text); }
-.revision-field textarea { resize: vertical; min-height: 110px; font: inherit; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); }
-.revision-check { display: flex; align-items: center; gap: var(--s-2); font-size: 13.5px; }
-.revision-check input { width: 18px; height: 18px; accent-color: var(--text); }
-.revision-preview { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); max-height: 240px; overflow-y: auto; }
-.revision-preview li { display: flex; gap: var(--s-3); padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
-.revision-preview li:last-child { border-bottom: 0; }
-.revision-preview li span { color: var(--text-muted); min-width: 92px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.revision-preview li strong { font-weight: 550; min-width: 0; overflow-wrap: anywhere; }
-
-/* Class timetable */
-.day-class { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-radius: var(--r-sm); border: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--text-muted); }
-.day-class span { font-variant-numeric: tabular-nums; flex-shrink: 0; }
-.day-class strong { color: var(--text); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.day-class small { margin-left: auto; flex-shrink: 0; }
-.timetable-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
-.timetable-form .timetable-subject, .timetable-form .timetable-add { grid-column: 1 / -1; }
-.timetable-week { display: flex; flex-direction: column; gap: var(--s-3); }
-.timetable-day { display: flex; flex-direction: column; gap: 4px; }
-.timetable-row { display: flex; align-items: center; gap: var(--s-3); padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-.timetable-row:last-child { border-bottom: 0; }
-.timetable-time { color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 92px; }
-.timetable-row strong { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.timetable-room { color: var(--text-muted); font-size: 12.5px; }
+/* Next class */
 .next-class { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
 .next-class-subject { font-size: 20px; font-weight: 700; }
 .next-class-meta { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--text-muted); font-size: 13.5px; }

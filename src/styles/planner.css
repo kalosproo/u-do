@@ -1,0 +1,181 @@
+/* =========================================================================
+   PLANNER: one sheet, seven days on one line. The line is filled up to now,
+   and the marker stands where the day really is. Wide screens run the line
+   across; narrower ones turn it down the side and put today first.
+   ========================================================================= */
+
+/* ---- Head --------------------------------------------------------------- */
+.planner-title { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+/* Room for the usual titles, so the arrows stay under the pointer. */
+.planner-title .page-title { min-width: 4.9em; white-space: nowrap; }
+.planner-nav, .planner-tools { display: flex; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.planner-nav button, .planner-tools button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 42px; border-radius: var(--r-md); color: var(--text-muted); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease), transform var(--speed) var(--ease-spring); }
+.planner-nav button { width: 42px; font-size: 18px; }
+.planner-tools button { padding: 0 var(--s-4); }
+.planner-tools svg { width: 16px; height: 16px; }
+.planner-nav button:active, .planner-tools button:active { transform: scale(var(--press)); }
+.planner-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-4); font-variant-numeric: tabular-nums; }
+.planner-back { min-height: 40px; margin-block: -9px; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- The week ----------------------------------------------------------- */
+.planner-week { position: relative; display: grid; grid-template-columns: var(--columns); min-height: 400px; padding: 0 10px; overflow: hidden; }
+.planner-day { --ink: var(--text); --pad: 12px; position: relative; display: flex; flex-direction: column; min-width: 0; scroll-margin-top: 84px; }
+.planner-day.is-past { --ink: var(--text-subtle); }
+.planner-day.is-today { background: var(--surface-2); }
+.planner-day::before { content: ""; position: absolute; inset: 0; background: var(--accent-soft); opacity: 0; pointer-events: none; transition: opacity var(--speed) var(--ease); }
+.planner-day.is-over::before { opacity: 1; }
+.planner-day.is-picked::before { animation: planner-picked 1.4s var(--ease) 0.2s; }
+@keyframes planner-picked { 25% { opacity: 1; } }
+
+.planner-day-head { display: flex; align-items: flex-end; gap: 7px; height: 88px; padding: 0 var(--pad) 16px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.planner-day-name { font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text-subtle); }
+.planner-day-num { font-size: 20px; line-height: 1.1; color: var(--ink); }
+.is-today .planner-day-head { gap: 10px; }
+.is-today .planner-day-name { order: 1; font-size: 15px; font-weight: 700; line-height: 1.25; color: var(--text); }
+.is-today .planner-day-name small { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.is-today .planner-day-num { font-size: 46px; line-height: 0.82; letter-spacing: -0.04em; }
+
+/* The line, filled by how much of the day has gone. */
+.planner-line { position: relative; height: 2px; background: var(--chart-track); }
+.planner-line::before { content: ""; position: absolute; inset: 0; background: var(--text-subtle); transform: scaleX(var(--gone)); transform-origin: left; animation: grow 0.2s linear backwards calc(0.15s + var(--n) * 0.12s); }
+.is-today .planner-line::before { animation-duration: 0.5s; animation-timing-function: var(--ease-out); }
+.is-today .planner-line::after { content: ""; position: absolute; top: 50%; left: calc(var(--gone) * 100%); width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); animation: open-up 0.5s var(--ease-out) backwards calc(0.4s + var(--n) * 0.12s); }
+
+.planner-day-body { position: relative; flex: 1; display: flex; flex-direction: column; gap: 6px; padding: var(--s-4) var(--pad) var(--s-5); }
+.planner-list { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.planner-list:empty { display: none; }
+.planner-hint { padding: 2px 0 6px; font-size: 14px; color: var(--text-muted); }
+.planner-empty { position: absolute; inset: auto 0 0; padding: 0 var(--s-6) var(--s-8); text-align: center; text-wrap: balance; color: var(--text-muted); }
+.planner-ghost { height: 14px; width: 70%; margin-top: 10px; border-radius: 6px; background: var(--chart-track); }
+
+/* The line, and today's ground, still reach the sheet's edges. */
+.planner-day:first-child .planner-line { margin-left: -10px; }
+.planner-day:nth-child(7) .planner-line { margin-right: -10px; }
+.planner-day.is-today:first-child { box-shadow: -10px 0 var(--surface-2); }
+.planner-day.is-today:nth-child(7) { box-shadow: 10px 0 var(--surface-2); }
+
+/* ---- What's in a day ---------------------------------------------------- */
+.planner-class { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 7px 10px; border-radius: 8px; background: var(--info-soft); font-size: var(--t-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.planner-class strong { flex: 1 1 100%; min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.4; color: var(--ink); overflow-wrap: break-word; }
+.is-past .planner-class { background: color-mix(in srgb, var(--slate) 8%, transparent); }
+
+.planner-item { position: relative; display: flex; align-items: flex-start; min-width: 0; margin-left: -10px; border-radius: 8px; color: var(--ink); animation: appear 0.35s var(--ease); }
+.planner-item[draggable="true"] { cursor: grab; }
+.planner-item.is-dragging { opacity: 0.4; }
+.planner-item-title { flex: 1; min-width: 0; min-height: 40px; padding: 9px 0; text-align: left; font-size: 14px; font-weight: 550; line-height: 1.5; overflow-wrap: break-word; }
+.planner-item-title small { display: block; font-size: var(--t-xs); font-weight: 500; color: var(--text-subtle); }
+.is-today .planner-item-title { font-size: 15.5px; line-height: 1.42; }
+.planner-item:not(.is-fresh) .is-struck { animation: none; }
+
+.planner-check { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; cursor: pointer; }
+.planner-week:not(.is-agenda) .planner-check { width: 36px; margin-left: 2px; }
+.planner-check input { appearance: none; flex-shrink: 0; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--text-subtle); border-radius: 6px; cursor: pointer; transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease); }
+.planner-check input::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--surface); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform var(--speed) var(--ease-spring); }
+.planner-check input:checked { border-color: var(--success); background: var(--success); }
+.planner-check input:checked::after { transform: rotate(45deg); }
+.is-fresh .planner-check input { animation: stamp 0.42s var(--ease-out); }
+
+.planner-delete { flex-shrink: 0; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -10px; border-radius: 8px; color: var(--text-subtle); }
+
+.planner-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin-left: -8px; padding: 0 10px 0 8px; border-radius: 8px; color: var(--text-subtle); font-size: 13.5px; font-weight: 600; transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease); }
+.planner-add svg { width: 18px; height: 18px; }
+.planner-day:not(.is-today) .planner-add span { display: none; }
+.is-today .planner-add { align-self: stretch; margin: 6px 0 0; padding: 0 14px; background: var(--surface); color: var(--text-muted); font-size: 14px; }
+.planner-add-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.planner-add-form .btn { flex: 1; min-height: 40px; }
+input.planner-input { flex: 1 1 100%; min-width: 0; min-height: 40px; padding: 0 10px; background: var(--surface-2); }
+.is-today input.planner-input { background: var(--surface); }
+.planner-item input.planner-input { flex: 1; }
+
+/* A pointer gets the full column for the title; the bin waits for it. */
+@media (hover: hover) and (pointer: fine) {
+  .planner-nav button:hover, .planner-tools button:hover { background: var(--surface-hover); color: var(--text); }
+  .planner-day .planner-delete { position: absolute; top: 4px; right: 0; width: 32px; height: 32px; margin: 0; background: var(--surface-hover); opacity: 0; transition: opacity var(--speed) var(--ease), color var(--speed) var(--ease); }
+  .planner-item:hover .planner-delete, .planner-delete:focus-visible { opacity: 1; }
+  .planner-delete:hover { color: var(--danger); }
+  .planner-add:hover { background: var(--surface-hover); color: var(--text); }
+  .planner-check:hover input:not(:checked) { border-color: var(--success); background: var(--success-soft); }
+}
+
+/* ---- The week as an agenda ---------------------------------------------- */
+.planner-week.is-agenda { display: block; min-height: 0; padding: var(--s-2) 0; overflow: visible; }
+.is-agenda .planner-day { --pad: var(--s-5); display: grid; grid-template-columns: 116px 2px minmax(0, 1fr); }
+.is-agenda .planner-day::before { inset: 0 var(--s-2); border-radius: var(--r-md); }
+.is-agenda .planner-day.is-today { background: none; box-shadow: none; }
+.is-agenda .planner-day-head { height: auto; align-items: baseline; gap: 6px; padding: 13px 0 13px var(--s-6); }
+.is-agenda .planner-day .planner-line { height: auto; margin: 0; }
+.is-agenda .planner-line::before { transform: scaleY(var(--gone)); transform-origin: top; animation: none; }
+.is-agenda .planner-line::after { top: calc(var(--gone) * 100%); left: 50%; }
+.is-agenda .planner-class strong { flex: 1 1 auto; font-size: 14px; }
+/* The list steps aside so Add task takes the next free cell instead of a row. */
+.is-agenda .planner-day-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); align-items: start; gap: 2px var(--s-5); min-height: 56px; padding-block: 8px; }
+.is-agenda .planner-list { display: contents; }
+.is-agenda :is(.is-today .planner-add, .planner-add-form, .planner-hint) { grid-column: 1 / -1; }
+.is-agenda .is-quiet .planner-day-num { color: var(--text-subtle); }
+.is-agenda .is-today .planner-day-head { flex-direction: column; gap: 10px; padding-top: 20px; }
+.is-agenda .is-today .planner-day-name { order: 0; }
+.is-agenda .is-today .planner-day-body { padding-block: 14px 20px; }
+.is-agenda .is-today .planner-add { background: var(--surface-2); }
+.planner-earlier { padding: var(--s-5) var(--s-6) var(--s-1); font-size: var(--t-sm); font-weight: 600; color: var(--text-subtle); }
+.is-agenda .planner-empty { position: static; padding: var(--s-4) var(--s-6) var(--s-5); }
+.planner-chips { display: none; }
+
+@media (max-width: 640px) {
+  .planner-title { justify-content: space-between; }
+  .planner .page-head > div:first-child { width: 100%; }
+  .planner-tools button { flex: 1; padding: 0 var(--s-2); font-size: 13.5px; }
+  .planner-week.is-agenda { padding: 0 0 var(--s-2); }
+  .is-agenda .planner-day { --pad: var(--s-4); grid-template-columns: 68px 2px minmax(0, 1fr); }
+  .is-agenda .planner-day-head { flex-direction: column; gap: 0; padding-left: 18px; }
+  .is-agenda .planner-day-body { grid-template-columns: minmax(0, 1fr); padding-block: 5px; }
+  .is-agenda .is-today .planner-day-num { font-size: 36px; }
+  .is-agenda .is-today .planner-day-name small { display: none; }
+  .planner-earlier { padding-inline: 18px; }
+
+  .planner-chips { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 3; display: grid; grid-template-columns: repeat(7, 1fr); padding: 8px 8px 6px; border-radius: 18px 18px 0 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .planner-chips button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 54px; padding-bottom: 6px; border-radius: 12px; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text); }
+  .planner-chips span { font-family: var(--font-sans); font-size: 11.5px; color: var(--text-subtle); }
+  .planner-chips [aria-current] { background: var(--accent); color: var(--accent-contrast); }
+  .planner-chips [aria-current] span { color: inherit; }
+  .planner-chips .has-plans::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+}
+
+/* =========================================================================
+   The planner's sheets: auto-plan, revision, timetable. Same header, same
+   rows (when, what, remove), same actions pinned to the foot.
+   ========================================================================= */
+.autoplan-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--s-4); background: var(--overlay); }
+.autoplan-popup { --edge: 26px; display: flex; flex-direction: column; gap: var(--s-5); width: 100%; max-width: 520px; max-height: min(88dvh, 740px); padding: 0 var(--edge); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
+.autoplan-popup > :last-child { margin-bottom: var(--edge); }
+.autoplan-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -10px -6px 0; padding: 18px 0 8px; background: var(--surface); }
+.autoplan-popup h3 { margin-bottom: 2px; font-size: 15px; }
+.autoplan-popup textarea { min-height: 120px; }
+.autoplan-muted { font-size: 14px; color: var(--text-muted); }
+.autoplan-status { font-size: 14px; font-weight: 600; color: var(--warning); }
+
+.autoplan-rows { list-style: none; }
+.autoplan-rows li { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: 8px 0; border-top: 1px solid var(--border); }
+.autoplan-rows li:first-child { border-top: 0; }
+.autoplan-rows span { flex: 0 0 96px; font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.autoplan-rows strong { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; overflow-wrap: break-word; }
+.autoplan-rows small { display: block; font-size: var(--t-xs); font-weight: 500; color: var(--text-subtle); }
+.autoplan-rows small::first-letter { text-transform: uppercase; }
+
+.autoplan-check { display: flex; justify-content: flex-start; gap: var(--s-3); width: auto; height: auto; min-height: 40px; font-size: 14px; }
+.autoplan-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-3); }
+.autoplan-form .is-wide { grid-column: 1 / -1; }
+.autoplan-actions { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s-2); margin-top: calc(-1 * var(--s-2)); padding: var(--s-3) 0 var(--edge); background: var(--surface); }
+.autoplan-popup > .autoplan-actions:last-child { margin-bottom: 0; }
+
+/* Waiting on the AI: the week's line again, with the marker travelling it. */
+.autoplan-wait { display: grid; gap: var(--s-5); padding: var(--s-2) 7px var(--s-3) 0; color: var(--text-muted); }
+.autoplan-wait span { height: 2px; background: var(--chart-track); }
+.autoplan-wait span::after { content: ""; display: block; width: 100%; height: 14px; background: radial-gradient(circle at 7px 7px, var(--accent) 6.5px, transparent 7px) no-repeat; transform: translateY(-6px); animation: planner-travel 2.4s var(--ease) infinite alternate; }
+@keyframes planner-travel { to { transform: translate(calc(100% - 14px), -6px); } }
+
+@media (max-width: 640px) {
+  .autoplan-overlay { place-items: end stretch; padding: 0; }
+  .autoplan-popup { --edge: 20px; max-width: none; max-height: 90dvh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .autoplan-popup > :last-child { margin-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
+  .autoplan-actions { padding-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
+}
