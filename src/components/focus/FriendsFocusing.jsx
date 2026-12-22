@@ -63,20 +63,17 @@ function FriendsFocusing({ compact = false }) {
           {state.focusing.map((friend) => (
             <li key={friend.uid}>
               {friend.photoURL ? (
-                <img src={friend.photoURL} alt="" className="friend-avatar friend-avatar-image" />
+                <img src={friend.photoURL} alt="" className="focus-avatar" />
               ) : (
-                <span className="friend-avatar">{(friend.displayName || "U").trim().charAt(0).toUpperCase()}</span>
+                <span className="focus-avatar">{(friend.displayName || "U").trim().charAt(0).toUpperCase()}</span>
               )}
-              <span className="friends-focusing-name">
-                <strong>{friend.displayName}</strong>
-                <small>{minutesLeft(friend.presence.endsAt, now)} min left</small>
-              </span>
-              <span className="friends-focusing-dot" aria-hidden="true" />
+              <strong>{friend.displayName}</strong>
+              <span>{minutesLeft(friend.presence.endsAt, now)} min left</span>
             </li>
           ))}
         </ul>
       ) : state.friends.length ? (
-        <p className="panel-note">None of your friends are focusing right now. Start a session and they&apos;ll see you here.</p>
+        <p className="panel-note">None of your friends are focusing right now. Start a session and they&apos;ll see you.</p>
       ) : (
         <p className="panel-note">
           Add friends to see when they&apos;re studying. <Link to="/friends">Find friends</Link>

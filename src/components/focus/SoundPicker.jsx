@@ -41,7 +41,7 @@ function SoundPicker() {
 
       {open ? (
         <div className="focus-sound-panel" role="dialog" aria-label="Focus sounds">
-          <p className="eyebrow">SOUND</p>
+          <h3 className="panel-title">Sound</h3>
           <div className="focus-sound-options">
             {SOUNDS.map(([kind, label]) => (
               <button

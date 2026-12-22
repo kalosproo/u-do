@@ -1,47 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiBell, FiBookOpen, FiChevronDown, FiMaximize, FiMinimize, FiPause, FiPlay, FiSquare } from "react-icons/fi";
+import { FiChevronDown, FiClock, FiMaximize, FiMinimize, FiPause, FiPlay, FiSquare, FiSun } from "react-icons/fi";
 
 import { useFocus } from "../../hooks/useFocus";
-import { formatClock, formatMinutes, lastDays, progressOf } from "../../utils/focusTimer";
+import { formatClock, formatMinutes } from "../../utils/focusTimer";
 import { toDateKey } from "../../utils/dateKeys";
 import FlipCard from "./FlipCard";
+import Sky from "./Sky";
 import SoundPicker from "./SoundPicker";
+import { secondsProgress } from "./sunPath";
+import "../../styles/focus.css";
 
 const STYLES = [
-  [1, "Timer"],
-  [2, "Flip clock"],
+  [1, "Landscape", <FiSun key="sun" />],
+  [2, "Flip clock", <FiClock key="clock" />],
 ];
 
 /** In the flip style the controls fade after this long without a touch. */
 const CALM_AFTER_MS = 3500;
 
 const canFullscreen = () => typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
-
-function Ring({ progress }) {
-  const r = 48;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg className="focus-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r={r} className="focus-ring-track" />
-      <circle cx="50" cy="50" r={r} className="focus-ring-fill" strokeDasharray={c} strokeDashoffset={c * progress} />
-    </svg>
-  );
-}
-
-function Week({ log }) {
-  const days = lastDays(log, 7);
-  const top = Math.max(25, ...days.map((d) => d.minutes));
-  return (
-    <div className="focus-week" aria-hidden="true">
-      {days.map((day, i) => (
-        <span key={day.key} className={i === days.length - 1 ? "is-today" : ""}>
-          <i style={{ height: `${Math.max(8, (day.minutes / top) * 100)}%` }} />
-        </span>
-      ))}
-    </div>
-  );
-}
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -55,13 +33,14 @@ const endsAt = (ms) =>
   new Date(Date.now() + ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
 /**
- * The full-screen timer, in two styles switched like the theme:
+ * The full-screen timer, in two faces:
  *
- *  1 — Timer: the iPhone Clock timer's shape. A thin ring that empties, the
- *      time in thin digits, when it ends, and round Cancel and Pause.
- *  2 — Flip clock: split-flap cards that flip as the seconds change. In
- *      landscape it fills the screen like StandBy, and the controls fade
- *      away until the screen is touched.
+ *  1, Landscape: the sun crosses from one ridge to the other over the length
+ *     of the session, with the time set large on the hill below. The break is
+ *     dusk.
+ *  2, Flip clock: split-flap cards that flip as the seconds change. In
+ *     landscape it fills the screen like StandBy, and the controls fade away
+ *     until the screen is touched.
  *
  * Both are laid out for portrait and landscape at every phone size.
  */
@@ -129,11 +108,12 @@ function FocusScreen() {
   const isBreak = session.phase === "break";
   const totalMinutes = isBreak ? session.breakMinutes : session.minutes;
   const remaining = focus.remaining;
-  const progress = progressOf({ ...session, minutes: totalMinutes }, focus.now);
   const today = focus.log[toDateKey(new Date())] || { minutes: 0, sessions: 0 };
-  const sessionNo = (session.count || 0) + (isBreak ? 0 : 1);
+  const count = session.count || 0;
+  // Which of the four before a long break; on a break, the one just done.
+  const sessionNo = ((count - (isBreak ? 1 : 0)) % 4) + 1;
   const label = isBreak ? (session.longBreak ? "Long break" : "Break") : session.subject || "Focus";
-  const ends = session.paused ? "Paused" : endsAt(remaining);
+  const ends = session.paused ? "Paused" : `Ends at ${endsAt(remaining)}`;
   // Only the flip clock goes quiet, and only while it is actually running.
   const quiet = style === 2 && calm && !session.paused;
 
@@ -141,17 +121,6 @@ function FocusScreen() {
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     else document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {});
   };
-
-  const controls = (
-    <div className="focus-buttons">
-      <button type="button" className="focus-btn focus-btn-cancel" onClick={cancel}>
-        Cancel
-      </button>
-      <button type="button" className="focus-btn focus-btn-main" onClick={focus.toggle}>
-        {session.paused ? "Resume" : "Pause"}
-      </button>
-    </div>
-  );
 
   const cards = flipCards(remaining);
 
@@ -163,6 +132,8 @@ function FocusScreen() {
       aria-label="Focus timer"
       onPointerDown={wake}
     >
+      <Sky progress={secondsProgress(remaining, totalMinutes)} isBreak={isBreak} lap={isBreak ? count - 1 : count} />
+
       <header className="focus-top">
         <div className="focus-top-left">
           <button type="button" className="focus-icon-btn" onClick={minimize} aria-label="Minimise timer" title="Minimise">
@@ -174,18 +145,14 @@ function FocusScreen() {
             </button>
           ) : null}
         </div>
-        <span className="eyebrow focus-top-label">
-          {isBreak
-            ? session.longBreak
-              ? "LONG BREAK"
-              : "BREAK"
-            : `SESSION ${((sessionNo - 1) % 4) + 1} OF 4`}
+        <span className="focus-top-label">
+          Session {sessionNo} of 4{isBreak ? " done" : ""}
         </span>
         <div className="focus-top-right">
           {style === 2 ? (
             <button
               type="button"
-              className="focus-pause-btn"
+              className="focus-icon-btn is-main"
               onClick={focus.toggle}
               aria-label={session.paused ? "Resume" : "Pause"}
               title={session.paused ? "Resume" : "Pause"}
@@ -200,7 +167,7 @@ function FocusScreen() {
             </button>
           ) : null}
           <div className="focus-style" role="group" aria-label="Timer style">
-            {STYLES.map(([value, name]) => (
+            {STYLES.map(([value, name, icon]) => (
               <button
                 key={value}
                 type="button"
@@ -210,7 +177,7 @@ function FocusScreen() {
                 title={name}
                 onClick={() => focus.setStyle(value)}
               >
-                {value}
+                {icon}
               </button>
             ))}
           </div>
@@ -218,60 +185,39 @@ function FocusScreen() {
       </header>
 
       {style === 1 ? (
-        <div className="focus-a">
-          <div className="focus-ring">
-            <Ring progress={progress} />
-            <div className="focus-ring-label">
-              {session.subject && !isBreak ? (
-                <span className="focus-ring-subject">
-                  <FiBookOpen aria-hidden="true" /> {session.subject}
-                </span>
-              ) : (
-                <span className="focus-ring-subject">{isBreak ? (session.longBreak ? "Long break" : "Break") : "Focus"}</span>
-              )}
-              <strong className="focus-time">{formatClock(remaining)}</strong>
-              <span className="focus-ends">
-                <FiBell aria-hidden="true" /> {ends}
-              </span>
-            </div>
+        <div className="focus-land">
+          <div className="focus-read">
+            <p className="focus-what">{label}</p>
+            <strong className="focus-time">{formatClock(remaining)}</strong>
+            <p className="focus-ends">{ends}</p>
           </div>
 
-          <div className="focus-a-side">
-            {controls}
-            <button type="button" className="focus-link" onClick={focus.skip}>
+          <div className="focus-act">
+            <div className="focus-buttons">
+              <button type="button" className="btn" onClick={cancel}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-primary" onClick={focus.toggle}>
+                {session.paused ? "Resume" : "Pause"}
+              </button>
+            </div>
+            <button type="button" className="focus-early" onClick={focus.skip}>
               {isBreak ? "Skip break" : "Finish early and take a break"}
             </button>
-            <footer className="focus-stats">
-              <div>
-                <small>Today</small>
-                <strong>{formatMinutes(today.minutes)}</strong>
-              </div>
-              <Week log={focus.log} />
-              <div className="focus-stats-right">
-                <small>Sessions</small>
-                <strong>{today.sessions}</strong>
-              </div>
-            </footer>
+            <p className="focus-sofar">
+              {formatMinutes(today.minutes)} today, {today.sessions} {today.sessions === 1 ? "session" : "sessions"}
+            </p>
           </div>
         </div>
       ) : (
         <div className="focus-b">
-          <p className="focus-b-line">
-            {label}
-            {session.paused ? " · Paused" : ""}
-          </p>
-          <div
-            className="focus-flip"
-            role="timer"
-            aria-label={`${formatClock(remaining)} left`}
-          >
+          <p className="focus-b-line">{label}</p>
+          <div className="focus-flip" role="timer" aria-label={`${formatClock(remaining)} left`}>
             {cards.map((value, i) => (
               <FlipCard key={i} value={value} />
             ))}
           </div>
-          <p className="focus-b-line focus-b-caps">
-            {session.paused ? "Paused" : `Ends ${ends}`}
-          </p>
+          <p className="focus-b-line">{ends}</p>
         </div>
       )}
     </div>,
