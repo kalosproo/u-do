@@ -9,6 +9,7 @@ import {
   isPending,
   mergeExpenses,
   normalizeExpense,
+  readExpenseDocs,
   stripLocalFields,
 } from "../utils/financeReport";
 import {
@@ -46,8 +47,9 @@ export const writeCachedExpenses = (uid, expenses) => {
 export const fetchExpenses = async (uid) => {
   try {
     const snapshot = await getDocs(expensesCollection(uid));
-    const remote = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
-    const merged = await resendPending(uid, mergeExpenses(remote, readCachedExpenses(uid)));
+    const { rows, copyIds } = readExpenseDocs(snapshot.docs.map((item) => [item.id, item.data()]));
+    copyIds.forEach((id) => deleteExpense(uid, id).catch(() => {}));
+    const merged = await resendPending(uid, mergeExpenses(rows, readCachedExpenses(uid)));
 
     writeCachedExpenses(uid, merged);
     return merged;

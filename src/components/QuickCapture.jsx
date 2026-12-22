@@ -5,7 +5,7 @@ import { getDocs, updateDoc } from "firebase/firestore";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../config/financeCategories";
 import { parseQuickCapture } from "../services/quickCapture";
 import { useAuthGuard } from "../hooks/useAuthGuard";
-import { todayKey } from "../utils/dateKeys";
+import { buildExpense } from "../utils/financeReport";
 import { habitDoc, habitsCollection } from "../services/paths";
 import { createHabit } from "../services/habits";
 import { createTask } from "../services/tasks";
@@ -15,16 +15,7 @@ const TYPE_OPTIONS = ["expense", "income", "task", "habit"];
 
 async function saveEntry(entry, user) {
   if (["expense", "income"].includes(entry.type)) {
-    const expense = {
-      id: crypto.randomUUID(),
-      title: entry.title,
-      amount: Number(entry.amount) || 0,
-      type: entry.type,
-      category: entry.category,
-      date: entry.date || todayKey(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    const expense = buildExpense(entry);
     await saveExpense(user.uid, expense);
     writeCachedExpenses(user.uid, [...readCachedExpenses(user.uid), expense]);
     return "Finance";

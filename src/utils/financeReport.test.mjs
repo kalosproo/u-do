@@ -17,6 +17,7 @@ import {
   mergeExpenses,
   netBalance,
   normalizeExpense,
+  readExpenseDocs,
   spendByCategory,
   totalIncome,
   totalSpend,
@@ -138,6 +139,23 @@ test("the CSV states its scale and its currency", () => {
 
   assert.equal(header, '"Date","Title","Category","Type","Currency","Amount"');
   assert.ok(row.endsWith('"INR","12.50"'), row);
+});
+
+test("a row saved under a new id is read by the id that can delete it", () => {
+  const { rows, copyIds } = readExpenseDocs([
+    ["a", { id: "a", title: "Tea" }],
+    ["retry", { id: "a", title: "Tea" }],
+    ["ghost", { id: "long-gone", title: "Juice" }],
+    ["plain", { title: "Bus" }],
+  ]);
+  assert.deepEqual(rows.map((row) => row.id), ["a", "ghost", "plain"]);
+  assert.deepEqual(copyIds, ["retry"]);
+});
+
+test("a stored row with an unreadable date keeps its own day, not today", () => {
+  const made = "2026-03-08T10:00:00.000Z";
+  assert.equal(normalizeExpense(old({ date: "8 March", createdAt: made })).date, "2026-03-08");
+  assert.equal(normalizeExpense(old({ date: undefined, createdAt: { seconds: Date.parse(made) / 1000 } })).date, "2026-03-08");
 });
 
 test("a title with a comma still occupies one column", () => {
