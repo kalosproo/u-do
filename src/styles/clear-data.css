@@ -1,0 +1,20 @@
+/* A menu row that deletes one area. The count says how much it would take. */
+.clear-data {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color var(--speed) var(--ease);
+}
+.clear-data svg { flex-shrink: 0; }
+.clear-data span { flex: 1; min-width: 0; }
+.clear-data small { font-size: var(--t-xs); font-variant-numeric: tabular-nums; color: var(--text-subtle); }
+.clear-data:disabled { color: var(--text-subtle); cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .clear-data:hover:not(:disabled) { background: var(--danger-soft); } }

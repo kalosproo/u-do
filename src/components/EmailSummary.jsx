@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { FiMail } from "react-icons/fi";
 
 import { useAuth } from "../hooks/useAuth";
 import { emailAvailable, readEmailPrefs, saveEmailPrefs } from "../services/emailPrefs";
+import SettingRow from "./SettingRow";
 
 const DEFAULT_TIME = "07:30";
 
 /**
  * The opt-in morning summary email. Hidden until the deployment has email
  * switched on (appConfig/email), so nobody turns on something that can't send.
- * Works on any phone — unlike web push, email needs no home-screen install.
+ * Works on any phone: unlike web push, email needs no home-screen install.
  */
 function EmailSummary() {
   const { user } = useAuth();
@@ -49,52 +49,42 @@ function EmailSummary() {
     }
   };
 
+  if (!confirmed) {
+    return (
+      <SettingRow
+        label="Morning email"
+        help="Confirm your email address first. The banner at the top of the app sends the link."
+      />
+    );
+  }
+
   return (
-    <article className="panel profile-card">
-      <div className="panel-head">
-        <h3 className="panel-title">Morning email</h3>
+    <>
+      <div className="setting-set">
+        <SettingRow
+          as="label"
+          label="Email me a daily summary"
+          help={`What's due, overdue and planned, and the habits to tick. Only on days with something on. Sent to ${user.email}, with a one-tap unsubscribe.`}
+        >
+          <input type="checkbox" checked={state.daily} onChange={(event) => save({ daily: event.target.checked })} />
+        </SettingRow>
+        <SettingRow
+          as="label"
+          label="Email me a monthly report"
+          help="On the 1st: last month's tasks, focus time, habits and money."
+        >
+          <input type="checkbox" checked={state.monthly} onChange={(event) => save({ monthly: event.target.checked })} />
+        </SettingRow>
       </div>
-
-      <p className="profile-data-copy">
-        A short email each morning with what&apos;s due, what&apos;s overdue, what you planned and the
-        habits to tick. Only on days with something on — never an empty one.
-      </p>
-
-      {confirmed ? (
-        <>
-          <label className="push-type">
-            <input type="checkbox" checked={state.daily} onChange={(event) => save({ daily: event.target.checked })} />
-            <span>
-              <strong>
-                <FiMail aria-hidden="true" /> Email me a daily summary
-              </strong>
-              <span className="panel-note">Sent to {user.email}. Every email has a one-tap unsubscribe.</span>
-            </span>
-          </label>
-          <label className="push-type">
-            <input type="checkbox" checked={state.monthly} onChange={(event) => save({ monthly: event.target.checked })} />
-            <span>
-              <strong>
-                <FiMail aria-hidden="true" /> Email me a monthly report
-              </strong>
-              <span className="panel-note">On the 1st: last month&apos;s tasks, focus time, habits and money.</span>
-            </span>
-          </label>
-          {state.daily || state.monthly ? (
-            <div className="push-window">
-              <span className="push-window-label">Send it at</span>
-              <div className="push-window-times">
-                <input type="time" value={state.time} aria-label="Summary time" onChange={(event) => save({ time: event.target.value || DEFAULT_TIME })} />
-              </div>
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <p className="panel-note">Confirm your email address first — the banner at the top of the app sends the link.</p>
-      )}
-
-      {note ? <p className="profile-status" role="status">{note}</p> : null}
-    </article>
+      {state.daily || state.monthly ? (
+        <SettingRow label="Send it at">
+          <span className="setting-times">
+            <input type="time" value={state.time} aria-label="Summary time" onChange={(event) => save({ time: event.target.value || DEFAULT_TIME })} />
+          </span>
+        </SettingRow>
+      ) : null}
+      {note ? <p className="setting-status" role="status">{note}</p> : null}
+    </>
   );
 }
 

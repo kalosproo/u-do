@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { FiAlertTriangle } from "react-icons/fi";
 import { Link } from "react-router-dom";
 
 import { deleteAccount, reauthenticate, reauthMethod } from "../services/account";
+import SettingRow from "./SettingRow";
 
 /**
  * The control the privacy policy promised and the app did not have.
@@ -51,85 +51,76 @@ function DeleteAccount() {
   };
 
   return (
-    <article className="panel profile-card">
-      <div className="panel-head">
-        <h3 className="panel-title">Delete account</h3>
-      </div>
-
-      <p className="profile-data-copy">
-        Permanently deletes your account and everything in it. Read this first:
-      </p>
-      <ul className="danger-list">
-        <li>Your tasks, habits, planner, transactions, profile and friends are removed at once.</li>
-        <li>It can&apos;t be undone. We can&apos;t recover it for you, even if you ask.</li>
-        <li>A Pro subscription is cancelled first. The rest of a paid period isn&apos;t refunded.</li>
-        <li>Your username becomes free for someone else to take.</li>
-        <li>Backup copies expire within 7 days and are never restored.</li>
-      </ul>
-      <p className="panel-note">
-        Want a copy? Use Export in Your data above first. Details in the{" "}
-        <Link to="/terms">Terms</Link>.
-      </p>
+    <>
+      <SettingRow label="Delete account" help="Permanently deletes your account and everything in it.">
+        {open ? null : (
+          <button type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
+            Delete account
+          </button>
+        )}
+      </SettingRow>
 
       {open ? (
-        <div className="danger-zone">
+        <div className="leaving">
+          <p>Read this first:</p>
+          <ul>
+            <li>Your tasks, habits, planner, transactions, profile and friends are removed at once.</li>
+            <li>It can&apos;t be undone. We can&apos;t recover it for you, even if you ask.</li>
+            <li>A Pro subscription is cancelled first. The rest of a paid period isn&apos;t refunded.</li>
+            <li>Your username becomes free for someone else to take.</li>
+            <li>Backup copies expire within 7 days and are never restored.</li>
+          </ul>
           <p className="panel-note">
-            <FiAlertTriangle aria-hidden="true" />{" "}
+            Want a copy? Use Export in Your data above first. Details in the{" "}
+            <Link to="/terms">Terms</Link>.
+          </p>
+
+          <p>
             {method === "password"
               ? "Enter your password, then type DELETE to confirm."
               : "You'll be asked to sign in with Google again, then type DELETE to confirm."}
           </p>
 
-          {method === "password" ? (
-            <label className="danger-field">
-              <span>Password</span>
+          <div className="leaving-fields">
+            {method === "password" ? (
+              <label className="field">
+                <span>Password</span>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  disabled={busy}
+                />
+              </label>
+            ) : null}
+
+            <label className="field">
+              <span>Type DELETE</span>
               <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                type="text"
+                value={confirm}
+                autoComplete="off"
+                spellCheck="false"
+                onChange={(event) => setConfirm(event.target.value)}
                 disabled={busy}
               />
             </label>
-          ) : null}
+          </div>
 
-          <label className="danger-field">
-            <span>Type DELETE</span>
-            <input
-              type="text"
-              value={confirm}
-              autoComplete="off"
-              spellCheck="false"
-              onChange={(event) => setConfirm(event.target.value)}
-              disabled={busy}
-            />
-          </label>
+          {error ? <p className="page-error" role="alert">{error}</p> : null}
 
-          {error ? <p className="login-error">{error}</p> : null}
-
-          <div className="profile-actions">
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={run}
-              disabled={!ready || busy}
-            >
+          <div className="setting-actions">
+            <button type="button" className="btn btn-danger" onClick={run} disabled={!ready || busy}>
               {busy ? "Deleting…" : "Delete my account permanently"}
             </button>
-
             <button type="button" className="btn" onClick={close} disabled={busy}>
               Cancel
             </button>
           </div>
         </div>
-      ) : (
-        <div className="profile-actions">
-          <button type="button" className="btn" onClick={() => setOpen(true)}>
-            <FiAlertTriangle /> Delete account
-          </button>
-        </div>
-      )}
-    </article>
+      ) : null}
+    </>
   );
 }
 
