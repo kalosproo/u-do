@@ -1,0 +1,55 @@
+/* Friends' streaks: the bead string, and the light list Home and Habits show. */
+
+/* ---- Seven days on a string --------------------------------------------- */
+.week-chain { --bead: 15px; isolation: isolate; display: inline-grid; grid-template-columns: repeat(7, var(--bead)); align-items: center; height: var(--bead); }
+.week-chain > i { position: relative; justify-self: center; width: 5px; height: 5px; border-radius: 50%; background: var(--dot-empty); }
+.week-chain > .is-unknown { width: 3px; height: 3px; }
+.week-chain > .is-kept { width: calc(var(--bead) * (0.42 + 0.26 * var(--share))); height: calc(var(--bead) * (0.42 + 0.26 * var(--share))); background: var(--moss); }
+.week-chain > .is-linked::before { content: ""; position: absolute; z-index: -1; right: 50%; top: calc(50% - 1px); width: var(--bead); height: 2px; background: var(--heat-1); }
+
+/* ---- The list ----------------------------------------------------------- */
+.friend-streaks { container-type: inline-size; list-style: none; display: flex; flex-direction: column; gap: var(--s-1); }
+.friend-streak {
+  display: grid;
+  grid-template-columns: 38px auto minmax(0, 1fr) auto;
+  grid-template-areas: "face name name figure" "face chain note figure";
+  align-items: center;
+  column-gap: var(--s-3);
+  min-height: 56px;
+  padding: 6px 0;
+  list-style: none;
+}
+.friend-streak::-webkit-details-marker { display: none; }
+.friend-streak.is-foldable { grid-template-columns: 38px auto minmax(0, 1fr) auto 16px; grid-template-areas: "face name name figure more" "face chain note figure more"; border-radius: var(--r-sm); cursor: pointer; }
+.friend-streak > svg { grid-area: more; color: var(--text-subtle); transition: transform var(--speed) var(--ease); }
+details[open] > .friend-streak > svg { transform: rotate(180deg); }
+.friend-streak > .friend-avatar { grid-area: face; width: 38px; height: 38px; border: 0; font-family: var(--font-display); }
+.friend-streak-name { grid-area: name; font-size: 14.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-streak-note { grid-area: note; font-size: var(--t-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-streak-note:not(:has(+ .week-chain)) { grid-column: chain-start / note-end; }
+.friend-streak > .week-chain { grid-area: chain; margin-left: -4px; }
+.friend-streak-figure { grid-area: figure; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.friend-streak-figure strong { font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.friend-streak-figure small { font-size: var(--t-xs); color: var(--text-subtle); }
+.friend-streak-empty a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- One friend's habits, folded under their line ----------------------- */
+.friend-streak-habits { list-style: none; display: flex; flex-direction: column; padding: 2px 28px var(--s-3) 50px; font-size: 13.5px; }
+.friend-streak-habits > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px; align-items: center; column-gap: var(--s-3); min-height: 30px; }
+.friend-streak-habits > li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-streak-habits .week-chain { display: none; }
+.friend-streak-habits .is-kept { width: 9px; height: 9px; }
+.friend-streak-rate, .friend-streak-count { color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+@container (min-width: 520px) {
+  .friend-streak { grid-template-columns: 38px minmax(0, 1fr) auto 64px; grid-template-areas: "face name chain figure" "face note chain figure"; column-gap: var(--s-4); }
+  .friend-streak-note:not(:has(+ .week-chain)) { grid-column: note; }
+  .friend-streak.is-foldable { grid-template-columns: 38px minmax(0, 1fr) auto 64px 16px; grid-template-areas: "face name chain figure more" "face note chain figure more"; }
+  .friend-streak .week-chain, .friend-streak-habits .week-chain { --bead: 20px; display: inline-grid; margin: 0; }
+  .friend-streak-habits { padding: 2px 32px var(--s-3) 54px; }
+  .friend-streak-habits > li { grid-template-columns: minmax(0, 1fr) 44px auto 64px; column-gap: var(--s-4); }
+  .friend-streak-rate { order: -1; }
+  .friend-streak-habits > li > :first-child { order: -2; }
+}
+
+@media (hover: hover) and (pointer: fine) { .friend-streak.is-foldable:hover .friend-streak-name { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; } }

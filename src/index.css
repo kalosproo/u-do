@@ -915,56 +915,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .empty-day { text-align: center; padding: var(--s-4) 0; font-size: 12px; }
 
-/* =========================================================================
-   FRIENDS
-   ========================================================================= */
-.friends-handle-card { display: flex; flex-direction: column; gap: var(--s-2); }
-.friends-copy { flex-shrink: 0; }
-/* 1180px, like every other page. At 1000 the column was narrower than the rest
-   of the app, so moving between Friends and anything else shifted the whole
-   page sideways under the reader. */
-.friends-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
-.friends-subtitle { font-size: 13px; color: var(--text-muted); }
-.friends-muted { color: var(--text-muted); font-size: 13px; }
-.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); }
-.friends-field-row { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); flex-wrap: wrap; }
-.friends-at { color: var(--text-muted); }
-.friends-input { flex: 1; min-width: 150px; }
-.friends-share-grid { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
-.friends-share-row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-.friends-share-row .friends-muted { min-width: 84px; }
-
-.friends-code {
-  flex: 1;
-  min-width: 0;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: 0.06em;
-  overflow-wrap: anywhere;
-}
-
-.friends-code-link { letter-spacing: 0; font-size: 11.5px; }
-.friends-mode-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-
-.friends-result-row {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  margin-top: var(--s-3);
-  padding: var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  flex-wrap: wrap;
-}
-
-.friends-result-meta { flex: 1; min-width: 120px; display: flex; flex-direction: column; }
-.friends-result-meta small { color: var(--text-muted); }
-.friends-request-list { display: flex; flex-direction: column; }
-
+/* A friend's face, wherever one appears (Focus, Friends, streak lists). */
 .friend-avatar {
   width: 36px;
   height: 36px;
@@ -979,52 +930,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .friend-avatar-image { object-fit: cover; }
-.friends-list { display: flex; flex-direction: column; gap: var(--s-3); }
-.friend-card { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-4); }
-.friend-card-header { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-2); flex-wrap: wrap; }
-.friend-headline { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
-.friend-habit-list { display: flex; flex-direction: column; margin-top: var(--s-2); }
-.friend-habit-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
-.friend-habit-title { flex: 1; min-width: 110px; }
-.friend-habit-rate { color: var(--text-muted); min-width: 38px; text-align: right; }
-.friend-habit-streak { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
-.friends-status {
-  font-size: 13px;
-  color: var(--text);
+
+.friends-code {
+  flex: 1;
+  min-width: 0;
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--border);
   border-radius: var(--r-sm);
-  background: var(--surface);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
 }
-
-/* One tap opens a friend: the summary sits on the button, the habits and
-   Remove behind it, so a long list scans as names and streaks. */
-.friend-card { padding: 0; overflow: hidden; }
-.friend-card-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-  background: transparent;
-  border: 0;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.friend-card-toggle .friends-result-meta { min-width: 0; }
-.friend-card-toggle .friends-result-meta > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.friend-card-chevron { flex-shrink: 0; color: var(--text-muted); transition: transform var(--speed) var(--ease); }
-.friend-card.is-open .friend-card-chevron { transform: rotate(180deg); }
-.friend-card-body { padding: 0 var(--s-4) var(--s-3); }
-.friend-card-foot { display: flex; justify-content: flex-end; padding-top: var(--s-3); }
-
-.friends-filter { position: relative; display: flex; align-items: center; margin-bottom: var(--s-3); }
-.friends-filter > svg { position: absolute; left: var(--s-3); color: var(--text-muted); pointer-events: none; }
-.friends-filter .friends-input { padding-left: calc(var(--s-3) * 2 + 14px); }
-
-.friends-empty-state { display: flex; flex-direction: column; gap: var(--s-3); }
-.friends-empty-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* =========================================================================
    PROFILE
@@ -1323,8 +1241,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .day-body.is-scrollable { max-height: min(46vh, 420px); padding-right: 2px; }
 .today-list.is-scrollable { max-height: min(56vh, 520px); padding-right: 2px; }
 .analytics-list.is-scrollable { max-height: 300px; padding-right: 2px; }
-.friends-list.is-scrollable { max-height: min(60vh, 620px); padding-right: 2px; }
-.friends-request-list.is-scrollable { max-height: 280px; padding-right: 2px; }
 
 /* A restrained scrollbar so a scrolling card still looks like a card. */
 .is-scrollable::-webkit-scrollbar { width: 8px; }
@@ -1456,58 +1372,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Undated tasks say so rather than showing nothing at all. */
 .date-badge.is-undated { color: var(--text-subtle); border-style: dashed; }
 
-/* Friends' streaks, embedded on Habits and the dashboard ------------------ */
-.friend-streak-list { display: flex; flex-direction: column; gap: var(--s-3); }
-
-.friend-streak-card {
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: var(--s-3);
-}
-
-.friend-streak-head {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  margin-bottom: var(--s-1);
-}
-
-.friend-streak-headline {
-  margin-left: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
-}
-
-.friend-streak-headline strong { font-size: 16px; font-variant-numeric: tabular-nums; }
-.friend-streak-headline small { font-size: 11px; color: var(--text-subtle); }
-
-/* Friend relationship state ---------------------------------------------- */
-.friends-state-note {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-1);
-  flex-shrink: 0;
-  padding: 0 var(--s-3);
-  min-height: 30px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 550;
-  white-space: nowrap;
-}
-
-.friends-state-note.is-friends {
-  border-color: var(--success);
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.friends-state-note svg { width: 13px; height: 13px; }
-
 /* Page actions menu ------------------------------------------------------ */
 /* Title and its menu stay on one line even where .page-head stacks. */
 .page-head-row {
@@ -1632,8 +1496,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
      affordance where a mouse can reach a scrollbar. */
   .column-list.is-scrollable,
   .today-list.is-scrollable,
-  .friends-list.is-scrollable,
-  .friends-request-list.is-scrollable,
   .analytics-list.is-scrollable { max-height: none; overflow: visible; }
 
   .sidebar {
@@ -1762,7 +1624,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   /* Filter rows scroll sideways instead of wrapping into a tall stack. */
   .tasks-filter-row,
   .habits-filter-group,
-  .friends-mode-row,
   .chart-toggle {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1774,8 +1635,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .habits-filter-group::-webkit-scrollbar,
   .chart-toggle::-webkit-scrollbar { display: none; }
 
-  .chip,
-  .friends-mode-pill { min-height: 36px; flex-shrink: 0; }
+  .chip { min-height: 36px; flex-shrink: 0; }
 
   /* One day under the next. Side by side at 82vw a phone showed a single day
      at a time behind a sideways swipe, with the rest of the screen empty. */
@@ -1858,68 +1718,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .quickcap-cta-row > *,
   .autoplan-cta-row > *,
   .modal-actions > * { width: 100%; }
-
-  /* Header: avatar and name on one line, the streak headline beside them,
-     Remove on its own line at the end. Four ragged lines became two. */
-  .friend-card-header {
-    display: grid;
-    /* The avatar column is pinned. Left as `auto` it sized to the streak
-       headline sharing that column, which pushed the name ~130px right. */
-    grid-template-columns: 36px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "avatar   meta     meta"
-      "headline headline remove";
-    gap: var(--s-2);
-    align-items: center;
-  }
-
-  .friend-card-header > .friend-avatar { grid-area: avatar; }
-
-  /* The name gets the whole line. Sharing it with the streak headline left
-     about 110px, which wrapped anything longer than one short word. */
-  .friend-card-header > .friends-result-meta { grid-area: meta; min-width: 0; }
-  .friend-card-header > .friends-result-meta > * {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .friend-card-header > .friend-headline {
-    grid-area: headline;
-    flex-direction: row;
-    align-items: baseline;
-    gap: var(--s-1);
-    white-space: nowrap;
-  }
-
-  .friend-card-header > button { grid-area: remove; justify-self: end; min-height: 34px; }
-  .friend-card-header > .friend-headline { justify-self: start; }
-
-  /* Habit row: title and rate on one line, dots and streak under them.
-     Previously title, dots, rate and streak each wrapped to their own line,
-     making a 73px row out of four habits' worth of nothing. */
-  .friend-habit-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "title rate"
-      "dots  streak";
-    gap: var(--s-1) var(--s-2);
-    align-items: center;
-  }
-
-  .friend-habit-title {
-    grid-area: title;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .friend-habit-row .tiny-dots { grid-area: dots; }
-  .friend-habit-rate { grid-area: rate; min-width: 0; }
-  .friend-habit-streak { grid-area: streak; min-width: 0; }
 
   .day-body.is-scrollable { max-height: 60vh; }
 
@@ -3021,43 +2819,6 @@ body.is-focusing { overflow: hidden; }
 @keyframes coach-in { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .coach-mark { animation: none; } }
 .focus-card-today span { white-space: nowrap; }
-
-.friends-mutuals { display: block; color: var(--text-muted); font-size: 12px; }
-
-/* Undo after deleting a friend request */
-.undo-toast {
-  position: fixed; left: 0; right: 0; margin: 0 auto; z-index: 190;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  width: min(420px, calc(100vw - 32px));
-  display: flex; align-items: center; gap: 12px;
-  padding: 10px 10px 10px 12px;
-  border-radius: 20px;
-  color: #fff;
-  background: #141414;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 60px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.25);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  animation: undo-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
-}
-.undo-toast-leading .friend-avatar { width: 38px; height: 38px; font-size: 15px; background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.16); }
-.undo-toast-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.undo-toast-text strong { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-.undo-toast-text small { font-size: 12.5px; color: rgba(255, 255, 255, 0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.undo-toast-ring { position: relative; width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, 0.85); }
-.undo-toast-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.undo-toast-ring circle { fill: none; stroke-width: 2.5; }
-.undo-toast-ring-track { stroke: rgba(255, 255, 255, 0.14); }
-.undo-toast-ring-bar { stroke: #fff; stroke-linecap: round; stroke-dasharray: 100; animation: undo-ring linear forwards; }
-.undo-toast-button { flex-shrink: 0; min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #0a0a0a; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease; }
-.undo-toast-button:hover { opacity: 0.9; }
-.undo-toast-button:active { transform: scale(0.95); }
-.undo-toast-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-:root[data-theme="light"] .undo-toast { background: #111; }
-@keyframes undo-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
-@keyframes undo-ring { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
-@media (prefers-reduced-motion: reduce) { .undo-toast { animation: none; } .undo-toast-ring-bar { animation: none; } }
-@media (max-width: 640px) { .undo-toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
 
 /* The custom length box */
 .focus-custom { display: inline-flex; align-items: center; gap: 4px; cursor: text; }
