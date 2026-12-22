@@ -1,24 +1,35 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
+import { useTheme } from "./hooks/useTheme";
 
 // Keep route-only code (especially charts) out of the first app payload.
 // Each page stays intact; Vite simply fetches it when its route is visited.
+const pages = {
+  "/": () => import("./pages/Home"),
+  "/tasks": () => import("./pages/Tasks"),
+  "/planner": () => import("./pages/Planner"),
+  "/habits": () => import("./pages/Habits"),
+  "/focus": () => import("./pages/Focus"),
+  "/finance": () => import("./pages/Finance"),
+  "/friends": () => import("./pages/Friends"),
+  "/profile": () => import("./pages/Profile"),
+};
+const Home = lazy(pages["/"]);
+const Tasks = lazy(pages["/tasks"]);
+const Planner = lazy(pages["/planner"]);
+const Habits = lazy(pages["/habits"]);
+const Focus = lazy(pages["/focus"]);
+const Finance = lazy(pages["/finance"]);
+const Friends = lazy(pages["/friends"]);
+const Profile = lazy(pages["/profile"]);
 const Login = lazy(() => import("./pages/Login"));
-const Home = lazy(() => import("./pages/Home"));
-const Finance = lazy(() => import("./pages/Finance"));
-const Planner = lazy(() => import("./pages/Planner"));
-const Tasks = lazy(() => import("./pages/Tasks"));
-const Habits = lazy(() => import("./pages/Habits"));
-const Friends = lazy(() => import("./pages/Friends"));
-const Profile = lazy(() => import("./pages/Profile"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Landing = lazy(() => import("./pages/Landing"));
-const Focus = lazy(() => import("./pages/Focus"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 import Sidebar from "./components/Sidebar";
-import BrandLogo from "./components/BrandLogo";
+import SunRidge from "./components/SunRidge";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import QuickCapture from "./components/QuickCapture";
@@ -36,26 +47,41 @@ import { usePlan } from "./hooks/usePlan";
 import KeyboardShortcuts from "./components/KeyboardShortcuts";
 import CoachMarks from "./components/CoachMarks";
 
+/** Fetches a page's code the moment someone reaches for its link. */
+const preload = (path) => pages[path]?.().catch(() => {});
+
 /** The signed-in chrome. Login sits outside it, on its own full-page canvas. */
 function AppLayout() {
   const { user } = useAuth();
   const { adsEnabled: showAds } = usePlan();
+  const { pathname } = useLocation();
+  const arrival = useNavigationType();
+
+  // A new page starts at its top; Back returns to where it was.
+  useLayoutEffect(() => {
+    if (arrival !== "POP") window.scrollTo(0, 0);
+  }, [pathname, arrival]);
 
   return (
     <>
-      <Sidebar user={user} />
+      <Sidebar user={user} preload={preload} />
       <QuickCapture />
       <CommandPalette />
       <KeyboardShortcuts />
 
       <OfflineNotice />
 
-      <main className="main-content with-sidebar">
+      <main className="main-content">
         <div className="main-page">
           <VerifyEmailBanner />
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
+          {/* Inside the shell, so the nav is there while the first page loads.
+              Outside the keyed boundary, so moving on keeps the old page up
+              until the next one is ready. */}
+          <Suspense fallback={<RouteLoading />}>
+            <ErrorBoundary key={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </Suspense>
         </div>
         <AdSlot enabled={showAds} />
       </main>
@@ -67,7 +93,7 @@ function AppRoutes() {
   const { user } = useAuth();
 
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={null}>
       <Routes>
       {/* Already signed in? The login form has nothing to offer. */}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
@@ -111,63 +137,84 @@ function AppRoutes() {
   );
 }
 
+/** A page's outline: its title on the view, then one sheet of rows. */
 function RouteLoading() {
   return (
-    <div className="route-loading" role="status" aria-live="polite">
+    <div className="page route-loading" role="status" aria-live="polite">
       <span className="sr-only">Loading page…</span>
-      <div className="skeleton skeleton-title" />
-      <div className="skeleton skeleton-subtitle" />
-      <div className="panel skeleton-card" />
+      <div>
+        <div className="skeleton skeleton-title" />
+        <div className="skeleton skeleton-subtitle" />
+      </div>
+      <div className="panel">
+        {[62, 44, 71, 53, 38].map((width) => (
+          <div key={width} className="skeleton-line">
+            <span className="skeleton" />
+            <span className="skeleton" style={{ width: `${width}%` }} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 function App() {
   const { loading } = useAuth();
+  const { theme } = useTheme();
 
-  // Hold the whole app until Firebase has restored any existing session,
-  // otherwise a protected route redirects a signed-in user on every reload.
-  if (loading) {
-    return (
-      <div className="app-loading-screen" role="status" aria-live="polite">
-        <div className="loading-orb" />
-        <BrandLogo />
-        <p>Syncing your workspace...</p>
-      </div>
-    );
-  }
+  // The browser's own bars take the page's colour. Read a tick later, once the
+  // provider above has written the theme to the root element.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+    });
+    return () => clearTimeout(timer);
+  }, [theme]);
 
   return (
-    <BrowserRouter>
-      {/* Mounted once, outside the routes, so a navigation never restarts the
-          animation or leaves a second instance behind. */}
+    <>
+      {/* Mounted once, outside the routes and there from the first paint, so
+          nothing restarts it or leaves a second one behind. */}
       <UdoBackground />
 
-      {/* One stacking context for everything the app draws. The background is
-          position: fixed, so without this it paints over any page whose own
-          content is not positioned — Login and the 404 among them. Portalled
-          overlays mount to document.body, outside this wrapper, so they still
-          sit above it. */}
-      <IndexingPolicy />
-      <div className="app-layer">
-        <AppRoutes />
-      </div>
+      {/* Hold the whole app until Firebase has restored any existing session,
+          otherwise a protected route redirects a signed-in user on every
+          reload. */}
+      {loading ? (
+        <div className="app-loading" role="status" aria-live="polite">
+          <SunRidge />
+          <p>Syncing your workspace…</p>
+        </div>
+      ) : (
+        <BrowserRouter>
+          {/* One stacking context for everything the app draws. The background is
+              position: fixed, so without this it paints over any page whose own
+              content is not positioned — Login and the 404 among them. Portalled
+              overlays mount to document.body, outside this wrapper, so they still
+              sit above it. */}
+          <IndexingPolicy />
+          <div className="app-layer">
+            <AppRoutes />
+          </div>
 
-      {/* The focus timer follows the person around the app: full screen or
-          the small pill. */}
-      <FocusPill />
-      <FocusScreen />
+          {/* The focus timer follows the person around the app: full screen or
+              the small pill. */}
+          <FocusPill />
+          <FocusScreen />
 
-      {/* Before the consent prompt, so the prompt renders above it. */}
-      <WelcomeTour />
+          {/* Before the consent prompt, so the prompt renders above it. */}
+          <WelcomeTour />
 
-      {/* One-time arrows pointing at the main controls. */}
-      <CoachMarks />
+          {/* One-time arrows pointing at the main controls. */}
+          <CoachMarks />
 
-      {/* Outside the routes so it covers every page, and portalled to the body
-          so it sits above the background layer. */}
-      <ConsentGate />
-    </BrowserRouter>
+          {/* Outside the routes so it covers every page, and portalled to the body
+              so it sits above the background layer. */}
+          <ConsentGate />
+        </BrowserRouter>
+      )}
+    </>
   );
 }
 

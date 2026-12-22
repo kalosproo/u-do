@@ -7,7 +7,7 @@ import { markSeen, pendingTips, placeBubble, readState, turnOff } from "../utils
 const keyFor = (uid) => `u_do_tips_${uid}`;
 const CHECK_MS = 700;
 // Nothing points at the page while something sits on top of it.
-const BLOCKERS = ".modal-overlay, .tour-overlay, .autoplan-overlay, .focus-screen, .agreement-overlay, .consent-overlay";
+const BLOCKERS = "dialog[open], .sidebar.is-open, .modal-overlay, .tour-overlay, .autoplan-overlay, .focus-screen, .agreement-overlay, .consent-overlay";
 
 const load = (uid) => {
   try {

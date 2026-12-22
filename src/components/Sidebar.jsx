@@ -1,18 +1,20 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { lazy, startTransition, Suspense, useEffect, useOptimistic, useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import {
   FiActivity,
   FiCalendar,
   FiCheckSquare,
-  FiChevronLeft,
   FiClock,
   FiDollarSign,
+  FiDroplet,
   FiGrid,
+  FiLogIn,
   FiLogOut,
   FiMenu,
   FiMoon,
   FiPlus,
+  FiSidebar,
   FiSun,
   FiUsers,
   FiX,
@@ -33,7 +35,7 @@ const readCollapsed = () => {
   }
 };
 
-const links = [
+const LINKS = [
   { to: "/", label: "Home", icon: <FiGrid /> },
   { to: "/tasks", label: "Tasks", icon: <FiCheckSquare /> },
   { to: "/planner", label: "Planner", icon: <FiCalendar /> },
@@ -43,14 +45,35 @@ const links = [
   { to: "/friends", label: "Friends", icon: <FiUsers /> },
 ];
 
-function Sidebar({ user }) {
+/** The bottom bar's slots. The third is Capture, and More stands for the rest. */
+const BAR = ["/", "/tasks", null, "/planner"];
+
+const THEMES = [
+  { id: "dark", label: "Dark", icon: <FiMoon /> },
+  { id: "light", label: "Light", icon: <FiSun /> },
+  { id: "glass", label: "Glass", icon: <FiDroplet /> },
+];
+
+const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
+
+/**
+ * One nav, laid out twice: a column on the landscape on a desktop, and below
+ * 1024px a bar of the main pages with this column as the sheet behind "More".
+ */
+function Sidebar({ user, preload }) {
   const navigate = useNavigate();
-  const { theme, toggleTheme } = useTheme();
+  const { pathname } = useLocation();
+  const { theme, setTheme } = useTheme();
+  const sheetRef = useRef(null);
+  const moreRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(readCollapsed);
 
+  // The chip moves on the tap; the page follows once its code has arrived.
+  const [here, setHere] = useOptimistic(pathname);
+
   // The rail width drives the main content's margin too, so the state lives on
-  // the root element where the stylesheet can see it — same idea as the theme.
+  // the root element where the stylesheet can see it, same idea as the theme.
   useEffect(() => {
     document.documentElement.setAttribute("data-sidebar", isCollapsed ? "collapsed" : "full");
 
@@ -61,11 +84,24 @@ function Sidebar({ user }) {
     }
   }, [isCollapsed]);
 
-  const userName = user?.displayName || user?.email?.split("@")[0] || "User";
-  const avatarText = userName.trim().charAt(0).toUpperCase();
-  const profilePhoto = resolveUserPhoto(user);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    sheetRef.current.focus();
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      moreRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
-  // The drawer overlays the page on small screens, so following a link closes it.
+  const userName = user?.displayName || user?.email?.split("@")[0] || "User";
+  const profilePhoto = resolveUserPhoto(user);
+  const at = LINKS.findIndex(({ to }) => to === here);
+  const barAt = BAR.indexOf(here);
+
+  // The sheet overlays the page on small screens, so following a link closes it.
   const close = () => setIsOpen(false);
 
   const handleAuthAction = async () => {
@@ -76,98 +112,145 @@ function Sidebar({ user }) {
     navigate("/login", { replace: true });
   };
 
+  const linkProps = (to) => ({
+    to,
+    end: to === "/",
+    className: `nav-item ${here === to ? "is-here" : ""}`,
+    onPointerEnter: () => preload(to),
+    onFocus: () => preload(to),
+    onClick: () => {
+      close();
+      startTransition(() => setHere(to));
+    },
+  });
+
   return (
     <>
-      <button
-        type="button"
-        className={`nav-toggle ${isOpen ? "is-open" : ""}`}
-        onClick={() => setIsOpen((open) => !open)}
-        aria-label={isOpen ? "Close navigation" : "Open navigation"}
-        aria-expanded={isOpen}
+      {isOpen ? <div className="nav-scrim" onClick={close} /> : null}
+
+      <aside
+        id="app-nav"
+        ref={sheetRef}
+        tabIndex={-1}
+        className={`sidebar ${isOpen ? "is-open" : ""} ${isCollapsed ? "is-collapsed" : ""}`}
       >
-        {isOpen ? <FiX /> : <FiMenu />}
-      </button>
+        <div className="nav-top">
+          <BrandLogo />
+          <button
+            type="button"
+            className="nav-tool"
+            onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!isCollapsed}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <FiSidebar />
+          </button>
+        </div>
 
-      {isOpen ? <div className="nav-scrim" onClick={() => setIsOpen(false)} /> : null}
+        <button type="button" className="nav-item nav-capture" data-tip="capture" onClick={capture} title="Quick capture">
+          <span className="nav-plus"><FiPlus /></span>
+          <span className="nav-label">Capture</span>
+        </button>
 
-      <aside className={`sidebar ${isOpen ? "is-open" : ""} ${isCollapsed ? "is-collapsed" : ""}`}>
-        <div className="sidebar-top">
-          {/* Collapsed, the rail has no room for the wordmark, so the row
-              becomes a single hamburger that expands it again. */}
-          <div className="sidebar-brand-row">
-            {isCollapsed ? null : <BrandLogo compact />}
+        <nav className="nav-links" aria-label="Main navigation" style={{ "--at": Math.max(at, 0) }}>
+          <span className={`nav-chip ${at < 0 ? "is-off" : ""}`} aria-hidden="true" />
+          {LINKS.map(({ to, label, icon }) => (
+            <NavLink key={to} {...linkProps(to)} data-in-bar={BAR.includes(to) || undefined} title={label}>
+              {icon}
+              <span className="nav-label">{label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <Suspense fallback={<span className="nav-item" />}>
+          <AIAssistant onOpen={close} />
+        </Suspense>
+
+        <div className="nav-foot">
+          <div className="nav-person">
+            {user ? (
+              <NavLink {...linkProps("/profile")} className="nav-me" aria-label="Open profile" title={userName}>
+                {profilePhoto ? (
+                  <img src={profilePhoto} alt="" className="profile-avatar" />
+                ) : (
+                  <span className="profile-avatar">{userName.trim().charAt(0).toUpperCase()}</span>
+                )}
+                <strong className="nav-label">{userName.trim().split(/\s+/)[0]}</strong>
+              </NavLink>
+            ) : null}
             <button
               type="button"
-              className={`sidebar-collapse ${isCollapsed ? "is-rail" : ""}`}
-              onClick={() => setIsCollapsed((collapsed) => !collapsed)}
-              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!isCollapsed}
-              title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={user ? "nav-tool" : "nav-item"}
+              onClick={handleAuthAction}
+              aria-label={user ? "Log out" : "Log in"}
+              title={user ? "Log out" : "Log in"}
             >
-              {isCollapsed ? <FiMenu /> : <FiChevronLeft />}
+              {user ? <FiLogOut /> : <FiLogIn />}
+              {user ? null : <span className="nav-label">Log in</span>}
             </button>
           </div>
 
-          <NavLink to="/profile" className="sidebar-profile" aria-label="Open profile" onClick={close}>
-            {profilePhoto ? (
-              <img src={profilePhoto} alt="" className="profile-avatar profile-avatar-image" />
-            ) : (
-              <span className="profile-avatar">{avatarText}</span>
-            )}
-            <div className="profile-text">
-              <strong className="profile-name">{user ? userName : "Profile"}</strong>
-            </div>
-          </NavLink>
-
-          <nav className="nav-links" aria-label="Main navigation">
-            {links.map(({ to, label, icon }) => (
-              <NavLink key={to} to={to} end={to === "/"} onClick={close} title={label}>
+          <div
+            className="theme-pick"
+            role="radiogroup"
+            aria-label="Theme"
+            style={{ "--at": THEMES.findIndex(({ id }) => id === theme) }}
+          >
+            <span className="nav-chip" aria-hidden="true" />
+            {THEMES.map(({ id, label, icon }) => (
+              <label key={id} title={`${label} theme`}>
+                <input
+                  type="radio"
+                  name="theme"
+                  className="sr-only"
+                  checked={theme === id}
+                  onChange={() => setTheme(id)}
+                  aria-label={label}
+                />
                 {icon}
                 <span>{label}</span>
-              </NavLink>
+              </label>
             ))}
-          </nav>
-
-          <Suspense fallback={null}>
-            <AIAssistant collapsed={isCollapsed && !isOpen} />
-          </Suspense>
-        </div>
-
-        <div className="sidebar-bottom">
-          <button
-            type="button"
-            className="logout-btn"
-            onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            title={theme === "dark" ? "Light theme" : "Dark theme"}
-          >
-            {theme === "dark" ? <FiSun /> : <FiMoon />}
-            <span>{theme === "dark" ? "Light" : "Dark"}</span>
-          </button>
-
-          <button
-            type="button"
-            className="logout-btn"
-            onClick={handleAuthAction}
-            title={user ? "Logout" : "Login"}
-          >
-            <FiLogOut />
-            <span>{user ? "Logout" : "Login"}</span>
-          </button>
-
-          <div className="sidebar-credits">
-            <p>© 2026 U.Do — Crafted by Rahul Muttukuru</p>
-            <p className="sidebar-credits-sub">Designed by Haneesh Varma</p>
           </div>
+
+          <p className="nav-credits">
+            Crafted by Rahul Muttukuru
+            <br />
+            Designed by Haneesh Varma
+          </p>
         </div>
       </aside>
 
-      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        <NavLink to="/" end aria-label="Home"><FiGrid /><span>Home</span></NavLink>
-        <NavLink to="/tasks" aria-label="Tasks"><FiCheckSquare /><span>Tasks</span></NavLink>
-        <button type="button" className="mobile-capture" data-tip="capture" onClick={() => window.dispatchEvent(new Event("udo:quick-capture"))} aria-label="Capture something"><FiPlus aria-hidden="true" /><span>Capture</span></button>
-        <NavLink to="/planner" aria-label="Planner"><FiCalendar /><span>Planner</span></NavLink>
-        <button type="button" onClick={() => setIsOpen(true)} aria-label="Open more navigation" aria-expanded={isOpen}><FiMenu /><span>More</span></button>
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation" style={{ "--at": barAt < 0 ? 4 : barAt }}>
+        <span className="nav-chip" aria-hidden="true" />
+        {BAR.map((path) => {
+          if (!path) {
+            return (
+              <button key="capture" type="button" className="bar-capture" data-tip="capture" onClick={capture} aria-label="Capture something">
+                <span className="nav-plus"><FiPlus /></span>
+              </button>
+            );
+          }
+          const { label, icon } = LINKS.find(({ to }) => to === path);
+          return (
+            <NavLink key={path} {...linkProps(path)}>
+              {icon}
+              <span>{label}</span>
+            </NavLink>
+          );
+        })}
+        <button
+          ref={moreRef}
+          type="button"
+          className={`nav-item ${barAt < 0 ? "is-here" : ""}`}
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          aria-controls="app-nav"
+        >
+          {isOpen ? <FiX /> : <FiMenu />}
+          <span>More</span>
+        </button>
       </nav>
     </>
   );

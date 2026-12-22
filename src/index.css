@@ -1,6 +1,7 @@
 @import "./styles/fonts.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
+@import "./styles/shell.css";
 
 /* =========================================================================
    RESET
@@ -51,249 +52,320 @@ button { cursor: pointer; background: none; border: none; }
 button, a { -webkit-tap-highlight-color: transparent; }
 
 /* =========================================================================
-   APP SHELL
-   ========================================================================= */
-.main-content {
-  min-height: 100vh;
-  padding: var(--s-8);
-}
-
-.main-content.with-sidebar {
-  margin-left: var(--sidebar-w);
-  /* The page, then the ad. The page's own box grows to fill a short screen,
-     so the ad sits at the foot of it instead of floating mid-screen under the
-     content; on a long page it simply follows. The page lays out inside that
-     box exactly as it did inside main. */
-  display: flex;
-  flex-direction: column;
-}
-
-/* The screen with a phone's browser bars showing, so on a short page the ad
-   above the bottom bar is fully in view without a scroll. */
-@supports (min-height: 100svh) {
-  .main-content.with-sidebar { min-height: 100svh; }
-}
-
-.main-page { flex: 1 0 auto; }
-
-/* Auto margins would shrink it to its content, and AdSense needs its width. */
-.main-content.with-sidebar > .adsense-container { width: 100%; }
-
-.app-loading-screen {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-4);
-  color: var(--text-muted);
-}
-
-.loading-orb {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid var(--border);
-  border-top-color: var(--text);
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* =========================================================================
-   SIDEBAR
-   ========================================================================= */
-.sidebar {
-  position: fixed;
-  transition: width 0.18s var(--ease);
-  inset: 0 auto 0 0;
-  width: var(--sidebar-w);
-  background: var(--bg-elevated);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--s-5) var(--s-3);
-  z-index: 40;
-  overflow-y: auto;
-}
-
-.sidebar-top { display: flex; flex-direction: column; gap: var(--s-2); }
-
-.sidebar-brand-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-}
-
-.sidebar-collapse {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--r-sm);
-  color: var(--text-subtle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sidebar-collapse:hover { background: var(--surface-hover); color: var(--text); }
-.sidebar-bottom { display: flex; flex-direction: column; gap: var(--s-3); }
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: 0 var(--s-2) var(--s-4);
-}
-
-.brand-mark { width: 26px; height: 26px; }
-.brand-name { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-.brand-compact .brand-mark { width: 22px; height: 22px; }
-
-.sidebar-profile {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  margin-bottom: var(--s-3);
-  min-height: var(--tap-target);
-}
-
-.sidebar-profile:hover { background: var(--surface-hover); }
-
-.profile-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 12px;
-  flex-shrink: 0;
-}
-
-.profile-avatar-image { object-fit: cover; }
-.profile-name { font-size: 13px; font-weight: 600; }
-.profile-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.nav-links { display: flex; flex-direction: column; gap: 2px; }
-
-.nav-links a {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  font-size: 13.5px;
-  font-weight: 500;
-  min-height: var(--tap-target);
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
-}
-
-.nav-links a svg { width: 17px; height: 17px; flex-shrink: 0; }
-.nav-links a:hover { background: var(--surface-hover); color: var(--text); }
-
-.nav-links a.active {
-  background: var(--surface-2);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.logout-btn {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-sm);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 13.5px;
-  min-height: var(--tap-target);
-}
-
-.logout-btn:hover { background: var(--surface-hover); color: var(--text); }
-.sidebar-credits {
-  font-size: var(--t-xs);
-  color: var(--text-subtle);
-  text-align: center;
-  line-height: 1.45;
-}
-
-/* The second line is an aside to the first, so it steps down in both size and
-   weight rather than repeating it at the same volume. */
-.sidebar-credits-sub {
-  font-size: 10.5px;
-  color: var(--text-subtle);
-  opacity: 0.72;
-  margin-top: 1px;
-}
-
-/* Collapsed rail: icons only, labels hidden. The main content's margin follows
-   the same root attribute so the two never disagree. */
-:root[data-sidebar="collapsed"] .sidebar { width: var(--sidebar-rail-w); padding-inline: var(--s-2); }
-:root[data-sidebar="collapsed"] .main-content.with-sidebar { margin-left: var(--sidebar-rail-w); }
-
-.sidebar.is-collapsed .brand-name,
-.sidebar.is-collapsed .nav-links a span,
-.sidebar.is-collapsed .logout-btn span,
-.sidebar.is-collapsed .profile-text,
-.sidebar.is-collapsed .sidebar-credits { display: none; }
-
-.sidebar.is-collapsed .sidebar-brand-row,
-.sidebar.is-collapsed .nav-links a,
-.sidebar.is-collapsed .logout-btn,
-.sidebar.is-collapsed .sidebar-profile,
-.sidebar.is-collapsed .assistant-launch-btn { justify-content: center; }
-
-.sidebar.is-collapsed .brand { padding: 0 0 var(--s-2); justify-content: center; }
-.sidebar.is-collapsed .sidebar-brand-row { justify-content: center; padding-bottom: var(--s-2); }
-.sidebar.is-collapsed .assistant-launch-btn.is-icon span { display: none; }
-
-/* Mobile nav trigger — hidden on desktop, shown in the responsive block. */
-.nav-toggle {
-  display: none;
-  position: fixed;
-  top: var(--s-3);
-  left: var(--s-3);
-  z-index: 60;
-  width: var(--tap-target);
-  height: var(--tap-target);
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-
-.nav-scrim { display: none; }
-.mobile-bottom-nav { display: none; }
-
-/* =========================================================================
    DASHBOARD
    ========================================================================= */
 .dashboard-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
 
 .dashboard-header-block { display: flex; flex-direction: column; gap: var(--s-2); }
 
-.task-delete, .delete-icon { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
-.task-delete:hover, .delete-icon:hover { color: var(--danger); }
-.task-delete, .habit-delete { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
-.task-delete:hover, .habit-delete:hover { color: var(--danger); }
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--s-4);
+}
+
+.dash-col-8 { grid-column: span 8; min-width: 0; }
+.dash-col-6 { grid-column: span 6; min-width: 0; }
+.dash-col-4 { grid-column: span 4; min-width: 0; }
+.dash-col-12 { grid-column: span 12; min-width: 0; }
+
+/* Habits, Friends and Coming up are one band of three. Three cards only fit
+   whole rows at three-up or one-up, so there is no half step: below the width
+   where a third is still comfortable they go full width rather than leaving
+   one card stranded beside six empty columns. */
+@media (max-width: 1200px) {
+  .dash-trio { grid-column: span 12; }
+}
+
+.line-list { display: flex; flex-direction: column; }
+
+.line-row,
+.upcoming-plan-row,
+.habit-line-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.line-list > :first-child { border-top: none; }
+.line-row strong,
+.habit-line-row > span:first-child { flex: 1; min-width: 0; }
+
+.habit-line-row small { display: block; color: var(--text-muted); font-size: 11.5px; }
+
+/* Eight weeks as eight columns of seven days, rather than 56 squares wrapped at
+   whatever width the card happens to be — which ended in a part-filled row that
+   looked like a bug. The column count comes from the data, as --weeks. */
+.activity-heat-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  /* A year does not fit a phone at a legible cell size, so the graph scrolls
+     inside its own box. Scoped here and capped at the card width so it can
+     never hand a horizontal scrollbar to the page. */
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 2px;
+}
+
+/* minmax keeps a cell legible when the column count outruns the width: on a
+   wide card 1fr wins and the graph fills it; on a phone the floor wins and the
+   box scrolls instead of collapsing the cells to slivers. */
+.activity-heat,
+.activity-months {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks, 52), minmax(9px, 1fr));
+  gap: 3px;
+}
+
+.activity-heat {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+}
+
+.activity-months {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+  /* The label belongs to the column its month starts in and must not be
+     centred away from it, nor widen the column to fit. */
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.activity-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--dot-empty);
+}
+
+/* Days before the run began. They hold the column's shape without claiming a
+   reading of zero for a day we have no record of either way. */
+.activity-cell.is-pad { background: transparent; }
+
+.activity-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-xs);
+  color: var(--text-subtle);
+}
+
+.activity-legend i {
+  width: 11px;
+  height: 11px;
+  aspect-ratio: auto;
+  flex: none;
+}
+
+.activity-legend span:last-child { margin-left: 2px; }
+.activity-legend span:first-child { margin-right: 2px; }
+
+.activity-cell.l1 { background: var(--heat-1); }
+.activity-cell.l2 { background: var(--heat-2); }
+.activity-cell.l3 { background: var(--heat-3); }
+.activity-cell.l4 { background: var(--heat-4); }
 
 /* =========================================================================
-   STREAKS: the dashboard's habit rows
+   TASKS
    ========================================================================= */
+.tasks-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+
+.tasks-filter-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+
+.task-compose {
+  display: grid;
+  /* title · date · time · priority · repeat · add */
+  grid-template-columns: minmax(0, 1fr) 140px 110px 110px 140px auto;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-4);
+  /* A board is one row. Columns that each stop at their own content left "In
+     progress" a third the height of "To do", which reads as a layout fault
+     rather than as an empty column. */
+  align-items: stretch;
+}
+
+.kanban-column {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 180px;
+  min-width: 0;
+}
+
+.kanban-column.is-over { border-color: var(--info); background: var(--surface-hover); }
+
+.column-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.column-title-row h3 { display: flex; align-items: center; gap: var(--s-2); }
+
+.column-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.column-list { display: flex; flex-direction: column; gap: var(--s-2); min-height: 8px; }
+
+.kanban-task {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  cursor: grab;
+  transition: border-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+}
+
+.kanban-task:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
+.kanban-task.is-dragging { opacity: 0.45; }
+.kanban-task.task-done .task-title { text-decoration: line-through; color: var(--text-subtle); }
+.kanban-task.task-overdue { border-left: 2px solid var(--danger); }
+
+.task-top { display: flex; align-items: flex-start; gap: var(--s-2); }
+.task-top .task-title { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 550; overflow-wrap: anywhere; }
+.task-meta { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.task-actions-row { display: flex; align-items: center; gap: var(--s-2); }
+.task-actions-row select { min-height: 30px; font-size: 12.5px; }
+
+.priority-tag.priority-high { color: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+.priority-tag.priority-medium { color: var(--warning); background: var(--warning-soft); border-color: var(--warning); }
+.priority-tag.priority-low { color: var(--text-muted); }
+
+.due-overdue { color: var(--danger); }
+
+.task-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+  color: transparent;
+  margin-top: 1px;
+}
+
+.task-check.checked { background: var(--success); border-color: var(--success); color: var(--accent-contrast); }
+.task-delete, .habit-delete, .delete-icon { color: var(--text-subtle); flex-shrink: 0; cursor: pointer; }
+.task-delete:hover, .habit-delete:hover, .delete-icon:hover { color: var(--danger); }
+
+/* In a 155px day column the delete icon was holding 21px of the title's width
+   open at all times, which is what broke "Groceries" across two lines. Where
+   there is a pointer it waits for hover or keyboard focus; where there isn't,
+   it stays exactly where it was — there is no hover to reveal it with. */
+@media (hover: hover) and (pointer: fine) {
+  .day-column .delete-icon {
+    opacity: 0;
+    width: 0;
+    margin-left: 0;
+    transition: opacity var(--speed) var(--ease);
+  }
+
+  .day-column .task-card:hover .delete-icon,
+  .day-column .task-card:focus-within .delete-icon {
+    opacity: 1;
+    width: auto;
+    margin-left: var(--s-2);
+  }
+}
+
+/* =========================================================================
+   HABITS
+   ========================================================================= */
+.habits-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+
+.habits-filter-group { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+
+.habits-add-bar { display: grid; grid-template-columns: 1fr 140px auto; gap: var(--s-2); }
+
+.habits-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+/* The right column (consistency + calendar) runs about twice the height of
+   Today, which left a screen-high void under Today and pushed Friends' streaks
+   below everything. Spanning the right column across both rows lets the left
+   column stack, so the two sides end together and the void is gone. Placement
+   is desktop-only; on one column the cards fall back to source order. */
+.habits-grid > .habits-today { grid-column: 1; grid-row: 1; }
+.habits-grid > .right-panel { grid-column: 2; grid-row: 1 / span 2; }
+.habits-grid > .habits-social { grid-column: 1; grid-row: 2; }
+
+.right-panel { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+
+.today-list { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.habit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  transition: border-color var(--speed) var(--ease);
+}
+
+.habit-row:hover { border-color: var(--border-strong); }
+.habit-row.is-done { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+
+.habit-checkbox {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: transparent;
+  flex-shrink: 0;
+  transition: background var(--speed) var(--ease);
+}
+
+.habit-checkbox.checked { background: var(--success); border-color: var(--success); color: var(--accent-contrast); }
+.habit-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.habit-name { font-size: 13.5px; font-weight: 550; overflow-wrap: anywhere; }
+.habit-sub { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 11.5px; color: var(--text-muted); }
+.habit-side { display: flex; align-items: center; gap: var(--s-3); flex-shrink: 0; }
+
 .streak-badge {
   display: inline-flex;
   align-items: baseline;
@@ -309,22 +381,329 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .state-frozen { color: var(--info); }
 .state-broken { color: var(--text-subtle); }
 
+.analytics-list { display: flex; flex-direction: column; }
+
+.analytics-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.analytics-list > :first-child { border-top: none; }
+.analytics-card > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.analytics-trend strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.month-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
+
+.month-weekdays,
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.month-weekdays {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  color: var(--text-subtle);
+  text-align: center;
+  font-weight: 600;
+}
+
+.month-cell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 11px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.month-empty { background: transparent; }
+/* A logged day used --success (#e5e5e5), which turned a good week into a block
+   of white tiles loud enough to pull the eye off the rest of the page. */
+.month-done { background: var(--heat-4); color: var(--accent-contrast); font-weight: 600; }
+/* Today is a ring with bold text, readable whether or not it is ticked yet.
+   Days still to come fade back so the month reads as "so far". */
+.month-today { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); font-weight: 700; }
+.month-done.month-today { box-shadow: inset 0 0 0 2px var(--heat-4), inset 0 0 0 4px var(--bg); color: var(--accent-contrast); }
+.month-future { background: transparent; border: 1px solid var(--border); color: var(--text-subtle); opacity: 0.7; }
+
 /* =========================================================================
-/* A friend's face, wherever one appears (Focus, Friends, streak lists). */
-.friend-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+   FINANCE
+   ========================================================================= */
+.finance-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+
+.finance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.finance-left,
+.finance-right { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+
+.add-transaction { display: flex; flex-direction: column; gap: var(--s-3); }
+
+.transaction-type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.transaction-type-toggle button {
+  min-height: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.transaction-type-toggle button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--border);
+}
+
+.category-breakdown ul,
+.recent-transactions ul { list-style: none; }
+.category-breakdown li:first-child,
+.recent-transactions li:first-child { border-top: none; }
+
+.chart-toggle { display: flex; gap: var(--s-2); }
+.chart-card { min-width: 0; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-3); }
+
+/* A 200px donut centred in a 1000px card leaves most of the card empty and the
+   key stranded underneath it. Setting the key alongside uses the width the card
+   already has and takes about 60px of height out of the panel. */
+.pie-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+}
+
+.pie-layout > .chart-shell { flex: 1 1 0; min-width: 0; }
+
+.pie-layout > .chart-legend {
+  flex: 0 0 auto;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-top: 0;
+}
+
+/* Below this the two no longer sit side by side without squeezing the donut. */
+@media (max-width: 760px) {
+  .pie-layout { flex-direction: column; align-items: stretch; gap: var(--s-3); }
+  .pie-layout > .chart-legend { flex-direction: row; flex-wrap: wrap; }
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.legend-swatch { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+.history-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--s-2);
+}
+
+.row-actions { display: flex; gap: var(--s-1); justify-content: flex-end; }
+
+/* =========================================================================
+   PLANNER
+   ========================================================================= */
+.board-page { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+
+.board-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.planner-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+.planner-subtitle { font-size: 13px; color: var(--text-muted); }
+
+.week-nav { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+
+.week-nav button {
+  min-width: 34px;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-soft);
+  border-radius: var(--r-sm);
   border: 1px solid var(--border);
-  font-weight: 600;
-  flex-shrink: 0;
+  background: var(--surface);
+  color: var(--text-muted);
 }
 
-.friend-avatar-image { object-fit: cover; }
+.week-nav button:hover { background: var(--surface-hover); color: var(--text); }
+.week-nav span { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+
+.autoplan-trigger {
+  padding: 0 var(--s-4);
+  min-height: 34px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.autoplan-trigger:hover { background: var(--surface-hover); }
+.planner-meta { display: flex; }
+.planner-progress-card { flex: 1; display: flex; flex-direction: column; gap: var(--s-2); }
+
+.week-grid-wrap { overflow-x: auto; }
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  gap: var(--s-2);
+  /* Stretch, not start: a week is one band, and seven columns ending at seven
+     different heights read as a broken row rather than as a lighter Thursday. */
+  align-items: stretch;
+}
+
+.day-column {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-height: 190px;
+  min-width: 0;
+}
+
+.today-column { border-color: var(--info); }
+
+/* The name side carries a "Today" pill and a count, and with both present it
+   outgrew the column and pushed the date onto the card's border. It is the part
+   that can give way, so it shrinks and the date keeps its place. */
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.day-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+/* A day column is 155px and the header has to hold a name, a "Today" marker, a
+   task count and the date. Full-size pills came to 122px of the 108 available,
+   so the count was being cut in half. They are compact here, and the row is
+   allowed to wrap: if a day ever carries a wider count it drops to a second
+   line rather than clipping. */
+.day-header { flex-wrap: wrap; row-gap: var(--s-1); }
+
+.day-name .today-pill,
+.day-name .task-dot {
+  padding: 1px 5px;
+  gap: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.01em;
+}
+
+.day-date { font-size: 15px; font-weight: 650; flex: none; }
+.day-body { display: flex; flex-direction: column; gap: var(--s-2); flex: 1; }
+
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--s-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: 13px;
+}
+
+.task-card:hover { border-color: var(--border-strong); }
+.task-dragging { opacity: 0.45; }
+.task-completed .task-title { text-decoration: line-through; color: var(--text-subtle); }
+.task-main { display: flex; align-items: center; gap: var(--s-2); flex: 1; min-width: 0; }
+.task-checkbox { accent-color: var(--success); width: 18px; height: 18px; flex-shrink: 0; }
+/* flex: 1 so the title owns whatever the checkbox leaves, rather than
+   shrink-wrapping and letting the row's spare width go nowhere. */
+.task-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.planner-task-title-button { flex: 1; text-align: left; }
+/* `anywhere` breaks at any character, which turned "Groceries run" into
+   "Grocerie / s run" as soon as the column narrowed. `break-word` wraps between
+   words and only splits one that could not fit on a line by itself. */
+.task-card .task-title { overflow-wrap: break-word; }
+.completed-block { display: flex; flex-direction: column; gap: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--border); }
+.completed-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-subtle); font-weight: 600; }
+.inline-add-row { display: flex; gap: var(--s-2); }
+.inline-save { padding: 0 var(--s-3); border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; }
+/* One per day column, so it is a repeated affordance rather than the page's
+   primary action — filled, it made a row of seven white slabs the loudest thing
+   on the screen. Quiet at rest, and it firms up under the pointer. */
+.add-task {
+  width: 100%;
+  justify-content: center;
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-muted);
+  font-weight: 550;
+}
+
+.add-task:hover {
+  background: var(--surface-2);
+  border-style: solid;
+  color: var(--text);
+}
+.empty-day { text-align: center; padding: var(--s-4) 0; font-size: 12px; }
+
+/* =========================================================================
+   FRIENDS
+   ========================================================================= */
+.friends-handle-card { display: flex; flex-direction: column; gap: var(--s-2); }
+.friends-copy { flex-shrink: 0; }
+/* 1180px, like every other page. At 1000 the column was narrower than the rest
+   of the app, so moving between Friends and anything else shifted the whole
+   page sideways under the reader. */
+.friends-page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+.friends-subtitle { font-size: 13px; color: var(--text-muted); }
+.friends-muted { color: var(--text-muted); font-size: 13px; }
+.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-4); }
+.friends-field-row { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3); flex-wrap: wrap; }
+.friends-at { color: var(--text-muted); }
+.friends-input { flex: 1; min-width: 150px; }
+.friends-share-grid { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
+.friends-share-row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.friends-share-row .friends-muted { min-width: 84px; }
 
 .friends-code {
   flex: 1;
@@ -339,157 +718,193 @@ button, a { -webkit-tap-highlight-color: transparent; }
   overflow-wrap: anywhere;
 }
 
-/* The error line under a form. */
-.login-error { font-size: 12.5px; color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+.friends-code-link { letter-spacing: 0; font-size: 11.5px; }
+.friends-mode-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+
+.friends-result-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  flex-wrap: wrap;
+}
+
+.friends-result-meta { flex: 1; min-width: 120px; display: flex; flex-direction: column; }
+.friends-result-meta small { color: var(--text-muted); }
+.friends-request-list { display: flex; flex-direction: column; }
+
+.friend-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.friend-avatar-image { object-fit: cover; }
+.friends-list { display: flex; flex-direction: column; gap: var(--s-3); }
+.friend-card { border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-4); }
+.friend-card-header { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-2); flex-wrap: wrap; }
+.friend-headline { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
+.friend-habit-list { display: flex; flex-direction: column; margin-top: var(--s-2); }
+.friend-habit-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.friend-habit-title { flex: 1; min-width: 110px; }
+.friend-habit-rate { color: var(--text-muted); min-width: 38px; text-align: right; }
+.friend-habit-streak { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.friends-status {
+  font-size: 13px;
+  color: var(--text);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+/* One tap opens a friend: the summary sits on the button, the habits and
+   Remove behind it, so a long list scans as names and streaks. */
+.friend-card { padding: 0; overflow: hidden; }
+.friend-card-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.friend-card-toggle .friends-result-meta { min-width: 0; }
+.friend-card-toggle .friends-result-meta > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.friend-card-chevron { flex-shrink: 0; color: var(--text-muted); transition: transform var(--speed) var(--ease); }
+.friend-card.is-open .friend-card-chevron { transform: rotate(180deg); }
+.friend-card-body { padding: 0 var(--s-4) var(--s-3); }
+.friend-card-foot { display: flex; justify-content: flex-end; padding-top: var(--s-3); }
+
+.friends-filter { position: relative; display: flex; align-items: center; margin-bottom: var(--s-3); }
+.friends-filter > svg { position: absolute; left: var(--s-3); color: var(--text-muted); pointer-events: none; }
+.friends-filter .friends-input { padding-left: calc(var(--s-3) * 2 + 14px); }
+
+.friends-empty-state { display: flex; flex-direction: column; gap: var(--s-3); }
+.friends-empty-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* =========================================================================
-   OVERLAYS — quick capture, assistant, auto-planner, confirm dialogs
+   PROFILE
    ========================================================================= */
-.quickcap-overlay,
-.assistant-overlay,
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background: var(--overlay);
-  backdrop-filter: blur(2px);
+.profile-page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
+.profile-card { display: flex; flex-direction: column; gap: var(--s-4); }
+.profile-row { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+
+.profile-photo {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.profile-photo-fallback {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--s-4);
+  background: var(--accent-soft);
+  font-size: 22px;
+  font-weight: 600;
 }
 
-.quickcap-popup,
-.assistant-popup,
-.modal-card {
+.profile-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile-meta p { color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
+.profile-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.profile-data-copy { font-size: 13px; color: var(--text-muted); }
+.profile-status { font-size: 13px; color: var(--text-muted); }
+.profile-status.is-error { color: var(--danger); }
+.profile-status.is-success { color: var(--success); }
+
+.import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+}
+
+.import-row { display: flex; justify-content: space-between; gap: var(--s-3); font-size: 13px; }
+
+/* =========================================================================
+   LOGIN
+   ========================================================================= */
+.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--s-5); }
+
+.login-card {
   width: 100%;
-  max-width: 440px;
-  max-height: 86vh;
-  overflow-y: auto;
+  max-width: 380px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: var(--s-5);
+  padding: var(--s-8) var(--s-6);
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
+  gap: var(--s-4);
   box-shadow: var(--shadow);
 }
 
-.assistant-popup { max-width: 520px; }
+.login-card .brand { justify-content: center; padding-bottom: var(--s-2); }
+.login-card > p { text-align: center; color: var(--text-muted); font-size: 13px; }
+.login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 
-.quickcap-header,
-.assistant-popup-header,
-.modal-head {
+.login-tabs button {
+  min-height: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.login-tabs button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.login-google { width: 100%; }
+.login-divider { height: 1px; background: var(--border); }
+.login-card label { display: flex; flex-direction: column; gap: var(--s-1); font-size: 12px; font-weight: 550; color: var(--text-muted); }
+.login-primary { width: 100%; }
+.login-link { align-self: center; background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; font-weight: 550; color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.login-link:hover { color: var(--text); }
+.login-forgot { align-self: flex-end; margin-top: calc(var(--s-1) * -1); }
+.login-note { font-size: 12.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+.login-error { font-size: 12.5px; color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+
+.autoplan-muted,
+.autoplan-status { font-size: 12.5px; color: var(--text-muted); }
+
+.autoplan-status { color: var(--warning); }
+.autoplan-list { display: flex; flex-direction: column; gap: var(--s-2); max-height: 300px; overflow-y: auto; }
+
+.autoplan-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
-}
-
-.quickcap-close,
-.assistant-close-btn,
-.autoplan-close {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.quickcap-close:hover,
-.assistant-close-btn:hover,
-.autoplan-close:hover { background: var(--surface-hover); color: var(--text); }
-
-.quickcap-fab,
-.assistant-launch-btn {
-  position: fixed;
-  right: var(--s-6);
-  bottom: var(--s-6);
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow);
-  z-index: 50;
-}
-
-.quickcap-fab:hover { transform: translateY(-1px); }
-
-.assistant-launch-btn {
-  position: static;
-  width: 100%;
-  height: auto;
-  min-height: 38px;
-  border-radius: var(--r-sm);
-  gap: var(--s-2);
-  font-size: 13.5px;
-  font-weight: 550;
-  margin-top: var(--s-2);
-}
-
-.quickcap-muted,
-.assistant-muted,
-.quickcap-status,
-.assistant-status,
-.quickcap-clarify { font-size: 12.5px; color: var(--text-muted); }
-
-.quickcap-status,
-.assistant-status { color: var(--warning); }
-
-.quickcap-confirm { display: flex; flex-direction: column; gap: var(--s-3); }
-.quickcap-type-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.quickcap-field-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.quickcap-field-row > * { flex: 1; min-width: 120px; }
-.quickcap-amount { max-width: 140px; }
-
-.quickcap-cta-row,
-.assistant-cta-row,
-.modal-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-
-.quickcap-primary,
-.assistant-apply-btn {
-  flex: 1;
-  min-height: 38px;
-  border-radius: var(--r-sm);
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: var(--accent-contrast);
-  font-weight: 600;
-  font-size: 13.5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-2);
-}
-
-.quickcap-secondary {
-  min-height: 38px;
-  padding: 0 var(--s-4);
-  border-radius: var(--r-sm);
+  padding: var(--s-2) var(--s-3);
   border: 1px solid var(--border);
-  background: var(--surface-2);
-  font-size: 13.5px;
+  border-radius: var(--r-sm);
 }
 
-.quickcap-primary:disabled,
-.quickcap-secondary:disabled,
-.assistant-apply-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.assistant-quick-actions { display: flex; flex-direction: column; gap: var(--s-2); }
-.assistant-response { display: flex; flex-direction: column; gap: var(--s-3); }
-.assistant-summary { font-size: 13.5px; }
-.assistant-motivation { font-size: 12.5px; color: var(--text-muted); font-style: italic; }
-.assistant-action-list { display: flex; flex-direction: column; gap: var(--s-2); max-height: 300px; overflow-y: auto; }
-
+.autoplan-item small { display: block; color: var(--text-muted); font-size: 11.5px; }
 .autoplan-remove { color: var(--text-subtle); }
 .autoplan-remove:hover { color: var(--danger); }
+.autoplan-summary { font-size: 13px; }
 
 /* =========================================================================
    CHARTS — recharts surfaces inherit tokens rather than hardcoding
@@ -513,7 +928,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* =========================================================================
    SCROLLABLE LISTS — a long list scrolls inside its card instead of
-   stretching the page, which is what made planner columns grow
+   stretching the page, which is what made planner and kanban columns grow
    without limit.
    ========================================================================= */
 .is-scrollable {
@@ -521,6 +936,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   overscroll-behavior: contain;
 }
 
+.column-list.is-scrollable { max-height: min(58vh, 560px); padding-right: 2px; }
+.day-body.is-scrollable { max-height: min(46vh, 420px); padding-right: 2px; }
+.today-list.is-scrollable { max-height: min(56vh, 520px); padding-right: 2px; }
+.analytics-list.is-scrollable { max-height: 300px; padding-right: 2px; }
+.friends-list.is-scrollable { max-height: min(60vh, 620px); padding-right: 2px; }
+.friends-request-list.is-scrollable { max-height: 280px; padding-right: 2px; }
 
 /* A restrained scrollbar so a scrolling card still looks like a card. */
 .is-scrollable::-webkit-scrollbar { width: 8px; }
@@ -533,6 +954,31 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .is-scrollable::-webkit-scrollbar-thumb:hover { background: var(--text-subtle); background-clip: content-box; }
 .is-scrollable { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+.show-more { width: 100%; margin-top: var(--s-3); }
+
+/* =========================================================================
+   CLICKABLE DASHBOARD — a metric links to the page it came from
+   ========================================================================= */
+.stat.is-linked,
+.habit-line-row.is-linked,
+.upcoming-plan-row.is-linked {
+  cursor: pointer;
+  transition: border-color var(--speed) var(--ease), background var(--speed) var(--ease),
+    transform var(--speed) var(--ease);
+}
+
+.stat.is-linked:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+
+.habit-line-row.is-linked:hover,
+.upcoming-plan-row.is-linked:hover {
+  background: var(--surface-hover);
+  border-radius: var(--r-sm);
+}
 
 .panel-link {
   color: var(--text-muted);
@@ -580,119 +1026,60 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .error-links .panel-note { display: inline-flex; align-items: center; gap: 6px; }
 
-/* =========================================================================
-   ASSISTANT — staged actions and a chat box that grows with its text
-   ========================================================================= */
-.assistant-input {
-  resize: none;
-  overflow-y: auto;
-  min-height: 40px;
-  max-height: 160px;
-  line-height: 1.45;
-  padding: var(--s-2) var(--s-3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.assistant-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-
-.assistant-action.is-destructive {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.assistant-status { display: flex; align-items: flex-start; gap: 6px; }
-.assistant-summary { overflow-wrap: anywhere; }
-
-/* Icon-only launcher for the collapsed rail. */
-.assistant-launch-btn.is-icon {
-  width: 38px;
-  min-height: 38px;
-  padding: 0;
-  margin: var(--s-2) auto 0;
-  justify-content: center;
-}
-
 /* Undated tasks say so rather than showing nothing at all. */
 .date-badge.is-undated { color: var(--text-subtle); border-style: dashed; }
 
-/* Page actions menu ------------------------------------------------------ */
-/* Title and its menu stay on one line even where .page-head stacks. */
-.page-head-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--s-3);
-  width: 100%;
+/* Friends' streaks, embedded on Habits and the dashboard ------------------ */
+.friend-streak-list { display: flex; flex-direction: column; gap: var(--s-3); }
+
+.friend-streak-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--s-3);
 }
 
-.page-menu { position: relative; flex-shrink: 0; }
+.friend-streak-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-1);
+}
 
-.page-menu-trigger {
+.friend-streak-headline {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.friend-streak-headline strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.friend-streak-headline small { font-size: 11px; color: var(--text-subtle); }
+
+/* Friend relationship state ---------------------------------------------- */
+.friends-state-note {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease),
-    border-color var(--speed) var(--ease);
-}
-
-.page-menu-trigger:hover,
-.page-menu-trigger[aria-expanded="true"] {
+  gap: var(--s-1);
+  flex-shrink: 0;
+  padding: 0 var(--s-3);
+  min-height: 30px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
   background: var(--surface-2);
-  border-color: var(--border);
-  color: var(--text);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
 }
 
-.page-menu-panel {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 45;
-  min-width: 232px;
-  max-width: min(280px, calc(100vw - var(--s-8)));
-  padding: var(--s-1);
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow);
+.friends-state-note.is-friends {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
-.page-menu-label {
-  padding: var(--s-2) var(--s-3) var(--s-1);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-subtle);
-}
-
-
-/* Hamburger that replaces the wordmark in the collapsed rail. */
-.sidebar-collapse.is-rail {
-  position: static;
-  width: 38px;
-  height: 38px;
-  margin: 0 auto;
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
+.friends-state-note svg { width: 13px; height: 13px; }
 
 /* =========================================================================
    RESPONSIVE — tablet and phone are laid out, not shrunk
@@ -700,194 +1087,152 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Tablet: sidebar collapses to an overlay drawer, columns halve. */
 @media (max-width: 1024px) {
-  .main-content { padding: var(--s-5); }
-
-  .main-content.with-sidebar { margin-left: 0; padding-top: calc(var(--tap-target) + var(--s-5)); }
-
-  /* Scrolls away with the page instead of floating over every heading. */
-  .nav-toggle { display: inline-flex; position: absolute; }
-  .nav-toggle.is-open { position: fixed; }
 
   /* No inner scrollboxes at touch widths. A capped list inside a page that
      also scrolls traps the gesture: the finger sits over the list, the list
      consumes the swipe, and the page appears stuck. The cap is a desktop
      affordance where a mouse can reach a scrollbar. */
-  .friends-request-list.is-scrollable { max-height: none; overflow: visible; }
+  .column-list.is-scrollable,
+  .today-list.is-scrollable,
+  .friends-list.is-scrollable,
+  .friends-request-list.is-scrollable,
+  .analytics-list.is-scrollable { max-height: none; overflow: visible; }
 
-  .sidebar {
-    transform: translateX(-100%);
-    transition: transform 0.22s var(--ease);
-    box-shadow: var(--shadow);
+  .dash-col-8,
+  .dash-col-6,
+  .dash-col-4 { grid-column: span 12; }
+
+  .habits-grid { grid-template-columns: 1fr; }
+
+  /* Source order again, so Today is still followed by consistency and the
+     calendar rather than by the friends card. */
+  .habits-grid > .habits-today,
+  .habits-grid > .right-panel,
+  .habits-grid > .habits-social {
+    grid-column: auto;
+    grid-row: auto;
   }
-
-  .sidebar.is-open { transform: translateX(0); }
-
-  /* The drawer flows from the top. Pinned to the bottom, the nav block and
-     the Light/Logout pair sat 286px apart on a 412x915 phone — a void in the
-     middle of the panel. Any leftover room now falls below the last control,
-     where it reads as breathing room rather than a gap. Nav rows keep their
-     44px touch target; the space comes out of the padding around them. */
-  .sidebar {
-    justify-content: flex-start;
-    padding: var(--s-3) var(--s-3) var(--s-4);
-    gap: var(--s-3);
-  }
-
-  /* The close button is fixed at the top-left and sits over the drawer, so
-     the wordmark has to start clear of it — otherwise "U.Do" reads "J.Do". */
-  .sidebar .brand {
-    padding-bottom: var(--s-2);
-    padding-left: calc(var(--tap-target) + var(--s-2));
-  }
-  .sidebar .sidebar-profile { margin-bottom: var(--s-1); }
-  .sidebar-top { gap: var(--s-1); }
-  .sidebar-bottom { gap: var(--s-2); margin-top: var(--s-2); }
-  .sidebar .assistant-launch-btn { margin-top: var(--s-1); }
-
-  /* The drawer always shows labels; the rail is a desktop affordance. */
-  :root[data-sidebar="collapsed"] .sidebar { width: var(--sidebar-w); padding-inline: var(--s-3); }
-  :root[data-sidebar="collapsed"] .main-content.with-sidebar { margin-left: 0; }
-  .sidebar.is-collapsed .brand-name,
-  .sidebar.is-collapsed .nav-links a span,
-  .sidebar.is-collapsed .logout-btn span,
-  .sidebar.is-collapsed .profile-text,
-  .sidebar.is-collapsed .sidebar-credits { display: revert; }
-  .sidebar-collapse { display: none; }
-
-  .nav-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: var(--overlay);
-    z-index: 39;
-  }
-
+  .finance-grid { grid-template-columns: 1fr; }
+  .kanban-grid { grid-template-columns: 1fr; }
+  .task-compose { grid-template-columns: 1fr 1fr; }
+  .task-compose > input:first-child { grid-column: 1 / -1; }
+  .task-compose > .btn { grid-column: 1 / -1; }
+  .week-grid { grid-template-columns: repeat(7, minmax(140px, 1fr)); }
 }
 
 /* Phone: single column, full-width controls, comfortable touch targets. */
 @media (max-width: 640px) {
-  body { font-size: 14.5px; }
-
-  .main-content { padding: var(--s-4) var(--s-4) calc(76px + env(safe-area-inset-bottom)); }
-  /* Phones have "More" in the bottom bar, so the corner button only appears
-     as the close button while the drawer is open. */
-  .nav-toggle:not(.is-open) { display: none; }
-  .main-content.with-sidebar { padding-top: calc(var(--s-4) + env(safe-area-inset-top, 0px)); }
-
-  .sidebar { width: min(280px, 84vw); }
-
-
-  .page-head { flex-direction: column; align-items: stretch; gap: var(--s-3); }
-
-  .panel,
-  .glass-panel,
-  .wire-card,
-  .card { padding: var(--s-4); border-radius: var(--r-md); }
-
-  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
-  .stat { padding: var(--s-3); }
-  .stat-value { font-size: 18px; }
 
   /* Full-width, thumb-sized controls. */
-  .habits-add-bar { grid-template-columns: 1fr; }
+  .task-compose,
+  .habits-add-bar,
+  .history-filters { grid-template-columns: 1fr; }
 
-  .btn,
-  .button-primary,
-  .button-secondary,
-  input,
-  select,
-  textarea { min-height: var(--tap-target); }
-  /* ...but a checkbox is not a text field: stretching it to 44px is what
-     pushed the planner's titles off their checkboxes. */
-  input[type="checkbox"],
-  input[type="radio"] { min-height: 0; }
+  /* Tasks: title and Add span the row; date/time and priority/repeat pair up,
+     so adding a task is three rows, not six. */
+  .task-compose { grid-template-columns: 1fr 1fr; }
+  .task-compose > input:first-child,
+  .task-compose > .btn { grid-column: 1 / -1; }
+
+  .profile-actions { flex-direction: column; }
+  .profile-actions > * { width: 100%; }
+
+  .transaction-type-toggle button { min-height: var(--tap-target); }
 
   /* Filter rows scroll sideways instead of wrapping into a tall stack. */
-  .friends-mode-row {
+  .tasks-filter-row,
+  .habits-filter-group,
+  .friends-mode-row,
+  .chart-toggle {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
     padding-bottom: 2px;
   }
 
-  .habits-filter-group::-webkit-scrollbar { display: none; }
+  .tasks-filter-row::-webkit-scrollbar,
+  .habits-filter-group::-webkit-scrollbar,
+  .chart-toggle::-webkit-scrollbar { display: none; }
 
-  .chip { min-height: 36px; flex-shrink: 0; }
+  .chip,
+  .friends-mode-pill { min-height: 36px; flex-shrink: 0; }
 
-  /* Header row never stacks: the menu stays beside the title, top-right,
-     far from the bottom-right capture button. */
-  .page-head-row { align-items: flex-start; }
-  .page-menu-trigger { width: var(--tap-target); height: var(--tap-target); }
-  .page-menu-panel { max-width: calc(100vw - var(--s-6)); }
+  /* One day under the next. Side by side at 82vw a phone showed a single day
+     at a time behind a sideways swipe, with the rest of the screen empty. */
+  .week-grid-wrap { overflow-x: visible; }
+  .week-grid { grid-template-columns: 1fr; }
+  .day-column { min-height: 0; }
+  .day-column .empty-day { padding: var(--s-2) 0; }
 
-  .quickcap-fab { right: var(--s-4); bottom: calc(70px + env(safe-area-inset-bottom)); width: 50px; height: 50px; }
-
-  .mobile-bottom-nav {
-    position: fixed;
-    z-index: 45;
-    inset: auto 0 0;
+  /* Header: avatar and name on one line, the streak headline beside them,
+     Remove on its own line at the end. Four ragged lines became two. */
+  .friend-card-header {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    min-height: calc(62px + env(safe-area-inset-bottom));
-    padding: var(--s-2) var(--s-2) calc(var(--s-2) + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
-    border-top: 1px solid var(--border);
-    backdrop-filter: blur(12px);
-  }
-
-  .mobile-bottom-nav a,
-  .mobile-bottom-nav button {
-    min-width: 0;
-    min-height: 44px;
-    display: inline-flex;
-    flex-direction: column;
+    /* The avatar column is pinned. Left as `auto` it sized to the streak
+       headline sharing that column, which pushed the name ~130px right. */
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "avatar   meta     meta"
+      "headline headline remove";
+    gap: var(--s-2);
     align-items: center;
-    justify-content: center;
-    gap: 2px;
-    border-radius: var(--r-sm);
-    color: var(--text-subtle);
-    font-size: 10px;
-    font-weight: 600;
   }
 
-  .mobile-bottom-nav svg { width: 18px; height: 18px; }
-  .mobile-bottom-nav a.active { color: var(--text); background: var(--accent-soft); }
-  .mobile-bottom-nav .mobile-capture { color: var(--text); }
-  .mobile-bottom-nav .mobile-capture svg {
-    width: 18px;
-    height: 18px;
-    padding: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-contrast);
-    box-sizing: content-box;
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--n-950) 18%, transparent);
+  .friend-card-header > .friend-avatar { grid-area: avatar; }
+
+  /* The name gets the whole line. Sharing it with the streak headline left
+     about 110px, which wrapped anything longer than one short word. */
+  .friend-card-header > .friends-result-meta { grid-area: meta; min-width: 0; }
+  .friend-card-header > .friends-result-meta > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .quickcap-overlay,
-  .assistant-overlay,
-  .modal-overlay { align-items: flex-end; padding: 0; }
-
-  /* Sheet-style dialogs: reachable with one thumb. */
-  .quickcap-popup,
-  .assistant-popup,
-  .modal-card {
-    max-width: 100%;
-    max-height: 90vh;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    border-bottom: none;
-    padding-bottom: var(--s-8);
+  .friend-card-header > .friend-headline {
+    grid-area: headline;
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--s-1);
+    white-space: nowrap;
   }
 
-  .quickcap-cta-row,
-  .modal-actions { flex-direction: column-reverse; }
-  .quickcap-cta-row > *,
-  .modal-actions > * { width: 100%; }
+  .friend-card-header > button { grid-area: remove; justify-self: end; min-height: 34px; }
+  .friend-card-header > .friend-headline { justify-self: start; }
 
-}
+  /* Habit row: title and rate on one line, dots and streak under them.
+     Previously title, dots, rate and streak each wrapped to their own line,
+     making a 73px row out of four habits' worth of nothing. */
+  .friend-habit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title rate"
+      "dots  streak";
+    gap: var(--s-1) var(--s-2);
+    align-items: center;
+  }
 
-@media (max-width: 380px) {
-  .stat-grid { grid-template-columns: 1fr; }
+  .friend-habit-title {
+    grid-area: title;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .friend-habit-row .tiny-dots { grid-area: dots; }
+  .friend-habit-rate { grid-area: rate; min-width: 0; }
+  .friend-habit-streak { grid-area: streak; min-width: 0; }
+
+  .day-body.is-scrollable { max-height: 60vh; }
+
+  .month-cell { font-size: 10px; }
+  .activity-cell { width: 10px; height: 10px; }
+
+  .table th:nth-child(3),
+  .table td:nth-child(3) { display: none; }
 }
 
 /* Respect a reduced-motion preference. */
@@ -900,67 +1245,392 @@ button, a { -webkit-tap-highlight-color: transparent; }
     transition-duration: 0.01ms !important;
   }
 }
-
-@media print {
-  .sidebar,
-  .quickcap-fab,
-  .nav-toggle,
-  .mobile-bottom-nav { display: none; }
-  .main-content.with-sidebar { margin-left: 0; }
-}
-
-/* Sprint 1 — calm execution layer ---------------------------------------- */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.eyebrow { color: var(--text-subtle); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.dashboard-greeting { font-size: clamp(28px, 4vw, 38px); font-weight: 650; letter-spacing: -.04em; line-height: 1.1; }
+.dashboard-summary { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dashboard-summary span { padding-inline: 4px; color: var(--text-subtle); }
+.today-panel { padding: var(--s-6); }
+.today-title { font-size: 20px; margin-top: 3px; }
+.today-task-list { display: flex; flex-direction: column; }
+.today-task { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: var(--s-2) 0; border-top: 1px solid var(--border); }
+.today-task-title { flex: 1; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
+.today-check { width: 22px; height: 22px; flex: 0 0 22px; border: 1px solid var(--border-strong); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: transparent; transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease); }
+.today-check:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); transform: scale(1.08); }
+.today-check svg { width: 14px; }
+.today-pill.is-overdue { color: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+.today-empty { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-5) 0; color: var(--text-muted); }
+.today-empty strong { color: var(--text); font-size: 14px; }
+.today-add { display: flex; align-items: center; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--border); color: var(--text-subtle); }
+.today-add input { border: 0; background: transparent; min-width: 0; flex: 1; min-height: 38px; padding: 0; }
+.today-add input:focus { outline: none; }
+.today-add:focus-within { color: var(--text); }
 .page-error { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .page-error div { display: flex; flex-direction: column; gap: 2px; }
 .page-error span { color: var(--text-muted); }
-.skeleton { background: var(--surface-2); border-radius: var(--r-sm); animation: skeleton-pulse 1.6s var(--ease) infinite alternate; }
-.skeleton-title { width: min(340px, 72%); height: 38px; }.skeleton-subtitle { width: min(480px, 90%); height: 16px; }.skeleton-card { min-height: 240px; }
-@keyframes skeleton-pulse { to { opacity: .56; } }
-.command-overlay, .shortcut-overlay { position: fixed; z-index: 150; inset: 0; display: grid; place-items: start center; padding: min(12vh, 110px) var(--s-4) var(--s-4); background: var(--overlay); }
-.command-palette, .shortcuts-dialog { width: min(100%, 620px); background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
-.command-search-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); border-bottom: 1px solid var(--border); color: var(--text-muted); }.command-search-row input { border: 0; background: transparent; padding: 0; min-width: 0; }.command-search-row input:focus { outline: 0; }.command-search-row > svg { flex: 0 0 auto; }
-.command-results { padding: var(--s-2); max-height: min(52vh, 430px); overflow-y: auto; }.command-item { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: var(--s-4); padding: var(--s-3); border-radius: var(--r-sm); color: var(--text-muted); }.command-item span { display: flex; flex-direction: column; gap: 2px; }.command-item strong { color: var(--text); font-size: 13.5px; }.command-item small { font-size: 12px; }.command-item.is-active, .command-item:hover { background: var(--surface-2); color: var(--text); }.command-empty { padding: var(--s-5); text-align: center; color: var(--text-muted); }.command-footer { display: flex; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3); border-top: 1px solid var(--border); color: var(--text-subtle); font-size: 11.5px; } kbd { display: inline-flex; padding: 1px 5px; margin-right: 3px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); color: var(--text); font-family: var(--font-mono); font-size: 10px; }
-.shortcuts-dialog { width: min(100%, 440px); padding: var(--s-5); }.shortcuts-dialog header { display: flex; justify-content: space-between; gap: var(--s-3); align-items: flex-start; }.shortcuts-dialog h2 { margin-top: 3px; }.shortcut-list { margin-top: var(--s-4); display: flex; flex-direction: column; }.shortcut-list p { min-height: 38px; display: flex; align-items: center; gap: var(--s-1); border-top: 1px solid var(--border); color: var(--text-muted); }.shortcut-list span { margin-left: var(--s-2); }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; }}
-@media (max-width: 640px) { .command-overlay, .shortcut-overlay { place-items: end center; padding: 0; }.command-palette, .shortcuts-dialog { border-radius: var(--r-lg) var(--r-lg) 0 0; max-height: 85dvh; }.command-footer { display: none; } }
+@media (prefers-reduced-motion: reduce) { .today-check { transition: none; } }
+@media (max-width: 640px) { .dashboard-greeting { font-size: 29px; }.today-panel { padding: var(--s-4); }.today-task { align-items: flex-start; }.today-task .today-pill, .today-task .priority-tag { margin-top: 2px; }.today-add { flex-wrap: wrap; }.today-add input { min-width: calc(100% - 34px); }.today-add .btn { margin-left: 34px; } }
 
+/* =========================================================================
+   CONSENT + LEGAL
+   ========================================================================= */
 
-.offline-notice {
-  position: fixed;
-  top: calc(var(--s-3) + env(safe-area-inset-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 80;
-  display: inline-flex;
-  align-items: center;
+/* The signup tick. Laid out as a row so the box stays beside the first line of
+   the label rather than centring itself against a wrapped two-line sentence. */
+.consent-check {
+  display: flex;
+  align-items: flex-start;
   gap: var(--s-2);
-  max-width: calc(100vw - var(--s-6) - var(--tap-target) * 2);
-  padding: var(--s-2) var(--s-4);
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 12.5px;
-  line-height: 1.35;
-  white-space: nowrap;
-  box-shadow: var(--shadow);
-  animation: udo-rise 0.25s var(--ease-out);
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+  line-height: var(--lh-body);
+  text-align: left;
+  cursor: pointer;
 }
 
+.consent-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  /* Nudged down to sit on the text baseline instead of the line box top. */
+  margin-top: 3px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
 
-/* Welcome tour — four slides on a new account's first visit. */
-.tour-card { max-width: 380px; text-align: center; align-items: center; gap: var(--s-3); padding: var(--s-6) var(--s-5) var(--s-5); }
-.tour-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 22px; color: var(--text); animation: udo-mark 0.3s var(--ease-spring); }
-.tour-title { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
-.tour-body { color: var(--text-muted); font-size: 14px; line-height: 1.55; max-width: 32ch; }
-.tour-dots { display: flex; gap: 6px; margin: var(--s-2) 0; }
-.tour-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--border-strong); transition: width var(--speed) var(--ease), background var(--speed) var(--ease); }
-.tour-dots span.is-active { width: 18px; background: var(--text); }
-.tour-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); width: 100%; }
-@media (prefers-reduced-motion: reduce) { .tour-icon { animation: none; } }
-.offline-notice > svg { flex-shrink: 0; width: 14px; height: 14px; }
+.consent-check a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A page of prose, not a dashboard: one measured column, generous leading. */
+.legal-body {
+  padding: var(--s-6);
+  max-width: 68ch;
+  display: block;
+}
+
+.legal-body h2 {
+  font-size: var(--t-md);
+  margin: var(--s-6) 0 var(--s-2);
+  color: var(--text);
+}
+
+.legal-body h2:first-of-type {
+  margin-top: 0;
+}
+
+.legal-body h3 {
+  font-size: var(--t-base);
+  font-weight: 600;
+  margin: var(--s-4) 0 var(--s-1);
+  color: var(--text);
+}
+
+.legal-body p {
+  margin: 0 0 var(--s-3);
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.legal-body ul {
+  margin: 0 0 var(--s-3);
+  padding-left: var(--s-5);
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.legal-body li {
+  margin-bottom: var(--s-1);
+}
+
+.legal-body a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-foot {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .legal-body {
+    padding: var(--s-4);
+  }
+}
+
+/* ------------------------------------------------------------- reminders */
+
+.push-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+/* Wraps to its own line on a phone rather than squeezing two time fields and
+   a label into one row. */
+.push-window {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+.push-window-times {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.push-window-note {
+  margin: calc(var(--s-2) * -1) 0 0;
+  font-size: var(--t-xs);
+}
+
+.push-window input[type="time"] {
+  font: inherit;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  padding: 8px var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.push-types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* The box aligns to the first line, not the middle of a wrapped two-line
+   label — the same reason .consent-check nudges its own. */
+.push-type {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  cursor: pointer;
+}
+
+.push-type input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.push-type > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.push-type strong {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.push-type .panel-note {
+  margin: 0;
+  font-size: var(--t-xs);
+}
+
+/* ------------------------------------------------------- repeat controls */
+
+.repeat-days {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}
+
+.repeat-days-label {
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+}
+
+/* Square, so seven of them read as a week rather than as seven buttons. */
+.repeat-day {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--speed) var(--ease), color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease);
+}
+
+.repeat-day:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* Filled, not tinted: the palette has no hue to signal "on" with. */
+.repeat-day[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.repeat-days-note {
+  font-size: var(--t-xs);
+  color: var(--text-subtle);
+}
+
+.repeat-badge {
+  font-size: var(--t-xs);
+  padding: 2px var(--s-2);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------- delete account */
+
+/* What a destructive action takes with it, spelled out before the button. */
+.danger-list {
+  margin: 0;
+  padding-left: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.danger-list li { list-style: disc; }
+
+.danger-zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--border);
+}
+
+.danger-zone .panel-note {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.danger-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  font-size: var(--t-sm);
+  color: var(--text-muted);
+  max-width: 320px;
+}
+
+.danger-field input {
+  font: inherit;
+  font-size: var(--t-base);
+  padding: 9px var(--s-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.danger-field input:disabled {
+  opacity: 0.6;
+}
+
+/* Links inside a card's small print read as links, not as more grey text. */
+.profile-card .panel-note a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Read-and-accept box: the Terms and Privacy Policy, scrolled to the end
+   before the tick unlocks. */
+.agreement { display: flex; flex-direction: column; gap: var(--s-2); text-align: left; }
+
+.agreement-box {
+  max-height: min(42vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  font-size: var(--t-sm);
+}
+
+.agreement-box:focus-visible { outline: 1px solid var(--border-strong); outline-offset: 2px; }
+.agreement-box h2 { font-size: var(--t-sm); margin: var(--s-4) 0 var(--s-1); }
+.agreement-box .agreement-title { font-size: 15px; margin-top: var(--s-1); }
+.agreement-version { margin: 0; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.agreement-rule { border: 0; border-top: 1px solid var(--border); margin: var(--s-5) 0 var(--s-4); }
+.agreement-end { margin: var(--s-4) 0 0; text-align: center; font-size: 12px; color: var(--text-muted); }
+
+.agreement-track { height: 2px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.agreement-track span { display: block; height: 100%; background: var(--text); transition: width 0.15s var(--ease); }
+
+.consent-check.is-locked { cursor: default; opacity: 0.6; }
+.consent-check.is-locked input { cursor: not-allowed; }
+.agreement .consent-check { flex-direction: row; align-items: flex-start; }
+
+/* The day's quote under the greeting: small print, not a banner. */
+.daily-quote { margin: var(--s-2) 0 0; max-width: 62ch; display: flex; flex-direction: column; gap: 2px; }
+.daily-quote blockquote { margin: 0; font-size: var(--t-sm); font-style: italic; color: var(--text-muted); line-height: 1.5; }
+.daily-quote figcaption { font-size: 12px; color: var(--text-muted); opacity: 0.75; }
+.daily-quote figcaption::before { content: "— "; }
+
+/* Finishing a task on Home: the circle fills and the title fades before the
+   row leaves the list. */
+.today-task { transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
+.today-task.is-finishing { opacity: 0.45; transform: translateX(4px); }
+.today-task.is-finishing .today-check { background: var(--text); border-color: var(--text); color: var(--bg); }
+.today-task.is-finishing .today-check > svg { animation: udo-mark 0.26s var(--ease-spring); }
+.today-task.is-finishing .today-task-title { text-decoration: line-through; }
+
+/* Planner items tick the way task cards do. */
+.task-checkbox:checked { animation: udo-tick 0.32s var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .today-task,
+  .today-task.is-finishing .today-check > svg,
+  .task-checkbox:checked { animation: none; transition: none; }
+  .today-task.is-finishing { transform: none; }
+}
+
+/* Weekly review — Sunday and Monday on Home. */
+.weekly-review { display: flex; flex-direction: column; gap: var(--s-3); }
+.weekly-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-3); }
+.weekly-review-title { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin-top: var(--s-1); }
+.weekly-review-close { width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--r-sm); border: 1px solid var(--border); background: transparent; color: var(--text-muted); flex-shrink: 0; }
+.weekly-review-close:hover { color: var(--text); background: var(--surface-hover); }
+.weekly-review-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.weekly-review-stat { display: flex; flex-direction: column; gap: 4px; padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--bg-elevated); min-width: 0; }
+.weekly-review-stat span { font-size: 11.5px; color: var(--text-muted); }
+.weekly-review-stat strong { font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.weekly-review-actions { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+@media (max-width: 640px) { .weekly-review-grid { grid-template-columns: 1fr 1fr; } }
 
 /* =========================================================================
    FOCUS TIMER — Home card (C), mini pill, full screen in two styles
@@ -1234,6 +1904,11 @@ body.is-focusing { overflow: hidden; }
   .focus-style-2 .focus-style button { width: 28px; }
 }
 
+.push-device-note,
+.push-test { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+.push-device-note { padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); }
+.push-test-problem { color: var(--text); }
+
 /* Focus sounds */
 .focus-sound { position: relative; }
 .focus-icon-btn.is-on { color: var(--text); border-color: var(--border-strong); }
@@ -1259,6 +1934,70 @@ body.is-focusing { overflow: hidden; }
 .focus-sound-volume { display: flex; align-items: center; gap: var(--s-3); font-size: 12.5px; color: var(--text-muted); }
 .focus-sound-volume input { flex: 1; accent-color: var(--text); min-height: 0; padding: 0; border: 0; background: transparent; }
 .focus-screen.is-quiet .focus-sound-panel { display: none; }
+
+/* =========================================================================
+   LANDING — what a signed-out visitor sees at /
+   ========================================================================= */
+.landing { min-height: 100dvh; max-width: 1120px; margin: 0 auto; padding: 0 var(--s-5); display: flex; flex-direction: column; }
+.landing-nav { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-5) 0; }
+.landing-nav .brand { padding: 0; }
+.landing-nav-links { display: flex; align-items: center; gap: var(--s-4); }
+.landing-link { font-size: 14px; font-weight: 550; color: var(--text-muted); }
+.landing-link:hover { color: var(--text); }
+
+.landing-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); align-items: center; gap: clamp(32px, 6vw, 80px); padding: clamp(32px, 8vh, 96px) 0 clamp(40px, 8vh, 88px); }
+.landing-hero-copy { display: flex; flex-direction: column; gap: var(--s-4); }
+.landing-title { font-size: clamp(38px, 6vw, 64px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; }
+.landing-sub { font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; color: var(--text-muted); max-width: 52ch; }
+.landing-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-2); }
+.landing-cta .btn { min-height: 48px; padding: 0 var(--s-5); font-size: 15px; }
+.landing-cta-main { gap: var(--s-2); }
+
+/* The hero picture is the real flip clock, in a phone outline. */
+.landing-device { justify-self: center; width: min(100%, 300px); aspect-ratio: 9 / 18.5; padding: 10px; border: 1px solid var(--border-strong); border-radius: 44px; background: var(--bg); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); }
+.landing-device-screen { height: 100%; border-radius: 34px; background: var(--bg); border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.landing-device-label { font-size: 12px; color: var(--text-muted); }
+.landing-caps { text-transform: uppercase; letter-spacing: 0.08em; }
+.landing-flip { --cw: min(170px, 46vw); display: flex; flex-direction: column; gap: calc(var(--cw) * 0.1); }
+
+.landing-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); padding: var(--s-6) 0; border-top: 1px solid var(--border); }
+.landing-feature { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-5); border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.landing-feature-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 17px; margin-bottom: var(--s-1); }
+.landing-feature h2 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+.landing-feature p { font-size: 14px; line-height: 1.55; color: var(--text-muted); }
+
+.landing-trust { display: flex; gap: var(--s-4); align-items: flex-start; padding: var(--s-6); margin: var(--s-4) 0; border: 1px solid var(--border); border-radius: var(--r-lg); }
+.landing-trust > svg { font-size: 22px; flex-shrink: 0; margin-top: 3px; }
+.landing-trust h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; margin-bottom: var(--s-2); }
+.landing-trust p { color: var(--text-muted); line-height: 1.6; max-width: 70ch; }
+.landing-trust a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+.landing-quote { margin: var(--s-6) auto; max-width: 62ch; text-align: center; }
+.landing-quote blockquote { font-size: clamp(18px, 2.4vw, 24px); font-style: italic; line-height: 1.45; letter-spacing: -0.01em; }
+.landing-quote figcaption { margin-top: var(--s-2); font-size: 13px; color: var(--text-muted); }
+.landing-quote figcaption::before { content: "— "; }
+
+.landing-final { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: var(--s-6) 0 var(--s-7, 56px); text-align: center; }
+.landing-final h2 { font-size: clamp(26px, 4vw, 40px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; max-width: 20ch; }
+.landing-final .btn { min-height: 50px; padding: 0 var(--s-6); font-size: 15px; }
+
+.landing-footer { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3); padding: var(--s-5) 0 calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-muted); }
+.landing-footer nav { display: flex; gap: var(--s-4); }
+.landing-footer a:hover { color: var(--text); }
+
+@media (max-width: 860px) {
+  .landing-hero { grid-template-columns: 1fr; text-align: left; }
+  .landing-device { width: min(78vw, 280px); }
+  .landing-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .landing { padding: 0 var(--s-4); }
+  .landing-nav-links { gap: var(--s-3); }
+  .landing-features { grid-template-columns: 1fr; }
+  .landing-cta .btn { flex: 1 1 100%; }
+  .landing-trust { flex-direction: column; padding: var(--s-5); }
+  .landing-footer { flex-direction: column; }
+}
 
 /* Focus page */
 .focus-card-stats { font-size: 11.5px; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
@@ -1291,31 +2030,18 @@ body.is-focusing { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .friends-focusing-dot { animation: none; } .focus-chart-bar i { transition: none; } }
 @media (max-width: 480px) { .focus-chart { gap: 3px; height: 140px; } .focus-chart-value { font-size: 9px; } }
 
-/* A policy update after the first acceptance: a notice, not a wall. */
-.policy-notice {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
-  margin: 0 auto;
-  width: fit-content;
-  max-width: calc(100vw - var(--s-6));
-  z-index: 75;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 13px;
-  animation: udo-rise 0.25s var(--ease-out);
-}
-.policy-notice-link { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 1024px) { .policy-notice { bottom: calc(62px + env(safe-area-inset-bottom, 0px) + var(--s-3)); } }
-
+/* Install U.Do */
+.install-card { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.install-card-icon { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border); flex-shrink: 0; }
+.install-card-copy { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.install-card-actions { display: flex; align-items: center; gap: var(--s-2); }
+.install-inline { margin-top: var(--s-1); }
+.install-guide { gap: var(--s-4); }
+.install-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-4); }
+.install-steps li { display: flex; gap: var(--s-3); align-items: flex-start; }
+.install-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.install-step-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--border-strong); font-size: 20px; color: var(--text); }
+.install-step-add { font-size: 13px; font-weight: 700; color: var(--text); }
 .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; border-radius: var(--r-sm); border: 1px solid var(--border); background: transparent; color: var(--text-muted); }
 .icon-btn:hover { color: var(--text); background: var(--surface-hover); }
 
@@ -1340,33 +2066,49 @@ body.is-focusing { overflow: hidden; }
 .exam-flip .flip-card::after { background: var(--surface); }
 
 /* Achievements */
-.badge-toast {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + var(--s-4));
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  width: fit-content;
-  max-width: calc(100vw - var(--s-6));
-  z-index: 190;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-3) var(--s-5) var(--s-3) var(--s-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
-  transform-origin: 50% 0%;
-  animation: badge-flip 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes badge-flip { from { opacity: 0; transform: perspective(600px) rotateX(-80deg); } to { opacity: 1; transform: perspective(600px) rotateX(0); } }
-.badge-toast-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 20px; flex-shrink: 0; }
-.badge-toast-text { display: flex; flex-direction: column; gap: 1px; }
-.badge-toast-text small { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.badge-toast-text strong { font-size: 16px; }
-.badge-toast-text span { font-size: 12.5px; color: var(--text-muted); }
-@media (prefers-reduced-motion: reduce) { .badge-toast { animation: none; } }
+.badge-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+.badge-grid li { display: flex; flex-direction: column; gap: 4px; padding: var(--s-3); border: 1px dashed var(--border); border-radius: var(--r-md); opacity: 0.55; }
+.badge-grid li.is-earned { opacity: 1; border-style: solid; border-color: var(--border-strong); background: var(--surface-2); }
+.badge-grid strong { font-size: 13.5px; }
+.badge-grid small { font-size: 11.5px; color: var(--text-muted); }
+.badge-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 15px; margin-bottom: 4px; }
+.badge-grid li.is-earned .badge-icon { background: var(--text); color: var(--bg); border-color: var(--text); }
+.monthly-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.monthly-change { font-size: 11px; color: var(--text-muted); }
+@media (max-width: 860px) { .monthly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Tasks: one list. A row is the checkbox, the title with one quiet line under
+   it, and delete — nothing else to read past. */
+.task-list-panel { padding: var(--s-2) var(--s-4); }
+.task-list { list-style: none; margin: 0; padding: 0; }
+.task-item { border-bottom: 1px solid var(--border); }
+.task-item:last-child { border-bottom: 0; }
+.task-row { display: flex; align-items: center; gap: var(--s-3); padding: 12px 0; }
+.task-row .task-body { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.task-expand { color: var(--text-subtle); flex-shrink: 0; transition: transform 0.2s var(--ease-out, ease); }
+.task-item.is-open .task-expand { transform: rotate(180deg); }
+.task-steps-count { font-variant-numeric: tabular-nums; }
+.task-steps { padding: 0 0 var(--s-3) 34px; display: flex; flex-direction: column; gap: var(--s-2); }
+.task-steps ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-steps li { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; }
+.task-steps label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-2); font-size: 14px; cursor: pointer; }
+.task-steps input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); flex-shrink: 0; }
+.task-steps li.is-done span { text-decoration: line-through; color: var(--text-subtle); }
+.task-step-remove { background: none; border: 0; color: var(--text-subtle); width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; }
+.task-step-add { display: flex; gap: var(--s-2); }
+.task-step-add input { flex: 1; min-width: 0; }
+.task-row .task-check { width: 22px; height: 22px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+.task-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-body .task-title { margin: 0; font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
+.task-sub { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--text-muted); }
+.task-sub .due-overdue { color: var(--text); font-weight: 600; }
+.task-flag { font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
+.task-row.task-done .task-title { text-decoration: line-through; color: var(--text-subtle); }
+.task-row.task-overdue { box-shadow: inset 3px 0 0 var(--text); padding-left: 10px; margin-left: -10px; }
+.task-row .task-body .task-title { display: block; }
+.task-row .task-delete { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+.task-list-panel .empty-day { padding: var(--s-5) 0; font-size: 13.5px; }
+
 /* Daily focus goal */
 .focus-card-today-wrap { display: flex; align-items: center; gap: var(--s-2); }
 .focus-card-today strong { white-space: nowrap; }
@@ -1390,7 +2132,50 @@ body.is-focusing { overflow: hidden; }
 .leaderboard-list li.is-me .leaderboard-bar i { opacity: 1; }
 .leaderboard-time { font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 64px; text-align: right; }
 
-/* Next class */
+/* Holds the chart's height while the charts library loads, so nothing jumps. */
+.chart-loading { height: 220px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--surface-2), var(--surface-hover), var(--surface-2)); background-size: 200% 100%; animation: chart-shimmer 1.4s ease-in-out infinite; opacity: 0.6; }
+@keyframes chart-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .chart-loading { animation: none; } }
+
+/* Calendar sync */
+.calendar-sync-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.calendar-sync-actions .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.calendar-sync-link { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); }
+.calendar-sync-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
+.calendar-sync .focus-link { padding: 0; cursor: pointer; }
+.calendar-sync > .btn { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+
+/* Revision planner */
+.revision-popup { display: flex; flex-direction: column; gap: var(--s-3); max-height: min(88dvh, 720px); overflow-y: auto; }
+.revision-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.revision-field select, .revision-field input, .revision-field textarea { font-weight: 400; color: var(--text); }
+.revision-field textarea { resize: vertical; min-height: 110px; font: inherit; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); }
+.revision-check { display: flex; align-items: center; gap: var(--s-2); font-size: 13.5px; }
+.revision-check input { width: 18px; height: 18px; accent-color: var(--text); }
+.revision-preview { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-sm); max-height: 240px; overflow-y: auto; }
+.revision-preview li { display: flex; gap: var(--s-3); padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.revision-preview li:last-child { border-bottom: 0; }
+.revision-preview li span { color: var(--text-muted); min-width: 92px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.revision-preview li strong { font-weight: 550; min-width: 0; overflow-wrap: anywhere; }
+
+/* Class timetable */
+.day-class { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-radius: var(--r-sm); border: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--text-muted); }
+.day-class span { font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.day-class strong { color: var(--text); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-class small { margin-left: auto; flex-shrink: 0; }
+.timetable-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.timetable-form .timetable-subject, .timetable-form .timetable-add { grid-column: 1 / -1; }
+.timetable-week { display: flex; flex-direction: column; gap: var(--s-3); }
+.timetable-day { display: flex; flex-direction: column; gap: 4px; }
+.timetable-row { display: flex; align-items: center; gap: var(--s-3); padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.timetable-row:last-child { border-bottom: 0; }
+.timetable-time { color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 92px; }
+.timetable-row strong { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.timetable-room { color: var(--text-muted); font-size: 12.5px; }
+.next-class { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
+.next-class-subject { font-size: 20px; font-weight: 700; }
+.next-class-meta { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; color: var(--text-muted); font-size: 13.5px; }
+
 /* Grade tracker */
 .grades-card { display: flex; flex-direction: column; gap: var(--s-3); }
 .grades-card .panel-head .btn { display: inline-flex; align-items: center; gap: 6px; }
@@ -1416,55 +2201,11 @@ body.is-focusing { overflow: hidden; }
 .focus-card-week-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; width: min(132px, 40%); }
 .focus-card-week-wrap .focus-card-week { width: 100%; }
 .focus-card-week-label { font-size: 11px; color: var(--text-muted); }
-
-/* One-time arrow tips */
-.coach-mark { position: fixed; z-index: 70; width: min(260px, calc(100vw - 24px)); padding: 12px 14px 10px; border-radius: 14px; background: var(--text); color: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); animation: coach-in 0.28s var(--ease-out, ease) both; }
-.coach-mark.is-measuring { visibility: hidden; top: 0; left: 0; }
-.coach-mark p { margin: 0 0 6px; font-size: 14px; font-weight: 600; line-height: 1.35; }
-.coach-mark::after { content: ""; position: absolute; left: calc(var(--arrow-x, 50%) - 8px); width: 16px; height: 16px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
-.coach-mark.is-below::after { top: -6px; }
-.coach-mark.is-above::after { bottom: -6px; }
-.coach-mark-skip { background: none; border: 0; padding: 0; color: inherit; opacity: 0.7; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-[data-tip-active] { outline: 2px solid var(--text); outline-offset: 4px; }
-@keyframes coach-in { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .coach-mark { animation: none; } }
 .focus-card-today span { white-space: nowrap; }
+
+.friends-mutuals { display: block; color: var(--text-muted); font-size: 12px; }
 
 /* The custom length box */
 .focus-custom { display: inline-flex; align-items: center; gap: 4px; cursor: text; }
 .focus-custom input { width: 4.2ch; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; padding: 0; outline: none; -moz-appearance: textfield; }
 .focus-custom input::-webkit-outer-spin-button, .focus-custom input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-
-/* AdSense slot: keep the unit aligned with the page content and the dark UI.
-   The frame and label only appear once an ad has loaded, so an ad blocker or
-   an ad that never arrives leaves nothing behind, not an empty box. The slot
-   stays laid out (never display: none) so AdSense can still measure its width. */
-.adsense-container {
-  max-width: 1180px;
-  margin: 0 auto;
-  text-align: center;
-  overflow: hidden;
-}
-
-.adsense-container:has(ins[data-ad-status="filled"]) {
-  margin-top: var(--s-6);
-  padding: var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-
-.adsense-container:has(ins[data-ad-status="filled"])::before {
-  content: "Advertisement";
-  display: block;
-  margin-bottom: var(--s-2);
-  text-align: left;
-  color: var(--text-subtle);
-  font-size: var(--t-xs);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-}
-
-.adsense-container:has(ins[data-ad-status="unfilled"]) {
-  display: none;
-}

@@ -53,11 +53,11 @@ function AchievementWatcher({ stats, ready }) {
   if (!badge) return null;
 
   return createPortal(
-    <div className="badge-toast" role="status" key={badge.id}>
+    <div className="toast badge-toast" role="status" key={badge.id}>
       <span className="badge-toast-icon">
         <BadgeIcon name={badge.icon} />
       </span>
-      <span className="badge-toast-text">
+      <span className="toast-text">
         <small>Achievement unlocked</small>
         <strong>{badge.title}</strong>
         <span>{badge.detail}</span>
