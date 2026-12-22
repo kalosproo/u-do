@@ -1,6 +1,4 @@
-import { Link } from "react-router-dom";
-import { FiArrowLeft } from "react-icons/fi";
-
+import LegalPage from "../components/legal/LegalPage";
 import PrivacyContent from "../components/legal/PrivacyContent";
 import { PRIVACY_POLICY_VERSION, PRIVACY_POLICY_UPDATED } from "../utils/consent";
 
@@ -18,24 +16,9 @@ import { PRIVACY_POLICY_VERSION, PRIVACY_POLICY_UPDATED } from "../utils/consent
  */
 function Privacy() {
   return (
-    <section className="page legal-page">
-      <header className="page-head">
-        <h1 className="page-title">Privacy Policy</h1>
-        <p className="page-sub">
-          Version {PRIVACY_POLICY_VERSION} · Last updated {PRIVACY_POLICY_UPDATED}
-        </p>
-      </header>
-
-      <div className="panel legal-body">
-        <PrivacyContent />
-
-        <div className="toolbar legal-foot">
-          <Link to="/" className="btn">
-            <FiArrowLeft /> Back to U.Do
-          </Link>
-        </div>
-      </div>
-    </section>
+    <LegalPage title="Privacy Policy" version={PRIVACY_POLICY_VERSION} updated={PRIVACY_POLICY_UPDATED}>
+      <PrivacyContent />
+    </LegalPage>
   );
 }
 

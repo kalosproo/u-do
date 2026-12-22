@@ -51,7 +51,8 @@ function PrivacyContent() {
         A display name, a username, an invite code and a profile picture, which other
         signed-in people can see so that search and invite links work. If you add
         friends, they can additionally see a summary of your habits: their names, your
-        streaks and your completion rates. While you run a focus session they can also
+        streaks, your completion rates, which of the last seven days you kept them, and
+        when you last checked in. While you run a focus session they can also
         see that you are focusing and how long is left, and the leaderboard shows them
         your total focus time this week. They never see what you are studying, and you
         can turn both off on the Focus page. They can see which achievement

@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { FiArrowLeft, FiCompass } from "react-icons/fi";
+
+import "../styles/notfound.css";
 
 const LINKS = [
-  ["/", "Dashboard"],
   ["/tasks", "Tasks"],
-  ["/habits", "Habits"],
   ["/planner", "Planner"],
+  ["/habits", "Habits"],
+  ["/focus", "Focus"],
   ["/finance", "Finance"],
   ["/friends", "Friends"],
 ];
@@ -15,31 +16,25 @@ function NotFound() {
   const location = useLocation();
 
   return (
-    <section className="page error-page">
-      <div className="panel error-card">
-        <span className="error-code">404</span>
-        <h1 className="page-title">This page doesn&apos;t exist</h1>
+    <section className="page lost">
+      <p className="lost-code" aria-hidden="true">404</p>
+
+      <div className="lost-ground">
+        <h1 className="page-title">There&apos;s no page here</h1>
         <p className="page-sub">
-          Nothing is served at <code className="friends-code">{location.pathname}</code>. It may have
-          been renamed, or the link was mistyped.
+          Nothing is served at <code>{location.pathname}</code>. It may have been renamed, or the
+          link was mistyped.
         </p>
-
-        <div className="toolbar">
-          <Link to="/" className="btn btn-primary">
-            <FiArrowLeft /> Back to dashboard
-          </Link>
-        </div>
-
-        <div className="error-links">
-          <span className="panel-note">
-            <FiCompass /> Or jump to:
-          </span>
+        <Link to="/" className="btn btn-primary">
+          Back to Home
+        </Link>
+        <nav className="lost-links" aria-label="Other pages">
           {LINKS.map(([to, label]) => (
-            <Link key={to} to={to} className="chip">
+            <Link key={to} to={to}>
               {label}
             </Link>
           ))}
-        </div>
+        </nav>
       </div>
     </section>
   );

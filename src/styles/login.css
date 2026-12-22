@@ -1,0 +1,39 @@
+/* LOGIN: the view on one side, one calm sheet with the form on the other. */
+.login { min-height: 100dvh; display: grid; grid-template-columns: 1fr minmax(440px, 40vw); }
+
+.login-view { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: var(--s-5) var(--s-10); }
+.login-home { align-self: flex-start; display: flex; align-items: center; min-height: 44px; border-radius: var(--r-sm); }
+.login-home .brand { padding: 0; }
+.login-view h1 { max-width: 12ch; margin-top: clamp(24px, 9vh, 110px); font-size: clamp(44px, 5.8vw, 88px); line-height: 0.97; letter-spacing: -0.045em; font-weight: 650; animation: settle 0.7s var(--ease-out) backwards; }
+
+.login-sheet { display: flex; align-items: safe center; justify-content: center; padding: var(--s-8); border-radius: 32px 0 0 32px; background: var(--surface); box-shadow: var(--shadow-lg); -webkit-backdrop-filter: var(--glass, none); backdrop-filter: var(--glass, none); }
+.login-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: var(--s-4); }
+
+/* Short enough that the tick and the button stay on screen under it. */
+@media (min-width: 861px) { .login .agreement-box { max-height: clamp(170px, calc(100dvh - 590px), 420px); } }
+
+/* Two words, the chosen one underlined: the mode is a heading, not a control strip. */
+.login-tabs { display: flex; gap: var(--s-6); margin-bottom: var(--s-3); }
+.login-tabs button { min-height: 44px; font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.025em; color: var(--text-subtle); background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size var(--speed-slow) var(--ease-out), color var(--speed) var(--ease); }
+.login-tabs button[aria-selected="true"] { color: var(--text); background-size: 100% 2px; }
+
+.login-google, .login-submit { width: 100%; min-height: 50px; font-size: 15px; }
+.login-submit { margin-top: var(--s-2); }
+.login-or { text-align: center; font-size: var(--t-sm); color: var(--text-subtle); }
+.login input:is([type="email"], [type="password"]) { min-height: 50px; }
+.login-intro { font-size: 16px; color: var(--text-muted); }
+.login-password { display: flex; flex-direction: column; align-items: stretch; }
+.login-link { align-self: flex-end; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--r-sm); }
+.login-form > .login-link { align-self: center; }
+.login-note { padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: var(--success-soft); font-size: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .login-link:hover, .login-tabs button:hover { color: var(--text); }
+}
+
+@media (max-width: 860px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-view { position: static; height: auto; padding: var(--s-3) var(--s-5) var(--s-10); }
+  .login-view h1 { max-width: 14ch; margin-top: clamp(20px, 5vh, 56px); font-size: clamp(40px, 11vw, 64px); }
+  .login-sheet { align-items: flex-start; padding: var(--s-6) var(--s-5) calc(var(--s-8) + env(safe-area-inset-bottom, 0px)); border-radius: 28px 28px 0 0; }
+}
