@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { getDocs } from "firebase/firestore";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { FiArrowLeft, FiCheck, FiPlus } from "react-icons/fi";
-import { createTask, normalizeTask, setTaskStatus } from "../services/tasks";
-import { normalizeHabit } from "../services/habits";
+import { Link } from "react-router-dom";
+import { FiCheck, FiPlus } from "react-icons/fi";
+import { createTask, setTaskStatus } from "../services/tasks";
 import { formatDayLabel, formatRelativeDay, todayKey } from "../utils/dateKeys";
 import { quoteFor } from "../utils/quotes";
 import { useAuth } from "../hooks/useAuth";
+import { fetchExpenses } from "../services/finance";
 import { workspaceCollection } from "../services/paths";
 import FriendStreaks from "../components/FriendStreaks";
 
@@ -17,16 +17,11 @@ const TaskBreakdownChart = lazy(() => import("../components/HomeCharts").then((m
 import WeeklyReview from "../components/WeeklyReview";
 import MonthlyReport from "../components/MonthlyReport";
 import FocusCard from "../components/focus/FocusCard";
-import StudyRoom from "../components/focus/StudyRoom";
 import NextClass from "../components/NextClass";
 import InstallCard from "../components/InstallCard";
 import ExamCountdowns from "../components/ExamCountdowns";
 import AchievementWatcher from "../components/AchievementWatcher";
 import { useFocus } from "../hooks/useFocus";
-import { useAdhd } from "../hooks/useAdhd";
-import AdhdHome from "../components/adhd/AdhdHome";
-import { TASKS_CHANGED } from "../utils/adhd";
-import { keepWarm, readWarm } from "../utils/warm";
 import { focusStats } from "../utils/focusStats";
 import { monthlyTotals } from "../utils/financeReport";
 import { formatMoney } from "../utils/money";
@@ -53,30 +48,14 @@ const money = (minor) => formatMoney(minor);
 
 function Home() {
   const { user } = useAuth();
-  const adhd = useAdhd();
-  // In ADHD mode, coming back to Today shows what it showed last time at
-  // once, and refreshes behind it, rather than flashing a loading screen.
-  // Tasks and habits are the same copies the Tasks and Habits screens keep,
-  // so a tick on one screen is already there on the other.
-  const warmUid = adhd?.enabled && user ? user.uid : "";
-  const [warm] = useState(() =>
-    warmUid ? { tasks: readWarm(`${warmUid}:tasks`), habits: readWarm(`${warmUid}:habits`), rest: readWarm(`${warmUid}:home`) } : null
-  );
-  // Tasks are what Today is made of; habits can arrive a moment later.
-  const [loading, setLoading] = useState(() => Boolean(user) && !warm?.tasks);
-  const [tasks, setTasks] = useState(() => warm?.tasks || []);
-  const [plans, setPlans] = useState(() => warm?.rest?.plans || []);
-  const [expenses, setExpenses] = useState(() => warm?.rest?.expenses || []);
-  const [habits, setHabits] = useState(() => warm?.habits || []);
-  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(Boolean(user));
+  const [tasks, setTasks] = useState([]);
+  const [plans, setPlans] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [habits, setHabits] = useState([]);
   const [error, setError] = useState("");
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [savingTask, setSavingTask] = useState(false);
-  // ADHD mode opens on today's picks; "Full view" (/?full=1) shows this page
-  // as usual. Kept in the address, so the dock's Today always comes back.
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const showAll = params.get("full") === "1";
 
   const loadDashboard = useCallback(async () => {
     if (!user) return;
@@ -91,7 +70,8 @@ function Home() {
       const [nextTasks, nextPlans, nextExpenses, nextHabits] = await Promise.all([
         read("tasks"),
         read("planner"),
-        read("expenses"),
+        // Same reader as Finance, so the two never disagree about a row.
+        fetchExpenses(user.uid),
         read("habits"),
       ]);
 
@@ -99,7 +79,6 @@ function Home() {
       setPlans(nextPlans);
       setExpenses(nextExpenses);
       setHabits(nextHabits);
-      setLoaded(true);
       setError("");
     } catch (loadError) {
       setError(loadError?.message || "Couldn't load your dashboard.");
@@ -113,21 +92,6 @@ function Home() {
   useEffect(() => {
     const timer = setTimeout(loadDashboard, 0);
     return () => clearTimeout(timer);
-  }, [loadDashboard]);
-
-  // Kept only once this screen has loaded for itself, so a start from the
-  // Tasks screen's copy never stores empty habits as if they were real.
-  useEffect(() => {
-    if (!warmUid || !loaded) return;
-    keepWarm(`${warmUid}:tasks`, tasks.map(normalizeTask));
-    keepWarm(`${warmUid}:habits`, habits.map(normalizeHabit));
-    keepWarm(`${warmUid}:home`, { plans, expenses });
-  }, [warmUid, loaded, tasks, plans, expenses, habits]);
-
-  // ADHD mode's quick add can add a task from anywhere, this page included.
-  useEffect(() => {
-    window.addEventListener(TASKS_CHANGED, loadDashboard);
-    return () => window.removeEventListener(TASKS_CHANGED, loadDashboard);
   }, [loadDashboard]);
 
   const tasksSummary = useMemo(() => taskStats(tasks), [tasks]);
@@ -202,19 +166,6 @@ function Home() {
     catch (saveError) { setError(saveError?.message || "Couldn't complete that task."); await loadDashboard(); }
   };
 
-  if (loading && adhd?.enabled && !showAll) {
-    return (
-      <section className="adhd-home adhd-home-loading" aria-busy="true" aria-label="Loading today">
-        <div className="adhd-skeleton is-today">
-          <span className="is-line" />
-          <span className="is-title" />
-          <span className="is-tiles" />
-          <span className="is-card" />
-        </div>
-      </section>
-    );
-  }
-
   if (loading) {
     return <section className="dashboard-page dashboard-skeleton" aria-busy="true" aria-label="Loading dashboard">
       <div className="skeleton skeleton-title" /><div className="skeleton skeleton-subtitle" />
@@ -223,30 +174,8 @@ function Home() {
     </section>;
   }
 
-  if (user && adhd?.enabled && !showAll) {
-    return (
-      <>
-        <AchievementWatcher stats={badgeStats} ready />
-        <AdhdHome
-          tasks={tasks}
-          habits={habits}
-          onHabitLogs={(id, logs) => setHabits((items) => items.map((item) => (item.id === id ? { ...item, logs } : item)))}
-          onChanged={loadDashboard}
-          onPatch={(id, patch) => setTasks((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)))}
-          onAdd={(task) => setTasks((items) => (items.some((item) => item.id === task.id) ? items : [...items, task]))}
-          onShowAll={() => navigate("/?full=1")}
-        />
-      </>
-    );
-  }
-
   return (
     <section className="dashboard-page">
-      {adhd?.enabled ? (
-        <button type="button" className="adhd-back" onClick={() => navigate("/")}>
-          <FiArrowLeft aria-hidden="true" /> Back to today
-        </button>
-      ) : null}
       <header className="dashboard-header-block">
         <p className="eyebrow">HOME / OVERVIEW</p>
         <h1 className="dashboard-greeting">{greeting}</h1>
@@ -275,8 +204,6 @@ function Home() {
       {user ? <NextClass /> : null}
 
       <FocusCard />
-
-      <StudyRoom compact />
 
       <ExamCountdowns />
 

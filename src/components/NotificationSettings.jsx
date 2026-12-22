@@ -34,7 +34,7 @@ const TYPES = [
   {
     key: "friends",
     label: "Friends",
-    note: "Friend requests and study room invites, as they happen. Ignores the window.",
+    note: "Friend requests, as they happen. Ignores the window.",
   },
 ];
 

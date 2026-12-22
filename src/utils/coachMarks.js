@@ -6,10 +6,9 @@
 
 export const TIPS = [
   { id: "capture", text: "Add anything in one tap — a task, a plan, a note." },
-  { id: "focus", text: "Start a 25-minute study session." },
+  { id: "focus", text: "Start a 25-minute focus session." },
   { id: "steps", text: "Tap a task to break it into small steps." },
   { id: "revision", text: "Spread your chapters out before an exam." },
-  { id: "room", text: "Study live with friends — one timer for everyone." },
 ];
 
 export const EMPTY_STATE = { seen: [], off: false };
