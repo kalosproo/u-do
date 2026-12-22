@@ -1,0 +1,17 @@
+/* "Install U.Do" on Home, and the iPhone walkthrough. */
+.install-card { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.install-card-icon { width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--r-md); }
+.install-card-copy { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.install-card-actions { display: flex; align-items: center; gap: var(--s-1); }
+@media (max-width: 640px) {
+  .install-card { position: relative; }
+  .install-card-copy { padding-right: var(--s-8); }
+  .install-card-actions .btn-icon { position: absolute; top: var(--s-2); right: var(--s-2); width: var(--tap-target); }
+}
+
+.install-guide { gap: var(--s-5); }
+.install-steps { list-style: none; display: flex; flex-direction: column; gap: var(--s-5); }
+.install-steps li { display: flex; gap: var(--s-4); }
+.install-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.install-step-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700; }
+.install-step-icon svg { font-size: 19px; }

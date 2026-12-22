@@ -3,18 +3,19 @@ import { Link } from "react-router-dom";
 
 import { useAuth } from "../hooks/useAuth";
 import { sendPasswordReset, signOutEverywhere, usesPassword } from "../services/account";
+import SettingRow from "./SettingRow";
 
 const when = (value) => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime())
     ? date.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
-    : "—";
+    : "Not known";
 };
 
 /**
  * What protects this account, and the two controls that matter if it's at
  * risk: a new password and ending every other session. Nothing here is
- * stored by U.Do — it is read straight from the signed-in Firebase user.
+ * stored by U.Do: it is read straight from the signed-in Firebase user.
  */
 function SecurityCard() {
   const { user } = useAuth();
@@ -50,55 +51,57 @@ function SecurityCard() {
   };
 
   return (
-    <article className="panel profile-card">
-      <div className="panel-head">
-        <h3 className="panel-title">Security</h3>
-      </div>
+    <>
+      <dl className="facts">
+        <div>
+          <dt>Signed in with</dt>
+          <dd>{password ? "Email and password" : "Google"}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{user.emailVerified ? "Confirmed" : "Not confirmed"}</dd>
+        </div>
+        <div>
+          <dt>Last sign-in</dt>
+          <dd>{when(user.metadata?.lastSignInTime)}</dd>
+        </div>
+        <div>
+          <dt>Account created</dt>
+          <dd>{when(user.metadata?.creationTime)}</dd>
+        </div>
+      </dl>
 
-      <div className="import-preview">
-        <span className="import-row">
-          <span>Sign-in</span>
-          <strong>{password ? "Email and password" : "Google"}</strong>
-        </span>
-        <span className="import-row">
-          <span>Email</span>
-          <strong>{user.emailVerified ? "Confirmed" : "Not confirmed"}</strong>
-        </span>
-        <span className="import-row">
-          <span>Last sign-in</span>
-          <strong>{when(user.metadata?.lastSignInTime)}</strong>
-        </span>
-        <span className="import-row">
-          <span>Account created</span>
-          <strong>{when(user.metadata?.creationTime)}</strong>
-        </span>
-      </div>
-
-      <p className="profile-data-copy">
-        {password
-          ? "Change your password if you've used it anywhere else or think someone knows it."
-          : "Your password and two-step verification are managed by your Google account."}{" "}
-        If you didn&apos;t sign in somewhere, sign out everywhere, then change your password.
-        U.Do will never ask for your password by email or message.
-      </p>
-
-      <div className="profile-actions">
+      <SettingRow
+        label="Password"
+        help={
+          password
+            ? "Change it if you've used it anywhere else or think someone knows it. U.Do will never ask for it by email or message."
+            : "Your password, two-step verification and picture are managed by your Google account. U.Do will never ask for your password by email or message."
+        }
+      >
         {password ? (
           <button type="button" className="btn" onClick={reset} disabled={busy !== ""}>
             {busy === "reset" ? "Sending…" : "Change password"}
           </button>
         ) : null}
+      </SettingRow>
+
+      <SettingRow
+        label="Every device"
+        help="If you didn't sign in somewhere, sign out everywhere, then change your password."
+      >
         <button type="button" className="btn" onClick={everywhere} disabled={busy !== ""}>
           {busy === "everywhere" ? "Signing out…" : "Sign out everywhere"}
         </button>
-      </div>
+      </SettingRow>
 
-      <p className="panel-note">
-        <Link to="/terms">Terms of Service</Link> · <Link to="/privacy">Privacy Policy</Link>
+      {note.text ? <p className={`setting-status is-${note.tone}`} role="status">{note.text}</p> : null}
+
+      <p className="settings-links">
+        <Link to="/terms">Terms of Service</Link>
+        <Link to="/privacy">Privacy Policy</Link>
       </p>
-
-      {note.text ? <p className={`profile-status is-${note.tone}`}>{note.text}</p> : null}
-    </article>
+    </>
   );
 }
 

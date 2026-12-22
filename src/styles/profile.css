@@ -1,0 +1,134 @@
+/* =========================================================================
+   PROFILE: a person, the ridge they've walked, then settings as plain rows.
+   ========================================================================= */
+
+/* ---- The person --------------------------------------------------------- */
+.person { display: flex; align-items: center; gap: var(--s-6); padding: var(--s-2) 0; }
+.person-photo { width: 104px; height: 104px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--surface); color: var(--accent); font: 600 42px/1 var(--font-display); box-shadow: var(--shadow); }
+.person-text { min-width: 0; color: var(--text-muted); font-size: 15px; overflow-wrap: anywhere; }
+.person-text h1 { margin-bottom: 6px; font-size: var(--t-xl); color: var(--text); }
+
+/* ---- The trail ---------------------------------------------------------- */
+.trail { --land: color-mix(in srgb, var(--ridge-1) 62%, var(--surface)); --rise: 148px; padding: 0; overflow: hidden; }
+.trail .panel-head { align-items: flex-start; flex-wrap: nowrap; margin: 0; padding: var(--s-6) var(--s-6) var(--s-4); }
+.trail-count { white-space: nowrap; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.trail-count strong { margin-right: 6px; font: 600 var(--t-2xl)/1 var(--font-display); letter-spacing: -0.03em; color: var(--text); }
+.climbs { display: flex; }
+.climb { position: relative; flex: var(--n) 1 0; min-width: 0; background: linear-gradient(var(--land), var(--land)) 0 calc(var(--rise) - 1px) / 100% 100% no-repeat; }
+.climb h3 { position: absolute; top: 0; left: var(--s-6); color: var(--text-muted); }
+.climb > svg { display: block; width: 100%; height: var(--rise); overflow: visible; }
+.climb-far { fill: color-mix(in srgb, var(--land) 38%, transparent); }
+.climb-land { fill: var(--land); }
+.climb-ahead, .climb-walked { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.climb-ahead { stroke: var(--n-400); stroke-dasharray: 0 7; }
+.climb-walked { stroke: var(--moss); stroke-width: 3.5; }
+.climb ol { list-style: none; position: relative; display: flex; padding-bottom: var(--s-6); }
+.climb li { flex: 1 1 0; min-width: 0; padding: var(--s-3) 5px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; font-size: var(--t-sm); line-height: 1.3; color: var(--text-muted); }
+.climb li strong { font-weight: 650; text-wrap: balance; }
+.climb li small { font-size: var(--t-xs); text-wrap: balance; font-variant-numeric: tabular-nums; }
+.climb li.is-earned strong { color: var(--text); }
+.waypoint { position: absolute; top: calc((var(--y) - 1) * var(--rise)); display: grid; place-items: center; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%; background: var(--surface); color: var(--text-subtle); font-size: 15px; box-shadow: inset 0 0 0 1.5px var(--n-400); }
+.waypoint::after { content: ""; position: absolute; top: 100%; width: 1px; height: calc((1 - var(--y)) * var(--rise) - 14px); background: color-mix(in srgb, var(--text) 16%, transparent); }
+.is-earned .waypoint { background: var(--moss); color: var(--n-0); box-shadow: 0 0 0 4px color-mix(in srgb, var(--moss) 22%, transparent); }
+.is-earned:last-child .waypoint { background: var(--ochre); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ochre) 24%, transparent); }
+
+/* The trail lights up once, walked from the pass to the last badge earned. */
+@media (prefers-reduced-motion: no-preference) {
+  .climb rect { transition: transform 0.24s linear calc(var(--i) * 0.24s); }
+  .waypoint { transition: background-color 0.4s var(--ease) calc(var(--i) * 0.24s + 0.2s), color 0.4s var(--ease) calc(var(--i) * 0.24s + 0.2s), box-shadow 0.4s var(--ease) calc(var(--i) * 0.24s + 0.2s); }
+}
+
+/* ---- Settings ----------------------------------------------------------- */
+.profile-body { display: grid; grid-template-columns: 184px minmax(0, 1fr); align-items: start; gap: var(--s-8); }
+.profile-groups { min-width: 0; display: flex; flex-direction: column; gap: var(--s-6); }
+.profile-page section[id] { scroll-margin-top: var(--s-6); }
+.profile-nav { position: sticky; top: var(--s-8); display: flex; flex-direction: column; gap: 2px; scroll-target-group: auto; }
+.profile-nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-sm); color: var(--text-muted); font-weight: 600; transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease); }
+.profile-nav a:target-current { background: var(--surface); color: var(--text); }
+.profile-page:not(:has(#plan)) .profile-nav a[href="#plan"] { display: none; }
+@media (hover: hover) and (pointer: fine) { .profile-nav a:hover { color: var(--text); } }
+@media (prefers-reduced-motion: no-preference) { :root:has(.profile-page) { scroll-behavior: smooth; } }
+
+.settings > h2 { margin-bottom: var(--s-2); }
+.setting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-6); padding: 18px 0; border-top: 1px solid var(--border); }
+h2 + .setting { border-top: 0; }
+.settings > :last-child { padding-bottom: 0; }
+label.setting { cursor: pointer; }
+.setting-text { min-width: 0; max-width: 62ch; display: flex; flex-direction: column; gap: 2px; }
+.setting > .setting-text { flex: 1 1 200px; margin-right: auto; }
+.setting-text strong { font-weight: 650; overflow-wrap: anywhere; }
+.setting-set { padding: 10px 0; border-top: 1px solid var(--border); }
+.setting-set .setting { padding: 9px 0; border: 0; }
+.setting-times { display: flex; align-items: center; gap: var(--s-3); font-size: var(--t-sm); color: var(--text-muted); }
+.setting-times input { width: auto; font-variant-numeric: tabular-nums; }
+.setting-wait { padding: 18px 0; }
+.setting-status { padding: 0 0 18px; font-size: var(--t-sm); font-weight: 600; color: var(--text-muted); }
+.setting-status.is-error { color: var(--danger); }
+.setting-status.is-success { color: var(--success); }
+.setting-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.settings > .page-error { margin-bottom: 18px; }
+
+/* On or off: a real checkbox, drawn as a switch. */
+.settings input[type="checkbox"] { appearance: none; flex-shrink: 0; width: 46px; height: 28px; padding: 3px; border-radius: var(--r-pill); background: var(--n-500); cursor: pointer; transition: background-color var(--speed) var(--ease); }
+.settings input[type="checkbox"]::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--n-0); transition: transform var(--speed) var(--ease-out); }
+.settings input[type="checkbox"]:checked { background: var(--accent); }
+.settings input[type="checkbox"]:checked::before { transform: translateX(18px); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-4) var(--s-6); padding: var(--s-3) 0 var(--s-5); }
+.facts dt { font-size: var(--t-xs); font-weight: 600; color: var(--text-subtle); }
+.facts dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+.settings-links { display: flex; gap: var(--s-5); padding-top: var(--s-2); font-size: var(--t-sm); color: var(--text-muted); }
+.settings-links a, .leaving a { text-decoration: underline; text-underline-offset: 3px; }
+
+.import { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-2) 0 var(--s-5); }
+.import .facts { padding: 0; }
+.import .toolbar { width: fit-content; padding: 4px; border-radius: var(--r-md); background: var(--surface-2); }
+.import .facts dd { font: 600 var(--t-lg)/1.2 var(--font-display); }
+
+/* Calendar sync brings its own sheet; inside a group it is one more setting. */
+.settings > .calendar-sync { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: 18px 0 0; border-radius: 0; background: none; box-shadow: none; }
+.settings > .calendar-sync:has(> .btn) { display: grid; grid-template-columns: minmax(0, 62ch) auto; justify-content: space-between; align-items: center; gap: 2px var(--s-6); }
+.settings > .calendar-sync > * { max-width: 100%; }
+.calendar-sync > .btn { grid-area: 1 / 2 / span 2; }
+.setting + .calendar-sync { border-top: 1px solid var(--border); }
+.calendar-sync .panel-head { margin: 0; }
+.calendar-sync .panel-title { font: 650 var(--t-base)/var(--lh-body) var(--font-sans); letter-spacing: 0; }
+.calendar-sync .profile-data-copy, .calendar-sync .profile-status { font-size: var(--t-sm); color: var(--text-muted); }
+
+/* What can't be taken back: last, and further away than anything else. */
+#you { scroll-margin-top: var(--s-10); }
+#leaving { margin-top: var(--s-8); }
+.leaving { display: flex; flex-direction: column; gap: var(--s-4); animation: appear var(--speed-slow) var(--ease); }
+.leaving > p:not([class]) { font-weight: 650; }
+.leaving ul { padding-left: var(--s-5); max-width: 62ch; color: var(--text-muted); }
+.leaving-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 280px)); gap: var(--s-4); }
+
+@media (max-width: 1180px) {
+  .profile-body { grid-template-columns: minmax(0, 1fr); }
+  .profile-nav { display: none; }
+  .climb li { padding-inline: 0; font-size: var(--t-xs); }
+}
+
+/* No room for eleven side by side: the ridge becomes three, one behind the other. */
+@media (max-width: 760px) {
+  .trail { --rise: 100px; }
+  .climb ol { padding-bottom: var(--s-4); }
+  .climbs { flex-direction: column; }
+  .climb li { font-size: var(--t-sm); }
+  .climb + .climb { --land: color-mix(in srgb, var(--ridge-2) 74%, var(--surface)); background-color: color-mix(in srgb, var(--ridge-1) 62%, var(--surface)); }
+  .climb + .climb + .climb { --land: color-mix(in srgb, var(--ridge-3) 80%, var(--surface)); background-color: color-mix(in srgb, var(--ridge-2) 74%, var(--surface)); }
+}
+
+@media (max-width: 640px) {
+  .person { gap: var(--s-4); }
+  .person-photo { width: 76px; height: 76px; font-size: 32px; }
+  .person-text { font-size: 14px; }
+  .trail, .settings { border-radius: 18px; }
+  .settings, .trail .panel-head { padding: 18px; }
+  .climb h3 { left: 18px; }
+  .profile-groups { gap: var(--s-4); }
+  .setting-times { width: 100%; }
+  .setting-times input { flex: 1 1 0; min-width: 0; max-width: 160px; padding: 0 10px; }
+  .settings > .calendar-sync:has(> .btn) { display: flex; gap: var(--s-3); align-items: flex-start; }
+  .setting .btn { min-height: var(--tap-target); }
+}

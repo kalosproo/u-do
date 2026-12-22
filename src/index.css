@@ -599,51 +599,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .friends-empty-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 
 /* =========================================================================
-   PROFILE
-   ========================================================================= */
-.profile-page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-5); }
-.profile-card { display: flex; flex-direction: column; gap: var(--s-4); }
-.profile-row { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
-
-.profile-photo {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.profile-photo-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--accent-soft);
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.profile-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.profile-meta p { color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
-.profile-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.profile-data-copy { font-size: 13px; color: var(--text-muted); }
-.profile-status { font-size: 13px; color: var(--text-muted); }
-.profile-status.is-error { color: var(--danger); }
-.profile-status.is-success { color: var(--success); }
-
-.import-preview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding: var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-elevated);
-}
-
-.import-row { display: flex; justify-content: space-between; gap: var(--s-3); font-size: 13px; }
-
-/* =========================================================================
    LOGIN
    ========================================================================= */
 .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--s-5); }
@@ -1106,43 +1061,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   color: var(--text-subtle);
 }
 
-.page-menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: 100%;
-  min-height: 38px;
-  padding: 0 var(--s-3);
-  border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 550;
-  text-align: left;
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
-}
-
-.page-menu-item svg { width: 15px; height: 15px; flex-shrink: 0; }
-.page-menu-item-text { flex: 1; min-width: 0; }
-
-/* The count is what makes "Clear tasks" honest about its blast radius. */
-.page-menu-item-count {
-  flex-shrink: 0;
-  font-size: 11.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-subtle);
-}
-
-.page-menu-item:hover:not(:disabled) { background: var(--surface-hover); }
-
-.page-menu-item.is-danger { color: var(--danger); }
-.page-menu-item.is-danger:hover:not(:disabled) { background: var(--danger-soft); }
-.page-menu-item.is-danger:hover:not(:disabled) .page-menu-item-count { color: var(--danger); }
-
-.page-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
-
 
 /* Hamburger that replaces the wordmark in the collapsed rail. */
 .sidebar-collapse.is-rail {
@@ -1264,9 +1182,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   input[type="checkbox"],
   input[type="radio"] { min-height: 0; }
 
-  .profile-actions { flex-direction: column; }
-  .profile-actions > * { width: 100%; }
-
   /* Filter rows scroll sideways instead of wrapping into a tall stack. */
   .friends-mode-row {
     flex-wrap: nowrap;
@@ -1292,7 +1207,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .page-head-row { align-items: flex-start; }
   .page-menu-trigger { width: var(--tap-target); height: var(--tap-target); }
   .page-menu-panel { max-width: calc(100vw - var(--s-6)); }
-  .page-menu-item { min-height: var(--tap-target); }
 
   .quickcap-fab { right: var(--s-4); bottom: calc(70px + env(safe-area-inset-bottom)); width: 50px; height: 50px; }
 
@@ -1560,151 +1474,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
     padding: var(--s-4);
   }
 }
-
-/* ------------------------------------------------------------- reminders */
-
-.push-settings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  margin-top: var(--s-4);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--border);
-}
-
-/* Wraps to its own line on a phone rather than squeezing two time fields and
-   a label into one row. */
-.push-window {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-}
-
-.push-window-times {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.push-window-note {
-  margin: calc(var(--s-2) * -1) 0 0;
-  font-size: var(--t-xs);
-}
-
-.push-window input[type="time"] {
-  font: inherit;
-  font-size: var(--t-sm);
-  font-variant-numeric: tabular-nums;
-  padding: 8px var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.push-types {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
-
-/* The box aligns to the first line, not the middle of a wrapped two-line
-   label — the same reason .consent-check nudges its own. */
-.push-type {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s-3);
-  cursor: pointer;
-}
-
-.push-type input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  flex-shrink: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.push-type > span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.push-type strong {
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--text);
-}
-
-.push-type .panel-note {
-  margin: 0;
-  font-size: var(--t-xs);
-}
-
-
-/* --------------------------------------------------------- delete account */
-
-/* What a destructive action takes with it, spelled out before the button. */
-.danger-list {
-  margin: 0;
-  padding-left: var(--s-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.danger-list li { list-style: disc; }
-
-.danger-zone {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  margin-top: var(--s-4);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--border);
-}
-
-.danger-zone .panel-note {
-  margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s-2);
-}
-
-.danger-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  font-size: var(--t-sm);
-  color: var(--text-muted);
-  max-width: 320px;
-}
-
-.danger-field input {
-  font: inherit;
-  font-size: var(--t-base);
-  padding: 9px var(--s-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.danger-field input:disabled {
-  opacity: 0.6;
-}
-
-/* Links inside a card's small print read as links, not as more grey text. */
-.profile-card .panel-note a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Read-and-accept box: the Terms and Privacy Policy, scrolled to the end
    before the tick unlocks. */
@@ -2049,11 +1818,6 @@ body.is-focusing { overflow: hidden; }
   .focus-style-2 .focus-style button { width: 28px; }
 }
 
-.push-device-note,
-.push-test { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
-.push-device-note { padding: var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--r-sm); }
-.push-test-problem { color: var(--text); }
-
 /* Focus sounds */
 .focus-sound { position: relative; }
 .focus-icon-btn.is-on { color: var(--text); border-color: var(--border-strong); }
@@ -2200,18 +1964,6 @@ body.is-focusing { overflow: hidden; }
 .policy-notice-link { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 1024px) { .policy-notice { bottom: calc(62px + env(safe-area-inset-bottom, 0px) + var(--s-3)); } }
 
-/* Install U.Do */
-.install-card { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
-.install-card-icon { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border); flex-shrink: 0; }
-.install-card-copy { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
-.install-card-actions { display: flex; align-items: center; gap: var(--s-2); }
-.install-inline { margin-top: var(--s-1); }
-.install-guide { gap: var(--s-4); }
-.install-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-4); }
-.install-steps li { display: flex; gap: var(--s-3); align-items: flex-start; }
-.install-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
-.install-step-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--border-strong); font-size: 20px; color: var(--text); }
-.install-step-add { font-size: 13px; font-weight: 700; color: var(--text); }
 .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0; border-radius: var(--r-sm); border: 1px solid var(--border); background: transparent; color: var(--text-muted); }
 .icon-btn:hover { color: var(--text); background: var(--surface-hover); }
 
@@ -2236,14 +1988,6 @@ body.is-focusing { overflow: hidden; }
 .exam-flip .flip-card::after { background: var(--surface); }
 
 /* Achievements */
-.badge-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
-.badge-grid li { display: flex; flex-direction: column; gap: 4px; padding: var(--s-3); border: 1px dashed var(--border); border-radius: var(--r-md); opacity: 0.55; }
-.badge-grid li.is-earned { opacity: 1; border-style: solid; border-color: var(--border-strong); background: var(--surface-2); }
-.badge-grid strong { font-size: 13.5px; }
-.badge-grid small { font-size: 11.5px; color: var(--text-muted); }
-.badge-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 15px; margin-bottom: 4px; }
-.badge-grid li.is-earned .badge-icon { background: var(--text); color: var(--bg); border-color: var(--text); }
-
 .badge-toast {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + var(--s-4));
