@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
+import { IN_APP } from "./app/inApp";
 import { useAuth } from "./hooks/useAuth";
 import { useTheme } from "./hooks/useTheme";
 
@@ -28,6 +29,7 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Landing = lazy(() => import("./pages/Landing"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const PhoneApp = IN_APP ? lazy(() => import("./app/PhoneApp")) : null;
 import Sidebar from "./components/Sidebar";
 import SunRidge from "./components/SunRidge";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -83,7 +85,8 @@ function AppLayout() {
             </ErrorBoundary>
           </Suspense>
         </div>
-        <AdSlot enabled={showAds} />
+        {/* AdSense is for websites; its rules don't allow it inside an app. */}
+        <AdSlot enabled={showAds && !IN_APP} />
       </main>
     </>
   );
@@ -99,8 +102,9 @@ function AppRoutes() {
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
 
       {/* Signed out, / is the landing page: what U.Do is and a way in.
-          Signed in, it is Home inside the app shell. */}
-      {user ? null : <Route path="/" element={<Landing />} />}
+          Signed in, it is Home inside the app shell. Someone holding the app
+          already knows what it is, so there it goes straight to the way in. */}
+      {user ? null : <Route path="/" element={IN_APP ? <Navigate to="/login" replace /> : <Landing />} />}
 
       <Route element={<AppLayout />}>
         {/* Browsable signed out: a guest sees the page and is sent to login
@@ -194,6 +198,7 @@ function App() {
               overlays mount to document.body, outside this wrapper, so they still
               sit above it. */}
           <IndexingPolicy />
+          {PhoneApp ? <Suspense fallback={null}><PhoneApp /></Suspense> : null}
           <div className="app-layer">
             <AppRoutes />
           </div>

@@ -11,12 +11,20 @@ const vendorChunk = (id) => {
   return undefined
 }
 
+// AdSense is for websites; its rules don't allow it inside an app.
+const withoutAds = {
+  name: 'without-ads',
+  transformIndexHtml: (html) => html.replace(/<script async src="https:\/\/pagead2[^>]*><\/script>/, ''),
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), mode === 'app' && withoutAds],
   build: {
+    // `--mode app` is the Android app: the same pages, plus src/app.
+    outDir: mode === 'app' ? 'dist-app' : 'dist',
     rollupOptions: {
       output: { manualChunks: vendorChunk },
     },
   },
-})
+}))

@@ -1,89 +1,91 @@
 # Android app
 
-U.Do ships to the Play Store as a **Trusted Web Activity (TWA)**: a small
-Android app that opens https://u-do-sigma.vercel.app full-screen in Chrome,
-with no browser bar. It is Google's supported way to publish a web app.
+U.Do on Android is its own app, not a link to the website. The pages are inside
+it, and the parts a web page can't do are written for the phone, in
+[`android/`](../android):
 
-What that means in practice:
+| Part | Does |
+| --- | --- |
+| `Reminders.java` | Rings the reminders, on the minute, with the app closed and no internet |
+| `FocusService.java` | The focus countdown in the notification shade; keeps the timer's sound playing in the background |
+| `PhonePlugin.java` | What the pages can ask the phone for |
+| `src/app/` | The pages' side of it. Left out of the website's build altogether |
 
-- **No second codebase.** Every website deploy updates the app instantly. No
-  Play Store review for a bug fix.
-- **Push notifications work.** The app delegates them to Chrome, so the
-  reminders U.Do already sends arrive as the app's own notifications.
-- **Sign-in, the AI assistant and offline caching** work exactly as on the
-  web.
+It uses the same Firebase project as the website, so it is the same account and
+the same data.
 
-The whole app is described by one file, [`android/twa-manifest.json`](../android/twa-manifest.json).
-The Android project is generated from it by Bubblewrap, Google's tool for
-TWAs, and is not committed — regenerate it rather than editing it.
+## How reminders reach the phone
 
-## Build it (once, on any computer with Node)
+Whenever tasks, habits, plans, exams or the reminder settings change while the
+app is running, [`phoneReminders.js`](../src/utils/phoneReminders.js) works out
+the coming week and hands it to the phone, which rings each one itself. The
+wording and rhythm are the server's own, from `functions/src/notifications`.
+
+- Something ticked on another device keeps ringing here until the app is next
+  opened. That is why the repeats run only for the day it was last opened;
+  later days get their opening round and the tasks that have a time.
+- Friend requests come from the server, so they don't reach the app yet (see
+  below).
+
+## Build it
+
+Needs Node 24, JDK 21 and the Android SDK (Android Studio installs the last two).
+`.env` needs `VITE_FIREBASE_API_KEY`, as for the website.
 
 ```bash
-npm install -g @bubblewrap/cli
-cd android
-bubblewrap build
+npm ci
+npm run build:app
+cd android && ./gradlew assembleRelease
 ```
 
-The first run offers to download a JDK and the Android SDK into
-`~/.bubblewrap` — say yes. It then asks to **create a signing key** at
-`../../u-do-upload.keystore` (outside the repository, on purpose) and for two
-passwords.
+The app is `android/app/build/outputs/apk/release/app-release.apk`. For the Play
+Store, `./gradlew bundleRelease` makes the `.aab` it asks for.
 
-> **Keep the keystore file and both passwords somewhere safe and private.**
-> Every future update must be signed with this same key. Never commit it —
-> `.gitignore` already refuses `*.keystore`.
+To release an update, raise `versionCode` and `versionName` in
+`android/app/build.gradle` first. A website deploy does not change the app.
 
-You get two files in `android/`:
+### The signing key
 
-| File | Use |
-| --- | --- |
-| `app-release-bundle.aab` | Upload to the Play Store |
-| `app-release-signed.apk` | Install directly on a phone to test |
+Android only installs an update signed with the same key as the app it replaces.
+The key is not in the repository. Put its details in
+`android/keystore.properties`, which git ignores:
 
-## Prove the app and the website belong together
+```
+storeFile=/path/to/u-do-upload.keystore
+password=...
+alias=udo
+```
 
-Without this, Android shows a browser bar at the top of the app.
+> **Keep the key and its password somewhere safe and private.** Without them,
+> nobody can update an installed app: people would have to uninstall it first.
 
-1. After the first build, Bubblewrap writes `android/assetlinks.json`. Copy
-   its contents over [`public/.well-known/assetlinks.json`](../public/.well-known/assetlinks.json)
-   (which is `[]` — "no app linked" — until then).
-2. In the Play Console, open **Test and release → App integrity → App
-   signing** and copy the **SHA-256** of the *app signing key*. Google re-signs
-   Play installs with its own key, so add that one too:
+## Needs the Firebase project's owner
 
-   ```bash
-   bubblewrap fingerprint add <SHA-256 from the Play Console>
-   bubblewrap fingerprint generateAssetLinks
-   ```
+Both need the app registered once: Firebase Console → Project settings → Add app
+→ Android, package `com.rahulmuttukuru.udo`, with the signing key's SHA-1
+(`keytool -list -v -keystore u-do-upload.keystore`).
 
-   and copy the regenerated file over `public/.well-known/assetlinks.json`
-   again.
-3. Deploy the website. Check it is live:
-   https://u-do-sigma.vercel.app/.well-known/assetlinks.json
+- **Sign in with Google.** Google refuses sign-ins from inside an app's pages, so
+  the app needs Google's own Android sign-in. Until then, "Forgot password" gives
+  a Google account a password for the same account.
+- **Friend requests as notifications**, through Firebase Cloud Messaging, which
+  also needs the functions to send to Android.
 
-## Play Store listing — what Google will ask for
+## Left out of the app on purpose
+
+- **Ads.** AdSense is for websites; its rules don't allow it inside an app. AdMob
+  is Google's version for apps.
+- **Buying Pro.** Google Play requires its own billing for that. A plan bought on
+  the website still shows.
+
+## Play Store listing: what Google will ask for
 
 | Asked for | Answer |
 | --- | --- |
 | Privacy policy URL | https://u-do-sigma.vercel.app/privacy |
 | Account deletion | In-app: Profile → Delete account. Web: email the address in the privacy policy's "Who runs U.Do" section. |
-| Data safety | Email, name and photo (from Google sign-in); user content (tasks, habits, plans, finance entries); app activity counts; crash logs (no account id). Data is encrypted in transit; users can delete it. Not sold, not shared for advertising beyond AdSense on the web. |
-| Ads | Yes — AdSense shows on the Free plan. |
+| Data safety | Email and name; user content (tasks, habits, plans, finance entries); app activity counts; crash logs (no account id). Data is encrypted in transit; users can delete it. |
+| Ads | No |
+| Exact alarms (`USE_EXACT_ALARM`) | Task, planner and exam reminders at the time the person set |
+| Foreground service (media playback) | The focus timer's sound and countdown |
 | Target audience | 13+ |
-
-## Updating
-
-- **Website changes:** nothing to do. The app shows the new site immediately.
-- **App changes** (name, icon, colours, shortcuts): edit
-  `android/twa-manifest.json`, raise `appVersionCode` by 1, run
-  `bubblewrap update && bubblewrap build`, upload the new `.aab`.
-
-## Not done here, and why
-
-The app could not be built in the environment it was prepared in: Google's
-Android download server was unreachable there, so the SDK could not be
-installed. The configuration was validated by Bubblewrap and the Android
-project generated from it successfully (target SDK 36, notifications
-enabled); the final compile and signing happen on your machine with the
-commands above.

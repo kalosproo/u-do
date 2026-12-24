@@ -6,6 +6,7 @@ import {
   addToLog,
   breakMinutesFor,
   cleanMinutes,
+  endOfStretch,
   isLongBreak,
   formatClock,
   pruneLog,
@@ -279,19 +280,16 @@ export function FocusProvider({ children }) {
     if (!session || session.paused || remainingOf(session, now) > 0) return;
 
     const timer = setTimeout(() => {
+      const { title, body } = endOfStretch(session);
+      notify(title, body);
       if (session.phase === "focus") {
         record(session.minutes, session.subject);
         buzz([60, 80, 60]);
         const completed = (session.count || 0) + 1;
         const rest = breakMinutesFor(session.minutes, completed);
-        notify(
-          isLongBreak(completed) ? "Four in a row" : "Focus done",
-          isLongBreak(completed) ? `Great run — take a long ${rest}-minute break.` : `Nice — take ${rest} minutes.`
-        );
         setSession({ ...session, phase: "break", count: completed, endsAt: Date.now() + rest * 60_000, breakMinutes: rest, longBreak: isLongBreak(completed), paused: false });
       } else {
         buzz([40, 60, 40]);
-        notify("Break's over", "Ready for the next one?");
         setSession({ ...session, phase: "focus", paused: true, remainingMs: session.minutes * 60_000 });
       }
     }, 0);

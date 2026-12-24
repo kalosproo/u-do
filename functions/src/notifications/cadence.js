@@ -16,7 +16,7 @@
 export const RUN_MINUTES = 30;
 
 /** Matches DEFAULT_LEAD_MINUTES in the app; a task may override it. */
-const DEFAULT_LEAD = 30;
+export const DEFAULT_LEAD = 30;
 
 export const minutesOf = (value, fallback) => {
   const [hour, minute] = String(value || "").split(":").map(Number);

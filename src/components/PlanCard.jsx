@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { IN_APP } from "../app/inApp";
 import { useAuth } from "../hooks/useAuth";
 import { usePlan } from "../hooks/usePlan";
 import { cancelPro, readProOffer, startPro } from "../services/billing";
@@ -8,12 +9,6 @@ import SettingRow from "./SettingRow";
 
 const dateLabel = (date) =>
   date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
-
-// The Android app opens the site with an android-app:// referrer, and a
-// single-page app keeps the first referrer for the whole visit. Google Play
-// requires its own billing for subscriptions bought inside an app, so the
-// app shows the plan but never sells it.
-const inAndroidApp = () => typeof document !== "undefined" && document.referrer.startsWith("android-app://");
 
 /**
  * Plan and upgrade.
@@ -48,7 +43,9 @@ function PlanCard() {
   const shownNote = isPro && note.tone === "pending" ? { tone: "success", text: "You're on Pro. Thanks!" } : note;
 
   if (plan.loading || offer === undefined) return null;
-  const canBuy = Boolean(offer) && !inAndroidApp();
+  // Google Play requires its own billing for subscriptions bought inside an
+  // app, so the app shows the plan but never sells it.
+  const canBuy = Boolean(offer) && !IN_APP;
   if (!isPro && !canBuy) return null;
 
   const upgrade = async () => {

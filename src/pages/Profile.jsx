@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from "react";
+import { IN_APP } from "../app/inApp";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useFocus } from "../hooks/useFocus";
 import { todayKey } from "../utils/dateKeys";
 import { resolveUserPhoto } from "../utils/profilePhoto";
+import { saveFile } from "../utils/saveFile";
 import {
   clearWorkspace,
   exportWorkspace,
@@ -94,16 +96,9 @@ function Profile() {
         data: await exportWorkspace(currentUser.uid),
       };
 
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `u-do-backup-${currentUser.uid}-${todayKey()}.json`;
-      link.click();
-      URL.revokeObjectURL(url);
+      await saveFile(`u-do-backup-${currentUser.uid}-${todayKey()}.json`, JSON.stringify(payload, null, 2), "application/json");
 
-      say("success", "Export complete. Check your downloads.");
+      say("success", IN_APP ? "Your backup is ready." : "Export complete. Check your downloads.");
     } catch (error) {
       say("error", error?.message || "Failed to export your data.");
     } finally {

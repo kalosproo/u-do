@@ -35,6 +35,16 @@ export const breakMinutesFor = (focusMinutes, completed = 0) => {
 };
 
 /** 1499000 → "24:59", 90 minutes → "90:00": always minutes and seconds. Rounds up, so 0.4s left still reads 00:01. */
+/** What to say when this stretch ends. */
+export const endOfStretch = (session) => {
+  if (session.phase === "break") return { title: "Break's over", body: "Ready for the next one?" };
+  const completed = (session.count || 0) + 1;
+  const rest = breakMinutesFor(session.minutes, completed);
+  return isLongBreak(completed)
+    ? { title: "Four in a row", body: `Great run — take a long ${rest}-minute break.` }
+    : { title: "Focus done", body: `Nice — take ${rest} minutes.` };
+};
+
 export const formatClock = (ms) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const pad = (n) => String(n).padStart(2, "0");

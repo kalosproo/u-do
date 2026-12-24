@@ -19,6 +19,7 @@ import {
   totalSpend,
 } from "../utils/financeReport";
 import { formatMoney, fromMinor, parseMinor, readCurrency, sumMinor } from "../utils/money";
+import { saveFile } from "../utils/saveFile";
 import {
   addExpense as addExpenseRecord,
   clearExpenses,
@@ -359,12 +360,7 @@ function Finance() {
       return;
     }
 
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `u-do-finance-${todayKey()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(`u-do-finance-${todayKey()}.csv`, csv, "text/csv;charset=utf-8;").catch(() => say("history", "Couldn't save the file. Try again."));
   };
 
   /* ------------------------------------------------------------------- view */
