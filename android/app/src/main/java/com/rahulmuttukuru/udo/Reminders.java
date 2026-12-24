@@ -85,7 +85,9 @@ public class Reminders extends BroadcastReceiver {
     /** One of each kind in the shade: a newer "Due now" takes the place of the last one, and pops up again. */
     static void show(Context context, JSONObject item) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH);
+        channel.enableVibration(true);
+        manager.createNotificationChannel(channel);
         manager.notify(
             item.optString("tag"),
             0,
