@@ -209,3 +209,11 @@
   .home-year-months, .home-year-days { grid-template-columns: repeat(var(--weeks), 12px); }
   .home-year-days i { aspect-ratio: auto; }
 }
+
+/* Keep the scenery neutral; actionable and earned states carry the accent. */
+:root[data-theme="dark"]:not([data-glass]) .day-arc-sun:not(.is-down) {
+  background: var(--text);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--text) 16%, transparent);
+}
+:root[data-theme="dark"]:not([data-glass]) .tides i.is-out { background: var(--danger); }
+:root[data-theme="dark"]:not([data-glass]) .now-foot a.is-late { color: var(--danger); }
