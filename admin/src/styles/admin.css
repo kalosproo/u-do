@@ -700,6 +700,21 @@ input[type="search"]::placeholder {
   font-size: var(--t-sm);
 }
 
+.gate-card label {
+  display: grid;
+  gap: var(--s-1);
+  align-self: stretch;
+  font-size: var(--t-sm);
+}
+
+.gate-card input {
+  width: 100%;
+}
+
+.gate-card code {
+  overflow-wrap: anywhere;
+}
+
 .gate-card .notice {
   margin: 0;
   align-self: stretch;

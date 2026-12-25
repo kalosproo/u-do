@@ -26,7 +26,8 @@ const anon = env.unauthenticatedContext().firestore();
 // The admin console's identity is a custom claim, so the rules can only be
 // tested with one attached. ADMIN_PHASE1.md flagged these cases as worth
 // adding and never ran them.
-const admin = env.authenticatedContext("admin_uid", { admin: true, adminRole: "owner" }).firestore();
+const admin = env.authenticatedContext("admin_uid", { admin: true, adminRole: "owner", firebase: { sign_in_second_factor: "totp" } }).firestore();
+const passwordOnly = env.authenticatedContext("admin_uid", { admin: true, adminRole: "owner" }).firestore();
 
 let pass = 0, fail = 0;
 const t = async (name, fn) => {
@@ -170,6 +171,11 @@ await t("an admin CANNOT read a person's habits", () => assertFails(getDoc(doc(a
 await t("an admin CANNOT read a person's shared summary", () => assertFails(getDoc(doc(admin,"profiles",ALICE,"shared","summary"))));
 await t("an admin reads activityEvents", () => assertSucceeds(getDoc(doc(admin,"activityEvents","ev1"))));
 await t("a non-admin CANNOT read activityEvents", () => assertFails(getDoc(doc(mallory,"activityEvents","ev1"))));
+await t("an admin who signed in without an authenticator code reads nothing", async () => {
+  await assertFails(getDoc(doc(passwordOnly,"adminAuditLogs","log1")));
+  await assertFails(getDocs(collection(passwordOnly,"payments")));
+  await assertFails(getDoc(doc(passwordOnly,"billing","alice")));
+});
 await t("an admin reads the audit log", () => assertSucceeds(getDoc(doc(admin,"adminAuditLogs","log1"))));
 await t("even an admin CANNOT write the audit log", () =>
   assertFails(setDoc(doc(admin,"adminAuditLogs","log2"),{action:"forged"})));

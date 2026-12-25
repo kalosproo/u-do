@@ -49,5 +49,34 @@ export const formatMoney = (value) => {
 export const shortId = (uid) => (uid ? `${uid.slice(0, 6)}…` : "unknown");
 
 /** A callable's HttpsError, reduced to the sentence worth showing. */
+/** Firebase's sign-in codes, in words. */
+export const signInError = (error) => {
+  switch (error?.code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "That email and password don't match. If you only ever used Google, set a password first.";
+    case "auth/invalid-verification-code":
+      return "That code isn't right or has run out. Type the newest one.";
+    case "auth/user-disabled":
+      return "This account is blocked. Ask an owner.";
+    case "auth/operation-not-allowed":
+      return "Authenticator codes aren't switched on for this Firebase project yet. See docs/ADMIN.md.";
+    case "auth/requires-recent-login":
+    case "auth/user-token-expired":
+    case "auth/totp-challenge-timeout":
+      return "That took too long. Sign in again.";
+    case "auth/invalid-api-key":
+    case "auth/api-key-not-valid-please-pass-a-valid-api-key":
+      return "This deployment's Firebase API key is wrong or missing. Check VITE_FIREBASE_API_KEY.";
+    case "auth/network-request-failed":
+      return "Could not reach Firebase. Check your connection and try again.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Wait a few minutes and try again.";
+    default:
+      return error?.message || "Sign-in failed.";
+  }
+};
+
 export const readableError = (error, fallback) =>
   error?.message || fallback || "Something went wrong.";

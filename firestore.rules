@@ -31,10 +31,13 @@ service cloud.firestore {
     /**
      * Admin status lives in the ID token as a custom claim, which only the
      * Admin SDK can set. There is no email allowlist and no Firestore flag a
-     * client could write to itself.
+     * client could write to itself. It counts only when the sign-in also used
+     * a code from an authenticator app, which Firebase records on the token.
      */
     function isAdmin() {
-      return isSignedIn() && request.auth.token.admin == true;
+      return isSignedIn()
+        && request.auth.token.admin == true
+        && request.auth.token.firebase.get('sign_in_second_factor', '') == 'totp';
     }
 
     /**

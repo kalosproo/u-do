@@ -5,14 +5,15 @@ import { db } from "./src/firebaseAdmin.js";
 import { requirePlanRoom } from "./src/ai/assistant.js";
 import { cancelUserSubscription, setUserDisabled, setUserPlan } from "./src/admin/accounts.js";
 import { seedPlanLimits, updatePlans } from "./src/admin/billing.js";
+import { getAdminIdentity, setAdminClaim } from "./src/admin/claims.js";
 import { createProSubscription } from "./src/billing/razorpay.js";
 import { getAdminUserDetail } from "./src/admin/users.js";
 import { isPro } from "./src/schema/plans.js";
 import { monthKeyFor } from "./src/usage/counters.js";
 const out = []; const check = (n, ok, d = "") => out.push({ n, ok: !!ok, d: typeof d === "string" ? d : JSON.stringify(d) });
 
-const as = (uid, role) => (fn, data = {}) =>
-  fn.run({ auth: { uid, token: { email: `${uid}@example.com`, ...(role ? { admin: true, adminRole: role } : {}) } }, data, rawRequest: { headers: {} } })
+const as = (uid, role, codeUsed = true) => (fn, data = {}) =>
+  fn.run({ auth: { uid, token: { email: `${uid}@example.com`, firebase: { sign_in_second_factor: codeUsed ? "totp" : undefined }, ...(role ? { admin: true, adminRole: role } : {}) } }, data, rawRequest: { headers: {} } })
     .then((value) => ({ value }), (error) => ({ error: error.code || String(error), message: error.message }));
 const owner = as("owner1", "owner"), admin = as("admin1", "admin"), support = as("support1", "support"), nobody = as("someone");
 const plan = async (id) => (await db.collection("planLimits").doc(id).get()).data() || {};
@@ -31,6 +32,12 @@ globalThis.fetch = async (url, init) => {
 await owner(seedPlanLimits);
 let r = await owner(updatePlans, { seller, priceMinor: 9900, limits });
 check("1. no price without Razorpay keys", r.error === "failed-precondition" && (await plan("pro")).priceMinor === null, r);
+for (const [name, fn] of Object.entries({ updatePlans, getAdminUserDetail, setAdminClaim, getAdminIdentity })) {
+  r = await as("owner1", "owner", false)(fn, { targetUid: "x", uid: "x" });
+  check(`1b. an owner who signed in without an authenticator code can't use ${name}`, r.error === "permission-denied" && /authenticator/.test(r.message), r);
+}
+r = await owner(getAdminIdentity);
+check("1c. ...and with one, can", r.value?.role === "owner", r);
 r = await owner(updatePlans, { seller, priceMinor: null, enforced: true, limits });
 check("2. limits can't be turned on while there is nothing to upgrade to", r.error === "failed-precondition" && !(await plan("free")).enforced, r);
 
