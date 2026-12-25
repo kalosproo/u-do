@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { FiCheck } from "react-icons/fi";
+import { FiCheck, FiDownload } from "react-icons/fi";
 
 import BrandLogo from "../components/BrandLogo";
 import FlipCard from "../components/focus/FlipCard";
+import { APK_URL, isIOS } from "../services/install";
 import { todayKey } from "../utils/dateKeys";
 import "../styles/landing.css";
 
@@ -173,9 +174,16 @@ function Landing() {
                 Plan the week, build habits that last, study with a timer that feels like a desk
                 clock, and keep an eye on your money. Free to use, on your phone or laptop.
               </p>
-              <Link to={START} className="btn btn-primary land-start">
-                Get started
-              </Link>
+              <div className="land-ways-in">
+                <Link to={START} className="btn btn-primary land-start">
+                  Get started
+                </Link>
+                {isIOS() ? null : (
+                  <a className="btn land-start" href={APK_URL}>
+                    <FiDownload /> Android app
+                  </a>
+                )}
+              </div>
             </div>
             <SampleDay />
           </div>
