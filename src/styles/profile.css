@@ -43,7 +43,8 @@
 .profile-groups { min-width: 0; display: flex; flex-direction: column; gap: var(--s-6); }
 .profile-page section[id] { scroll-margin-top: var(--s-6); }
 .profile-nav { position: sticky; top: var(--s-8); display: flex; flex-direction: column; gap: 2px; scroll-target-group: auto; }
-.profile-nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-sm); color: var(--text-muted); font-weight: 600; transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease); }
+.profile-nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-sm); color: var(--text-muted); font-weight: 600; }
+/* No fade here: Chrome sets this again on every scrolled frame, which restarts it. */
 .profile-nav a:target-current { background: var(--surface); color: var(--text); }
 .profile-page:not(:has(#plan)) .profile-nav a[href="#plan"] { display: none; }
 @media (hover: hover) and (pointer: fine) { .profile-nav a:hover { color: var(--text); } }
