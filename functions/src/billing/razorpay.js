@@ -78,7 +78,7 @@ export const createRazorpayPlan = async (priceMinor) =>
 
 const proOnSale = async () => {
   const pro = (await db.collection("planLimits").doc(PLAN_IDS.PRO).get()).data() || {};
-  const ready = typeof pro.priceMinor === "number" && pro.priceMinor > 0 && typeof pro.razorpayPlanId === "string" && pro.razorpayPlanId;
+  const ready = typeof pro.priceMinor === "number" && pro.priceMinor > 0 && typeof pro.razorpayPlanId === "string" && pro.razorpayPlanId && pro.seller;
   return ready ? pro : null;
 };
 
@@ -90,6 +90,12 @@ export const createProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, a
   const pro = await proOnSale();
   if (!pro || !KEY_ID.value() || !KEY_SECRET.value()) {
     throw new HttpsError("failed-precondition", "Pro isn't available yet.");
+  }
+
+  // Nobody is charged without having agreed to this exact price, every month.
+  const { agreed, priceMinor, termsVersion } = request.data || {};
+  if (agreed !== true || priceMinor !== pro.priceMinor) {
+    throw new HttpsError("failed-precondition", "Reload the page, check the price, and agree to it first.");
   }
 
   const billing = (await db.collection("billing").doc(uid).get()).data() || {};
@@ -111,6 +117,8 @@ export const createProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, a
       status: "pending",
       provider: "razorpay",
       planId: PLAN_IDS.PRO,
+      // Proof of what they agreed to, and when: createdAt.
+      agreed: { priceMinor, termsVersion: Number.isSafeInteger(termsVersion) ? termsVersion : null },
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });

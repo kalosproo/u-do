@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import PaymentTerms from "./PaymentTerms";
+
 /**
  * The terms text itself, shared by the /terms page and the
  * read-and-accept box, so what people scroll through to agree is exactly
@@ -60,13 +62,7 @@ function TermsContent() {
       </p>
 
       <h2>Pro and payments</h2>
-      <ul>
-        <li>Pro is a subscription paid through Razorpay. It renews automatically each period until you cancel.</li>
-        <li>Cancel any time in <strong>Profile → Plan</strong>. You keep Pro until the end of the period you&apos;ve paid for, and you won&apos;t be charged again.</li>
-        <li>Payments aren&apos;t refunded for part of a period, except where the law requires it or you were charged by mistake — email us within 7 days and we&apos;ll put it right.</li>
-        <li>If the price changes, we&apos;ll tell you before it applies, and never in the middle of a period you&apos;ve paid for.</li>
-        <li>The Free plan shows ads and can limit how much you add. Pro has neither. Reaching a limit never deletes or locks what you already have.</li>
-      </ul>
+      <PaymentTerms />
 
       <h2>Deleting your account</h2>
       <p>
@@ -90,7 +86,9 @@ function TermsContent() {
       <p>
         We may suspend or close an account that breaks these terms or puts other people
         or the service at risk. Where it&apos;s reasonable, we&apos;ll tell you first and
-        give you a chance to export your data.
+        give you a chance to export your data. If we close an account that didn&apos;t
+        break these terms, we refund the part of the month you&apos;ve paid for and
+        didn&apos;t get.
       </p>
 
       <h2>The service itself</h2>
@@ -112,9 +110,11 @@ function TermsContent() {
 
       <h2>Law and contact</h2>
       <p>
-        These terms are governed by the laws of India. Questions, security reports and
-        complaints:{" "}
-        <a href="mailto:muttukururahul@gmail.com">muttukururahul@gmail.com</a>.
+        These terms are governed by the laws of India. Questions and security reports:{" "}
+        <a href="mailto:muttukururahul@gmail.com">muttukururahul@gmail.com</a>. Who sells
+        U.Do, and how to make a complaint, is on the{" "}
+        <Link to="/pricing">pricing, refunds and contact</Link> page. We answer a complaint
+        within 48 hours and settle it within one month.
       </p>
     </>
   );

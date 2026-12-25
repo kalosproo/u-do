@@ -5,6 +5,7 @@ import { db } from "./src/firebaseAdmin.js";
 import { requirePlanRoom } from "./src/ai/assistant.js";
 import { cancelUserSubscription, setUserDisabled, setUserPlan } from "./src/admin/accounts.js";
 import { seedPlanLimits, updatePlans } from "./src/admin/billing.js";
+import { createProSubscription } from "./src/billing/razorpay.js";
 import { getAdminUserDetail } from "./src/admin/users.js";
 import { isPro } from "./src/schema/plans.js";
 import { monthKeyFor } from "./src/usage/counters.js";
@@ -17,6 +18,7 @@ const owner = as("owner1", "owner"), admin = as("admin1", "admin"), support = as
 const plan = async (id) => (await db.collection("planLimits").doc(id).get()).data() || {};
 const billing = async (uid) => (await db.collection("billing").doc(uid).get()).data() || {};
 const limits = { tasksActive: 50, habits: 5, financeEntriesPerMonth: 30, plannerEventsPerMonth: null, aiRequestsPerMonth: 2 };
+const seller = { legalName: "Test Seller", address: "1 Test Road, Testpur 500001", phone: "+91 90000 00000", email: "help@example.com", grievanceOfficer: "Test Officer", auditedOn: "2026-12-25", gstin: "" };
 
 // Razorpay is faked: only what is sent to it is checked.
 const realFetch = globalThis.fetch; const sent = []; let status = 200;
@@ -27,37 +29,50 @@ globalThis.fetch = async (url, init) => {
 };
 
 await owner(seedPlanLimits);
-let r = await owner(updatePlans, { priceMinor: 9900, limits });
+let r = await owner(updatePlans, { seller, priceMinor: 9900, limits });
 check("1. no price without Razorpay keys", r.error === "failed-precondition" && (await plan("pro")).priceMinor === null, r);
-r = await owner(updatePlans, { priceMinor: null, enforced: true, limits });
+r = await owner(updatePlans, { seller, priceMinor: null, enforced: true, limits });
 check("2. limits can't be turned on while there is nothing to upgrade to", r.error === "failed-precondition" && !(await plan("free")).enforced, r);
 
 process.env.RAZORPAY_KEY_ID = "rzp_test_abc"; process.env.RAZORPAY_KEY_SECRET = "s3cret";
 for (const [who, call] of [["an admin", admin], ["support", support], ["a customer", nobody]]) {
-  r = await call(updatePlans, { priceMinor: 100, limits });
+  r = await call(updatePlans, { seller, priceMinor: 100, limits });
   check(`3. ${who} can't change plans`, r.error === "permission-denied" && sent.length === 0, r);
 }
-r = await owner(updatePlans, { priceMinor: 9900, enforced: true, limits });
+for (const [what, bad] of [["nothing", undefined], ...Object.keys(seller).filter((field) => field !== "gstin").map((field) => [`no ${field}`, { ...seller, [field]: " " }]), ["a phone that isn't one", { ...seller, phone: "call me" }], ["an email that isn't one", { ...seller, email: "help" }]]) {
+  r = await owner(updatePlans, { priceMinor: 9900, limits, seller: bad });
+  check(`3b. no sale with ${what} filled in about the seller`, r.error === "failed-precondition" && sent.length === 0, r);
+}
+r = await owner(updatePlans, { seller, priceMinor: 9900, enforced: true, limits });
 let pro = await plan("pro"); let free = await plan("free");
 check("4. a price creates the matching monthly Razorpay plan", sent.length === 1 && sent[0].path === "/v1/plans" && sent[0].body.period === "monthly" && sent[0].body.item.amount === 9900 && sent[0].body.item.currency === "INR", sent);
 check("5. ...and both are saved together, marked as test mode", pro.priceMinor === 9900 && pro.razorpayPlanId === "plan_1" && pro.testMode === true && r.value?.testMode === true, pro);
 check("6. limits and the switch are saved, friends never limited", free.enforced === true && free.limits.habits === 5 && free.limits.plannerEventsPerMonth === null && free.limits.friends === null, free);
-await owner(updatePlans, { priceMinor: 9900, enforced: true, limits: { ...limits, habits: 7 } });
+await owner(updatePlans, { seller, priceMinor: 9900, enforced: true, limits: { ...limits, habits: 7 } });
 check("7. changing only a limit doesn't make another Razorpay plan", sent.length === 1 && (await plan("free")).limits.habits === 7);
 process.env.RAZORPAY_KEY_ID = "rzp_live_abc";
-await owner(updatePlans, { priceMinor: 9900, enforced: true, limits });
+await owner(updatePlans, { seller, priceMinor: 9900, enforced: true, limits });
 pro = await plan("pro");
 check("8. going live makes a new plan under the live keys", sent.length === 2 && pro.razorpayPlanId === "plan_2" && pro.testMode === false, pro);
 status = 500;
-r = await owner(updatePlans, { priceMinor: 19900, enforced: true, limits });
+r = await owner(updatePlans, { seller, priceMinor: 19900, enforced: true, limits });
 check("9. if Razorpay fails, nothing changes", r.error === "unavailable" && (await plan("pro")).priceMinor === 9900, r);
 status = 200;
 for (const bad of [{ priceMinor: 50 }, { priceMinor: 99.5 }, { priceMinor: "9900" }, { priceMinor: 9900, limits: { ...limits, habits: -1 } }, { priceMinor: 9900, limits: {} }]) {
-  r = await owner(updatePlans, { limits, ...bad });
+  r = await owner(updatePlans, { seller, limits, ...bad });
   check(`10. refuses ${JSON.stringify(bad)}`, r.error === "invalid-argument", r);
 }
 await owner(seedPlanLimits);
 free = await plan("free"); pro = await plan("pro");
+check("11b. ...and who sells it", pro.seller?.legalName === "Test Seller" && pro.seller.grievanceOfficer === "Test Officer", pro);
+const before = sent.length;
+for (const [what, data] of [["no agreement", undefined], ["the box unticked", { agreed: false, priceMinor: 9900 }], ["an old price", { agreed: true, priceMinor: 4900 }]]) {
+  r = await nobody(createProSubscription, data);
+  check(`11c. checkout refuses ${what}`, r.error === "failed-precondition" && sent.length === before, r);
+}
+r = await nobody(createProSubscription, { agreed: true, priceMinor: 9900, termsVersion: 2 });
+const agreedTo = (await db.collection("subscriptions").doc(String(r.value?.subscriptionId)).get()).data();
+check("11d. agreeing starts checkout, and keeps what was agreed and when", agreedTo?.agreed?.priceMinor === 9900 && agreedTo.agreed.termsVersion === 2 && agreedTo.uid === "someone" && agreedTo.createdAt, { r, agreedTo });
 check("11. publishing the plan table again keeps what was set", free.enforced === true && free.limits.aiRequestsPerMonth === 2 && pro.priceMinor === 9900 && pro.razorpayPlanId === "plan_2", { free, pro });
 
 const auth = getAuth();

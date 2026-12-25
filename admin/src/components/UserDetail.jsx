@@ -254,7 +254,7 @@ function Actions({ uid, detail, onDone }) {
               data-variant="quiet"
               disabled={busy}
               onClick={() => act(
-                disabled ? `Let ${name} sign in again?` : `Block ${name}? They're signed out within an hour, and any subscription ends now without a refund.`,
+                disabled ? `Let ${name} sign in again?` : `Block ${name}? They're signed out within an hour, and any subscription ends now. If they didn't break the Terms, refund the days they lose in Razorpay.`,
                 () => setUserDisabled({ uid, disabled: !disabled }),
               )}
             >

@@ -100,6 +100,7 @@ function SecurityCard() {
       <p className="settings-links">
         <Link to="/terms">Terms of Service</Link>
         <Link to="/privacy">Privacy Policy</Link>
+        <Link to="/pricing">Pricing, refunds and contact</Link>
       </p>
     </>
   );

@@ -50,6 +50,22 @@ const MIN_PRICE = 100; // ₹1, the least Razorpay charges.
 const MAX_PRICE = 1_000_000; // ₹10,000: a slipped extra zero stops here.
 const MAX_LIMIT = 100_000;
 
+/**
+ * Who sells Pro. Indian e-commerce rules want this in front of every customer,
+ * so Pro can't go on sale while any of it is missing. auditedOn is the day an
+ * owner last checked the app for dark patterns: see docs/LEGAL.md.
+ */
+const SELLER_FIELDS = ["legalName", "address", "phone", "email", "grievanceOfficer", "auditedOn"];
+
+const cleanSeller = (seller) => {
+  const clean = Object.fromEntries([...SELLER_FIELDS, "gstin"].map((field) => [field, String(seller?.[field] ?? "").trim().slice(0, 300)]));
+  const complete = SELLER_FIELDS.every((field) => clean[field])
+    && /^\S+@\S+\.\S+$/.test(clean.email)
+    && clean.phone.replace(/\D/g, "").length >= 10
+    && /^\d{4}-\d{2}-\d{2}$/.test(clean.auditedOn);
+  return { clean, complete };
+};
+
 const wholeNumber = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 /**
@@ -61,12 +77,16 @@ const wholeNumber = (value, min, max) => Number.isSafeInteger(value) && value >=
 export const updatePlans = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
   const admin = requireAdmin(request, { minimumRole: ADMIN_ROLES.OWNER });
   const { priceMinor = null, enforced = false, limits = {} } = request.data || {};
+  const seller = cleanSeller(request.data?.seller);
 
   if (priceMinor !== null && !wholeNumber(priceMinor, MIN_PRICE, MAX_PRICE)) {
     throw new HttpsError("invalid-argument", "The price has to be between ₹1 and ₹10,000.");
   }
   if (LIMIT_FIELDS.some((field) => limits[field] !== null && !wholeNumber(limits[field], 0, MAX_LIMIT))) {
     throw new HttpsError("invalid-argument", "Each limit has to be a whole number, or empty for no limit.");
+  }
+  if (priceMinor !== null && !seller.complete) {
+    throw new HttpsError("failed-precondition", "Fill in who sells Pro first. Customers have a right to see it before they pay.");
   }
   if (enforced === true && priceMinor === null) {
     throw new HttpsError("failed-precondition", "Set a Pro price first, so people who reach a limit can upgrade.");
@@ -98,7 +118,7 @@ export const updatePlans = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (requ
   const updatedAt = FieldValue.serverTimestamp();
   const batch = db.batch();
   batch.set(freeRef, { ...PLANS[PLAN_IDS.FREE], ...free, limits: nextLimits, enforced: enforced === true, updatedAt });
-  batch.set(proRef, { ...PLANS[PLAN_IDS.PRO], ...pro, ...sale, updatedAt });
+  batch.set(proRef, { ...PLANS[PLAN_IDS.PRO], ...pro, ...sale, seller: seller.clean, updatedAt });
   await batch.commit();
 
   await writeAuditLog(db, {

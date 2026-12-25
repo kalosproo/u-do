@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Link } from "react-router-dom";
 
 import { IN_APP } from "../app/inApp";
 import { useAuth } from "../hooks/useAuth";
 import { usePlan } from "../hooks/usePlan";
-import { cancelPro, readProOffer, startPro } from "../services/billing";
+import { useProPlan } from "../hooks/useProPlan";
+import { cancelPro, isOnSale, startPro } from "../services/billing";
 import { readLimits, subscribeLimits } from "../services/planLimits";
 import { formatMoney } from "../utils/money";
 import SettingRow from "./SettingRow";
+import "../styles/legal.css";
 
 const dateLabel = (date) =>
   date ? date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -23,19 +26,11 @@ const dateLabel = (date) =>
 function PlanCard() {
   const { user } = useAuth();
   const plan = usePlan();
-  const [offer, setOffer] = useState(undefined);
+  const offer = useProPlan();
+  const [agreeing, setAgreeing] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState({ tone: "", text: "" });
-
-  useEffect(() => {
-    let live = true;
-    readProOffer()
-      .then((value) => live && setOffer(value))
-      .catch(() => live && setOffer(null));
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const isPro = plan.planId === "pro";
   // Pro that was given to them has nothing to renew or cancel.
@@ -55,14 +50,17 @@ function PlanCard() {
   if (!ready) return null;
   // Google Play requires its own billing for subscriptions bought inside an
   // app, so the app shows the plan but never sells it.
-  const canBuy = Boolean(offer) && !IN_APP;
+  const canBuy = isOnSale(offer) && !IN_APP;
+  const price = canBuy ? formatMoney(offer.priceMinor, offer.currency || "INR") : "";
   if (!isPro && !canBuy && limits.length === 0) return null;
 
   const upgrade = async () => {
     setBusy("upgrade");
     setNote({ tone: "", text: "" });
     try {
-      const outcome = await startPro(user);
+      const outcome = await startPro(user, offer.priceMinor);
+      setAgreeing(false);
+      setAgreed(false);
       if (outcome === "paid") setNote({ tone: "pending", text: "Payment received. Activating Pro now. This takes a few seconds." });
     } catch (error) {
       setNote({ tone: "error", text: error.message });
@@ -101,19 +99,45 @@ function PlanCard() {
       <SettingRow
         label={summary}
         help={canBuy && !isPro
-          ? `Pro removes ads${limits.length ? " and every limit" : ""}. ${formatMoney(offer.priceMinor, offer.currency)} a month, cancel any time.`
+          ? `Pro removes ads${limits.length ? " and every limit" : ""}. ${price} a month, cancel any time.`
           : null}
       >
         {canBuy && !isPro ? (
-          <button type="button" className="btn btn-primary" onClick={upgrade} disabled={busy !== "" || note.tone === "pending"}>
-            {busy === "upgrade" ? "Opening checkout…" : "Upgrade to Pro"}
-          </button>
+          agreeing ? null : (
+            <button type="button" className="btn btn-primary" onClick={() => setAgreeing(true)} disabled={note.tone === "pending"}>
+              Upgrade to Pro
+            </button>
+          )
         ) : sub && !sub.cancelAtPeriodEnd ? (
           <button type="button" className="btn" onClick={cancel} disabled={busy !== ""}>
             {busy === "cancel" ? "Cancelling…" : "Cancel Pro"}
           </button>
         ) : null}
       </SettingRow>
+
+      {/* Someone's money: the whole price, that it repeats, and a tick they make themselves. */}
+      {agreeing && canBuy && !isPro ? (
+        <div className="plan-agree">
+          <p>
+            You pay <strong>{price} today, then {price} every month</strong> until you cancel. That&apos;s the full
+            price, with any tax included. Cancel here any time.
+          </p>
+          <label className="consent-check">
+            <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
+            <span>I&apos;m 18 or over, and I agree to pay {price} every month until I cancel.</span>
+          </label>
+          <p className="panel-note">
+            Under 18? A parent or guardian has to do this step. Read the <Link to="/pricing">refund rules</Link> and{" "}
+            <Link to="/terms">Terms</Link>, which apply to this payment.
+          </p>
+          <div className="plan-agree-actions">
+            <button type="button" className="btn btn-primary" onClick={upgrade} disabled={!agreed || busy !== ""}>
+              {busy === "upgrade" ? "Opening checkout…" : `Pay ${price} a month`}
+            </button>
+            <button type="button" className="btn" onClick={() => setAgreeing(false)} disabled={busy !== ""}>Not now</button>
+          </div>
+        </div>
+      ) : null}
 
       {used ? <p className="panel-note">You&apos;ve used {used}.</p> : null}
 

@@ -115,8 +115,8 @@ function ConsentGate() {
 
         <p className="panel-note">
           The short version: your tasks, habits, planner and finances stay yours and
-          nobody else reads them. The one thing that leaves U.Do is what you send to the
-          AI assistant.
+          nobody else reads them. They only leave U.Do if you use the AI assistant or turn
+          on summary emails.
         </p>
 
         <AgreementReader checked={agreed} onChange={setAgreed} />

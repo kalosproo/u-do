@@ -27,6 +27,7 @@ const Profile = lazy(pages["/profile"]);
 const Login = lazy(() => import("./pages/Login"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 const Landing = lazy(() => import("./pages/Landing"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PhoneApp = IN_APP ? lazy(() => import("./app/PhoneApp")) : null;
@@ -123,6 +124,7 @@ function AppRoutes() {
             someone deciding whether to accept has to be able to read it. */}
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/pricing" element={<Pricing />} />
 
         {/* Nothing to show a guest: every control on it needs an account. */}
         <Route

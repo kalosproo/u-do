@@ -14,6 +14,16 @@ import { COUNTERS } from "../utils/counters.js";
 // Friends are counted but never limited: see functions/src/schema/plans.js.
 const LIMITS = COUNTERS.filter(({ field }) => field !== "friends");
 
+const SELLER = [
+  { field: "legalName", label: "Legal name", help: "The person or company the money goes to, as on the Razorpay account." },
+  { field: "address", label: "Address" },
+  { field: "phone", label: "Phone", type: "tel" },
+  { field: "email", label: "Email", type: "email" },
+  { field: "grievanceOfficer", label: "Grievance officer", help: "Who answers complaints. It can be you." },
+  { field: "auditedOn", label: "Dark-pattern check done on", type: "date", help: "Go through the list in docs/LEGAL.md, then put the date here. Once a year." },
+  { field: "gstin", label: "GSTIN", optional: true, help: "Only if you're registered for GST." },
+];
+
 /**
  * The Pro price, the Free limits, and whether those limits hold.
  *
@@ -26,7 +36,7 @@ export default function Plans() {
   const plans = useLiveCollection(useMemo(() => (db ? collection(db, "planLimits") : null), []));
   const free = plans.docs.find((entry) => entry.id === "free");
   const pro = plans.docs.find((entry) => entry.id === "pro");
-  const saved = JSON.stringify([free?.limits, free?.enforced, pro?.priceMinor, pro?.razorpayPlanId]);
+  const saved = JSON.stringify([free?.limits, free?.enforced, pro?.priceMinor, pro?.razorpayPlanId, pro?.seller]);
   const [result, setResult] = useState(null);
 
   return (
@@ -63,6 +73,7 @@ function PlanForm({ free, pro, owner, result, onResult }) {
   const [limits, setLimits] = useState(() =>
     Object.fromEntries(LIMITS.map(({ field }) => [field, String(free.limits?.[field] ?? "")])));
   const [enforced, setEnforced] = useState(free.enforced === true);
+  const [seller, setSeller] = useState(() => Object.fromEntries(SELLER.map(({ field }) => [field, pro.seller?.[field] || ""])));
   const [busy, setBusy] = useState(false);
 
   const over = useCounts(
@@ -79,7 +90,7 @@ function PlanForm({ free, pro, owner, result, onResult }) {
     [JSON.stringify(free.limits)],
   );
 
-  const onSale = Boolean(pro.priceMinor && pro.razorpayPlanId);
+  const onSale = Boolean(pro.priceMinor && pro.razorpayPlanId && pro.seller);
   const priceMinor = price === "" ? null : Math.round(Number(price) * 100);
 
   const save = async (event) => {
@@ -99,6 +110,7 @@ function PlanForm({ free, pro, owner, result, onResult }) {
       const { testMode } = await updatePlans({
         priceMinor,
         enforced,
+        seller,
         limits: Object.fromEntries(LIMITS.map(({ field }) => [field, limits[field] === "" ? null : Number(limits[field])])),
       });
       onResult({ ok: true, text: testMode ? "Saved. Razorpay is in test mode, so no real money is taken." : "Saved." });
@@ -124,10 +136,35 @@ function PlanForm({ free, pro, owner, result, onResult }) {
             <div className="setting">
               <div>
                 <label htmlFor="pro-price"><strong>Price a month (₹)</strong></label>
-                <p className="page-note">Leave it empty to stop selling Pro.</p>
+                <p className="page-note">The full price people pay, tax included. Leave it empty to stop selling Pro.</p>
               </div>
               <input id="pro-price" type="number" min="1" max="10000" step="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} />
             </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <header className="panel-head">
+            <h2>Seller</h2>
+          </header>
+          <div className="panel-pad">
+            <p className="page-note">Shown to everyone on the pricing page. The law wants it there before anyone pays, so Pro can&apos;t go on sale without it.</p>
+            {SELLER.map(({ field, label, help, optional, type = "text" }) => (
+              <div className="setting" key={field}>
+                <div>
+                  <label htmlFor={`seller-${field}`}><strong>{label}</strong></label>
+                  {help ? <p className="page-note">{help}</p> : null}
+                </div>
+                <input
+                  id={`seller-${field}`}
+                  type={type}
+                  maxLength={300}
+                  required={price !== "" && !optional}
+                  value={seller[field]}
+                  onChange={(event) => setSeller((current) => ({ ...current, [field]: event.target.value }))}
+                />
+              </div>
+            ))}
           </div>
         </section>
 

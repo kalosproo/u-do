@@ -434,6 +434,7 @@ await t("...until it runs out", () => assertFails(add("habits", habit)));
 await env.withSecurityRulesDisabled(async (ctx) => { await deleteDoc(doc(ctx.firestore(), "usageCounters", ALICE)); await deleteDoc(doc(ctx.firestore(), "billing", ALICE)); });
 await t("an account with no counters yet is never locked out", () => assertSucceeds(add("habits", habit)));
 await t("nobody can turn their own limits off", () => assertFails(setDoc(doc(alice, "planLimits", "free"), { enforced: false })));
+await t("the price and seller can be read before signing up", () => assertSucceeds(getDoc(doc(anon, "planLimits", "free"))));
 await t("...or give themselves Pro", () => assertFails(setDoc(doc(alice, "billing", ALICE), { planId: "pro" })));
 
 console.log(`\n${pass} passed, ${fail} failed`);

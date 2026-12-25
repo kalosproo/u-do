@@ -516,12 +516,13 @@ service cloud.firestore {
     }
 
     /**
-     * The published plan table. Any signed-in account may read it so the app
-     * can show what Free includes and what Pro adds. Written only by the
-     * server, for an owner.
+     * The published plan table: the price, the Free limits and who sells Pro.
+     * Anyone may read it, signed in or not, because the pricing page has to be
+     * readable before signing up. Nothing in it is private. Written only by
+     * the server, for an owner.
      */
     match /planLimits/{planId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if false;
     }
 

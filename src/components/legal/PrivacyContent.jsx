@@ -77,6 +77,11 @@ function PrivacyContent() {
         &quot;completed a task&quot;. Neither ever includes what you wrote: not a title,
         not an amount, not a note. Deleting your account deletes both.
       </p>
+      <p>
+        U.Do&apos;s admins can see your name, email address, plan, payments and these
+        counts, so they can run the service and help you. Each time one opens an account,
+        it&apos;s logged. They can&apos;t see what you wrote.
+      </p>
 
       <h3>Error reports</h3>
       <p>
@@ -116,15 +121,17 @@ function PrivacyContent() {
         of your current workspace — your tasks, planner entries, habits and finance
         entries — because that is what lets it answer about your actual week rather
         than in general. That snapshot leaves U.Do and is processed by Groq under their
-        terms. If you would rather that never happen, do not use the assistant; nothing
-        else in the app sends your content anywhere.
+        terms. If you would rather that never happen, do not use the assistant. The only
+        other thing that sends your content out is the summary emails below, if you
+        turn them on.
       </p>
 
       <h3>Google AdSense</h3>
       <p>
-        Signed-in pages show ads through Google AdSense, which sets its own cookies and
-        may personalise what you see based on your browsing. That is Google&apos;s
-        processing, not ours, and it is governed by{" "}
+        On the Free plan, signed-in pages show ads through Google AdSense, which sets its
+        own cookies. Many people here are under 18, so we ask Google not to personalise
+        the ads for anyone. That is Google&apos;s processing, not ours, and it is
+        governed by{" "}
         <a
           href="https://policies.google.com/technologies/partner-sites"
           target="_blank"
@@ -150,7 +157,8 @@ function PrivacyContent() {
         If you buy Pro, the payment is handled by Razorpay. Your card, UPI or bank
         details go to Razorpay directly and never reach us. Razorpay tells us whether
         the subscription is active and the amount, date and status of each payment,
-        and we keep that to know who is on Pro. Razorpay processes your payment under
+        and we keep that to know who is on Pro, along with when you agreed to pay and the
+        price you agreed to. Razorpay processes your payment under
         its own privacy policy and the law that applies to payment providers.
       </p>
 
@@ -185,6 +193,24 @@ function PrivacyContent() {
         an account. It cannot be undone and we cannot recover it for you.
       </p>
 
+      <h2>Your rights</h2>
+      <p>
+        We use your data because you agreed to it when you signed up, and only for what
+        this page describes. You can see it, correct it, take a copy, or withdraw your
+        agreement by deleting your account, all from the app. You can also name someone to
+        do this for you if you die or can&apos;t do it yourself: email us.
+      </p>
+      <p>
+        For a privacy complaint, email{" "}
+        <a href="mailto:muttukururahul@gmail.com">muttukururahul@gmail.com</a>. We answer
+        within 48 hours and settle it within one month. If you&apos;re not happy with the
+        answer, you can complain to the Data Protection Board of India.
+      </p>
+      <p>
+        The companies above may store or handle your data outside India. If your data is
+        ever leaked or lost, we&apos;ll tell you and the authorities, as the law requires.
+      </p>
+
       <h2>How long we keep it</h2>
       <p>
         Until you delete it. Clearing your workspace removes the content immediately.
@@ -204,16 +230,17 @@ function PrivacyContent() {
       </p>
       <p>
         A fourth applies only if you paid for Pro. Deleting your account cancels the
-        subscription first, so nothing more is charged, but the record of each payment — amount, date, status —
-        is kept for as long as tax and accounting law requires, without your workspace
+        subscription first, so nothing more is charged, but the record of each payment — amount, date, status,
+        and when you agreed to it — is kept for as long as tax and accounting law requires, without your workspace
         content, and Razorpay keeps its own records under its own obligations.
       </p>
 
       <h2>Children</h2>
       <p>
         U.Do is built for students and is not intended for children under 13. We do not
-        knowingly collect data from them. If you believe a child has created an
-        account, email us and we will remove it.
+        knowingly collect data from them. If you&apos;re under 18, a parent or guardian has
+        to agree to you using it, and only they can pay for Pro. If you believe a child
+        has created an account without that, email us and we will remove it.
       </p>
 
       <h2>Changes</h2>

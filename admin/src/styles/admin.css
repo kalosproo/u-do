@@ -607,8 +607,7 @@ code {
   gap: var(--s-2);
 }
 
-input[type="search"],
-input[type="number"],
+input:not([type="checkbox"]),
 select {
   font: inherit;
   font-size: var(--t-sm);
@@ -860,6 +859,11 @@ input[type="search"]::placeholder {
 .setting p { margin: 4px 0 0; }
 .setting-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .setting input[type="number"], .grid-table input { width: 110px; text-align: right; }
+.setting input:not([type="number"], [type="checkbox"]) { width: min(320px, 55%); }
+@media (max-width: 760px) {
+  .setting:has(> input:not([type="number"], [type="checkbox"])) { flex-direction: column; gap: var(--s-2); }
+  .setting > input:not([type="number"], [type="checkbox"]) { width: 100%; }
+}
 .setting input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
 
 /* Plans is one form; its fieldset only switches it off while saving. */

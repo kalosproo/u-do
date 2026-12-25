@@ -6,7 +6,10 @@ a checkout — nothing can be charged by accident.
 
 ## How it works
 
-1. Profile → **Upgrade to Pro** calls `createProSubscription`. The server
+1. Profile → **Upgrade to Pro** shows the full price, that it repeats, and a box
+   to tick (18 or over, agrees to pay every month). Then it calls
+   `createProSubscription`, which refuses without that agreement or if the price
+   has changed, and keeps the agreement on `subscriptions/{id}`. The server
    creates a Razorpay subscription with the account's uid in `notes.uid`.
 2. Razorpay Checkout opens in the browser and collects the payment.
 3. Razorpay calls `razorpayWebhook`. The function checks the signature, then
@@ -21,6 +24,8 @@ Each webhook event id is recorded once in `webhookEvents` (type and outcome
 only, never the payload), so Razorpay's retries are never applied twice.
 
 ## Switch it on
+
+Do the list in [LEGAL.md](LEGAL.md) first.
 
 1. **Razorpay → Settings → API keys**: generate a key pair.
 2. **Razorpay → Settings → Webhooks**: add
@@ -40,7 +45,9 @@ only, never the payload), so Razorpay's retries are never applied twice.
    ```
 
 4. `firebase deploy --only firestore:rules,functions`
-5. **Admin console → Plans**: type the price and save. The server creates the
+5. **Admin console → Plans**: fill in who sells Pro, type the price and save. Both
+   show on the public `/pricing` page, and the price is refused until the seller
+   details are complete. The server creates the
    matching Razorpay plan itself, so what the app shows and what Razorpay
    charges can't disagree. Don't create a plan by hand.
 
