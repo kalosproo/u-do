@@ -4,6 +4,7 @@ import { isPaleTone, seriesTone } from "../utils/chartSeries";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../config/financeCategories";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useTheme } from "../hooks/useTheme";
 import { formatDayLabel, formatRelativeDay, formatShortDate, todayKey } from "../utils/dateKeys";
 import {
   amountMinorOf,
@@ -90,6 +91,7 @@ function TypeToggle({ value, onChange }) {
  * shows how far the income reached.
  */
 function River({ rows, income, spend, selected, onSelect, fresh }) {
+  const { palette } = useTheme();
   const total = Math.max(income, spend);
   const left = income - spend;
   const before = (index) => sumMinor(rows.slice(0, index).map((row) => row.amountMinor)) / total;
@@ -108,7 +110,7 @@ function River({ rows, income, spend, selected, onSelect, fresh }) {
             title={`${row.category} ${money(row.amountMinor)}`}
             className={[
               "river-part",
-              isPaleTone(index) ? "is-pale" : "",
+              isPaleTone(index, palette) ? "is-pale" : "",
               selected === row.category ? "is-on" : "",
               fresh?.category === row.category ? "is-fresh" : "",
             ].join(" ")}
