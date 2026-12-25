@@ -37,6 +37,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import QuickCapture from "./components/QuickCapture";
 import UdoBackground from "./components/UdoBackground";
+import Drift from "./components/Drift";
 import CommandPalette from "./components/CommandPalette";
 import ConsentGate from "./components/ConsentGate";
 import OfflineNotice from "./components/OfflineNotice";
@@ -184,7 +185,7 @@ function App() {
     <>
       {/* Mounted once, outside the routes and there from the first paint, so
           nothing restarts it or leaves a second one behind. */}
-      <UdoBackground />
+      <UdoBackground><Drift /></UdoBackground>
 
       {/* Hold the whole app until Firebase has restored any existing session,
           otherwise a protected route redirects a signed-in user on every

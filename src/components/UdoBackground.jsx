@@ -11,9 +11,10 @@ const RIDGES = [
 
 /**
  * The view behind the app: three ridges in ink wash, and a sun that stands where
- * the real one does at this hour. Still, apart from fog drifting in CSS.
+ * the real one does at this hour. Still, apart from fog drifting in CSS and
+ * whatever the site puts in front of the hills.
  */
-export default function UdoBackground() {
+export default function UdoBackground({ children }) {
   const [sky, setSky] = useState(() => readSky());
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export default function UdoBackground() {
           </g>
         ))}
       </svg>
+      {children}
       <span className="view-fog" />
       <span className="view-fog is-low" />
     </div>
