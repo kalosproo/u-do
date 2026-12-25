@@ -108,7 +108,8 @@ export const authorizeAuthAttempt = onCall(async (request) => {
 export { getAdminIdentity, setAdminClaim } from "./admin/claims.js";
 export { getAdminOverview } from "./admin/overview.js";
 export { listAdminUsers, findAdminUser, getAdminUserDetail } from "./admin/users.js";
-export { seedPlanLimits, backfillBilling } from "./admin/billing.js";
+export { seedPlanLimits, updatePlans, backfillBilling } from "./admin/billing.js";
+export { setUserPlan, setUserDisabled, cancelUserSubscription } from "./admin/accounts.js";
 
 // Reminders. The scheduled one derives each person's local time from the IANA
 // zone they stored, so it cannot drift across a DST change; the two triggers

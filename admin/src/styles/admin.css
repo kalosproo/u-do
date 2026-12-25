@@ -608,6 +608,7 @@ code {
 }
 
 input[type="search"],
+input[type="number"],
 select {
   font: inherit;
   font-size: var(--t-sm);
@@ -845,7 +846,7 @@ input[type="search"]::placeholder {
 }
 .stack-none { padding: var(--s-2) var(--s-4); margin: 0; }
 
-/* Plan table on Limits. */
+/* Plan table on Plans. */
 .grid-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .grid-table th,
 .grid-table td { text-align: left; padding: 10px var(--s-4); border-bottom: 1px solid var(--border); }
@@ -857,3 +858,10 @@ input[type="search"]::placeholder {
 .setting { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
 .setting:last-child { border-bottom: 0; }
 .setting p { margin: 4px 0 0; }
+.setting-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
+.setting input[type="number"], .grid-table input { width: 110px; text-align: right; }
+.setting input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+
+/* Plans is one form; its fieldset only switches it off while saving. */
+.plain-fieldset { display: grid; gap: var(--s-4); justify-items: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+.plain-fieldset > .panel { width: 100%; }

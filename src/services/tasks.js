@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { taskDoc, tasksCollection } from "./paths";
+import { requireRoom } from "./planLimits";
 import { EMPTY_REPEAT, isRepeating, nextOccurrence, normalizeRepeat } from "../utils/recurrence";
 import { clipTitle } from "../utils/labels.js";
 import { cleanSubtasks, resetSubtasks } from "../utils/subtasks.js";
@@ -74,7 +75,7 @@ const newSeriesId = () => {
   }
 };
 
-export const createTask = (uid, {
+export const createTask = async (uid, {
   title,
   dueDate = "",
   dueTime = "",
@@ -82,6 +83,7 @@ export const createTask = (uid, {
   leadMinutes = DEFAULT_LEAD_MINUTES,
   repeat = EMPTY_REPEAT,
 }) => {
+  requireRoom("tasksActive");
   const rule = normalizeRepeat(repeat);
 
   return addDoc(tasksCollection(uid), {

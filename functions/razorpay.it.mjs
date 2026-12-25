@@ -57,6 +57,17 @@ check("12. events the app doesn't use are acknowledged as ignored", r.status ===
 const acts = (await db.collection("activityEvents").where("uid", "==", "u1").get()).docs.map((d) => d.data().type).sort();
 check("13. pro_started and pro_ended land in the activity feed", acts.includes("pro_started") && acts.includes("pro_ended"), JSON.stringify(acts));
 
+// Someone who resubscribed: the old subscription's end arrives after the new one's start.
+const other = (id, event, status) => ({ event, created_at: 3, payload: { subscription: { entity: { id, status, current_end: 1900000000, notes: { uid: "u2" } } } } });
+const u2 = async () => (await db.collection("billing").doc("u2").get()).data() || {};
+await db.collection("billing").doc("u2").set({ planId: "free" });
+await call(other("sub_new", "subscription.activated", "active"));
+await call(other("sub_old", "subscription.cancelled", "cancelled"));
+b = await u2();
+check("13a. an old subscription ending leaves the one being paid for alone", b.planId === "pro" && b.subscriptionId === "sub_new", JSON.stringify(b));
+await call(other("sub_new", "subscription.cancelled", "cancelled"));
+check("13b. ...and that one ending still ends Pro", (await u2()).planId === "free", JSON.stringify(await u2()));
+
 process.env.RAZORPAY_WEBHOOK_SECRET = "none";
 r = await call(sub("subscription.activated", "active"), { secret: "none" });
 check("14. a placeholder webhook secret accepts nothing, even correctly signed", r.status === 401, r.status);

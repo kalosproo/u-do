@@ -6,7 +6,7 @@ import { db } from "../firebaseAdmin.js";
 
 import { clampLimit, requireAdmin } from "./guard.js";
 import { writeAccessLog } from "./audit.js";
-import { DEFAULT_USAGE, PLAN_IDS } from "../schema/plans.js";
+import { DEFAULT_USAGE, isPro, PLAN_IDS } from "../schema/plans.js";
 import { monthKeyFor } from "../usage/counters.js";
 
 
@@ -34,7 +34,7 @@ const toUserRow = (uid, { billing = {}, profile = {}, usage = {} }) => ({
   displayName: profile.displayName || null,
   username: profile.username || null,
   email: billing.email || null,
-  planId: billing.planId || PLAN_IDS.FREE,
+  planId: isPro(billing) ? PLAN_IDS.PRO : PLAN_IDS.FREE,
   subscriptionStatus: billing.subscriptionStatus || null,
   disabled: billing.disabled === true,
   createdAt: toMillis(billing.createdAt),
@@ -179,10 +179,12 @@ export const getAdminUserDetail = onCall(async (request) => {
       providers: record.providerData.map((provider) => provider.providerId),
     },
     billing: billingDoc.exists ? {
-      planId: billingDoc.data().planId,
+      planId: isPro(billingDoc.data()) ? PLAN_IDS.PRO : PLAN_IDS.FREE,
+      cancelAtPeriodEnd: billingDoc.data().cancelAtPeriodEnd === true,
       subscriptionStatus: billingDoc.data().subscriptionStatus || null,
       currentPeriodEnd: toMillis(billingDoc.data().currentPeriodEnd),
-      grantedProUntil: toMillis(billingDoc.data().grantedProUntil),
+      // Only while it lasts: a gift that has run out is no longer one.
+      grantedProUntil: isPro({ grantedProUntil: billingDoc.data().grantedProUntil }) ? toMillis(billingDoc.data().grantedProUntil) : null,
     } : null,
     usage: {
       counters: currentCounters(usage),

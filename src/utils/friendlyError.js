@@ -16,6 +16,7 @@ export const friendlyError = (error, fallback = "Something went wrong. Try again
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return "You're offline. Check your connection and try again.";
   }
+  if (error?.code === "plan/limit") return error.message;
   if (NOT_READY.has(error?.code)) return "This isn't switched on yet. Try again later.";
   return fallback;
 };

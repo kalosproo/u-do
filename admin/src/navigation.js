@@ -16,7 +16,7 @@ export const SECTIONS = [
   { path: "/usage", label: "Usage", built: true },
   { path: "/errors", label: "Errors", built: true },
   { path: "/webhooks", label: "Webhooks", built: true },
-  { path: "/limits", label: "Limits", built: true },
+  { path: "/plans", label: "Plans", built: true },
   { path: "/audit", label: "Audit", built: true },
   { path: "/reports", label: "Reports", built: true },
   { path: "/settings", label: "Settings", built: true },

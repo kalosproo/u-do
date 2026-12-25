@@ -65,7 +65,7 @@ function TermsContent() {
         <li>Cancel any time in <strong>Profile → Plan</strong>. You keep Pro until the end of the period you&apos;ve paid for, and you won&apos;t be charged again.</li>
         <li>Payments aren&apos;t refunded for part of a period, except where the law requires it or you were charged by mistake — email us within 7 days and we&apos;ll put it right.</li>
         <li>If the price changes, we&apos;ll tell you before it applies, and never in the middle of a period you&apos;ve paid for.</li>
-        <li>The Free plan shows ads. Pro doesn&apos;t.</li>
+        <li>The Free plan shows ads and can limit how much you add. Pro has neither. Reaching a limit never deletes or locks what you already have.</li>
       </ul>
 
       <h2>Deleting your account</h2>

@@ -1,10 +1,9 @@
 /**
  * The one place plan limits and pricing are defined.
  *
- * The admin app never hardcodes these. It reads `planLimits/{planId}` in
- * Firestore, which `seedPlanLimits` writes from this file. Change a number
- * here, redeploy, run the seed, and both the backend and the admin UI move
- * together.
+ * These are the starting values. What is live is `planLimits/{planId}` in
+ * Firestore, which an owner changes on the admin console's Plans screen;
+ * publishing this file again never overwrites a number they have set.
  *
  * `null` in a limit means unlimited. `null` for priceMinor means the price
  * has not been decided yet — revenue maths must treat that as unknown rather
@@ -29,15 +28,16 @@ export const PLANS = Object.freeze({
       habits: 5,
       financeEntriesPerMonth: 30,
       plannerEventsPerMonth: 20,
-      friends: 3,
+      // Never limited: a friendship is written on both people's lists, so a
+      // full list on one side would leave the other with half a friendship.
+      friends: null,
       aiRequestsPerMonth: 5,
     },
   },
   [PLAN_IDS.PRO]: {
     planId: PLAN_IDS.PRO,
     label: "Pro",
-    // Undecided. Set it in Firestore at planLimits/pro.priceMinor (paise) when
-    // you pick a number, or change it here and re-seed.
+    // Undecided until an owner sets it on the admin console's Plans screen.
     priceMinor: null,
     currency: "INR",
     interval: "monthly",
@@ -83,5 +83,18 @@ export const PAYMENT_STATUSES = Object.freeze([
   "failed",
   "refunded",
 ]);
+
+/** The Free limits an owner can set, and the only ones that are ever enforced. */
+export const LIMIT_FIELDS = Object.freeze([
+  "tasksActive",
+  "habits",
+  "financeEntriesPerMonth",
+  "plannerEventsPerMonth",
+  "aiRequestsPerMonth",
+]);
+
+/** Pro because they pay, or because an admin gave it to them until a date. */
+export const isPro = (billing, now = Date.now()) =>
+  billing?.planId === PLAN_IDS.PRO || (billing?.grantedProUntil?.toMillis?.() || 0) > now;
 
 export const getPlan = (planId) => PLANS[planId] || PLANS[PLAN_IDS.FREE];

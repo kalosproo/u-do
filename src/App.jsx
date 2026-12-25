@@ -39,6 +39,7 @@ import UdoBackground from "./components/UdoBackground";
 import CommandPalette from "./components/CommandPalette";
 import ConsentGate from "./components/ConsentGate";
 import OfflineNotice from "./components/OfflineNotice";
+import LimitNotice from "./components/LimitNotice";
 import WelcomeTour from "./components/WelcomeTour";
 import FocusScreen from "./components/focus/FocusScreen";
 import FocusPill from "./components/focus/FocusPill";
@@ -72,6 +73,7 @@ function AppLayout() {
       <KeyboardShortcuts />
 
       <OfflineNotice />
+      <LimitNotice user={user} />
 
       <main className="main-content">
         <div className="main-page">

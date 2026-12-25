@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import {
   initializeTestEnvironment, assertFails, assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, increment, deleteDoc, collection, getDocs, updateDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, increment, deleteDoc, collection, getDocs, Timestamp, updateDoc } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
   projectId: "u-do-rules-test",
@@ -394,6 +394,47 @@ await t("a score cannot exceed the total", () => assertFails(setDoc(doc(alice, "
 await t("a total must be positive", () => assertFails(setDoc(doc(alice, "users", ALICE, "grades", "g3"), grade({ outOf: 0 }))));
 await t("extra fields are refused", () => assertFails(setDoc(doc(alice, "users", ALICE, "grades", "g4"), grade({ teacherComment: "x" }))));
 await t("a stranger cannot read someone's grades", () => assertFails(getDoc(doc(mallory, "users", ALICE, "grades", "g1"))));
+
+console.log("\n=== Free limits ===");
+const server = (path, data) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), ...path), data));
+const month = (shift = 0) => new Date(Date.now() + 330 * 60_000 + shift).toISOString().slice(0, 7);
+const freePlan = (enforced) => server(["planLimits", "free"], { enforced, limits: { tasksActive: 50, habits: 5, financeEntriesPerMonth: 30, plannerEventsPerMonth: null } });
+const usage = (counters, monthKey = month()) => server(["usageCounters", ALICE], { monthKey, counters });
+const habit = { title: "Run", frequency: "daily", createdAt: new Date(), logs: {} };
+const spend = { title: "Chai", amount: 12.5, amountMinor: 1250, currency: "INR", type: "expense", category: "Food", date: "2026-12-25" };
+let seq = 0;
+const add = (kind, data) => setDoc(doc(alice, "users", ALICE, kind, `limit${++seq}`), data);
+const full = { tasksActive: 50, habits: 5, financeEntriesPerMonth: 30, plannerEventsPerMonth: 900 };
+
+await t("with no plan table, nothing is limited", () => assertSucceeds(add("habits", habit)));
+await freePlan(false); await usage(full); await server(["billing", ALICE], { planId: "free", grantedProUntil: null });
+await t("limits are off until an owner turns them on", () => assertSucceeds(add("habits", habit)));
+await setDoc(doc(alice, "users", ALICE, "habits", "mine"), habit);
+await setDoc(doc(alice, "users", ALICE, "expenses", "mine"), spend);
+await freePlan(true);
+await t("Free can't add a habit past the limit", () => assertFails(add("habits", habit)));
+await t("...or a task", () => assertFails(add("tasks", oneOff)));
+await t("...or a money entry", () => assertFails(add("expenses", spend)));
+await t("what is already there can still be changed", () => assertSucceeds(updateDoc(doc(alice, "users", ALICE, "habits", "mine"), { title: "Walk" })));
+await t("...and deleted", () => assertSucceeds(deleteDoc(doc(alice, "users", ALICE, "expenses", "mine"))));
+await t("a repeating task can always add its next one", () => assertSucceeds(add("tasks", { ...oneOff, repeat: { kind: "daily", days: [] }, seriesId: "s1" })));
+await t("an empty limit is no limit", () => assertSucceeds(add("planner", { title: "Revise", date: "2026-12-25", priority: "medium", completed: false, order: 0, createdAt: new Date() })));
+await usage({ ...full, habits: 4 });
+await t("one below the limit is allowed", () => assertSucceeds(add("habits", habit)));
+await usage(full, month(-40 * 86400_000));
+await t("last month's entries don't count against this month", () => assertSucceeds(add("expenses", spend)));
+await t("...but habits aren't monthly", () => assertFails(add("habits", habit)));
+await usage(full);
+await server(["billing", ALICE], { planId: "pro" });
+await t("Pro has no limits", () => assertSucceeds(add("habits", habit)));
+await server(["billing", ALICE], { planId: "free", grantedProUntil: Timestamp.fromMillis(Date.now() + 86400_000) });
+await t("...nor does Pro given for free", () => assertSucceeds(add("habits", habit)));
+await server(["billing", ALICE], { planId: "free", grantedProUntil: Timestamp.fromMillis(Date.now() - 86400_000) });
+await t("...until it runs out", () => assertFails(add("habits", habit)));
+await env.withSecurityRulesDisabled(async (ctx) => { await deleteDoc(doc(ctx.firestore(), "usageCounters", ALICE)); await deleteDoc(doc(ctx.firestore(), "billing", ALICE)); });
+await t("an account with no counters yet is never locked out", () => assertSucceeds(add("habits", habit)));
+await t("nobody can turn their own limits off", () => assertFails(setDoc(doc(alice, "planLimits", "free"), { enforced: false })));
+await t("...or give themselves Pro", () => assertFails(setDoc(doc(alice, "billing", ALICE), { planId: "pro" })));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup();

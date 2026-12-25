@@ -37,6 +37,50 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.admin == true;
     }
 
+    /**
+     * Free's limits, which hold only once an owner turns them on. They stop
+     * something new being added and never touch what is already there: reading,
+     * editing and deleting are always allowed.
+     *
+     * Every missing piece means "allowed", so an unpublished plan table or an
+     * account with no counters yet can never lock anyone out. The counters
+     * follow a write by a second or two, so a quick burst can end slightly over.
+     */
+    function planPath(collection, id) {
+      return /databases/$(database)/documents/$(collection)/$(id);
+    }
+
+    function hasPro(uid) {
+      let path = planPath('billing', uid);
+      return exists(path) && (
+        get(path).data.get('planId', 'free') == 'pro'
+        || (get(path).data.get('grantedProUntil', null) is timestamp
+          && get(path).data.grantedProUntil > request.time)
+      );
+    }
+
+    // "2026-10" in India time, the clock the server counts months on.
+    function countingMonth() {
+      let now = request.time + duration.value(330, 'm');
+      return string(now.year()) + (now.month() < 10 ? '-0' : '-') + string(now.month());
+    }
+
+    function underLimit(uid, field, monthly, cap) {
+      let usage = planPath('usageCounters', uid);
+      return !(cap is int)
+        || !exists(usage)
+        || (monthly && get(usage).data.get('monthKey', '') != countingMonth())
+        || get(usage).data.get('counters', {}).get(field, 0) < cap;
+    }
+
+    function roomFor(uid, field, monthly) {
+      let free = planPath('planLimits', 'free');
+      return !exists(free)
+        || get(free).data.get('enforced', false) != true
+        || hasPro(uid)
+        || underLimit(uid, field, monthly, get(free).data.get('limits', {}).get(field, null));
+    }
+
     // The canonical username form, mirrored from services/friends.js. Any
     // ledger id outside this shape is refused, so lookups (which always
     // canonicalise first) can never miss a legitimately claimed handle.
@@ -222,22 +266,29 @@ service cloud.firestore {
 
         // request.resource.data is the whole document after the write, for a
         // partial update as much as a create, so one check covers both.
-        allow create, update: if isOwner(uid) && validExpense(request.resource.data);
+        allow create: if isOwner(uid) && validExpense(request.resource.data) && roomFor(uid, 'financeEntriesPerMonth', true);
+        allow update: if isOwner(uid) && validExpense(request.resource.data);
       }
 
       match /tasks/{docId} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validTask(request.resource.data);
+        // Ticking a repeating task adds its next one, before the count has
+        // dropped. That is not something new, so a series is never refused.
+        allow create: if isOwner(uid) && validTask(request.resource.data)
+          && (request.resource.data.get('seriesId', null) is string || roomFor(uid, 'tasksActive', false));
+        allow update: if isOwner(uid) && validTask(request.resource.data);
       }
 
       match /planner/{docId} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validPlan(request.resource.data);
+        allow create: if isOwner(uid) && validPlan(request.resource.data) && roomFor(uid, 'plannerEventsPerMonth', true);
+        allow update: if isOwner(uid) && validPlan(request.resource.data);
       }
 
       match /habits/{docId} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validHabit(request.resource.data);
+        allow create: if isOwner(uid) && validHabit(request.resource.data) && roomFor(uid, 'habits', false);
+        allow update: if isOwner(uid) && validHabit(request.resource.data);
       }
 
       // Exam countdowns: a title, a date, and the subject focus time counts toward.
@@ -466,8 +517,8 @@ service cloud.firestore {
 
     /**
      * The published plan table. Any signed-in account may read it so the app
-     * can show what Free includes and what Pro adds. Written only by
-     * seedPlanLimits.
+     * can show what Free includes and what Pro adds. Written only by the
+     * server, for an owner.
      */
     match /planLimits/{planId} {
       allow read: if isSignedIn();

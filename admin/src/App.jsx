@@ -15,7 +15,7 @@ const Revenue = lazy(() => import("./pages/Revenue.jsx"));
 const Usage = lazy(() => import("./pages/Usage.jsx"));
 const Errors = lazy(() => import("./pages/Errors.jsx"));
 const Webhooks = lazy(() => import("./pages/Webhooks.jsx"));
-const Limits = lazy(() => import("./pages/Limits.jsx"));
+const Plans = lazy(() => import("./pages/Plans.jsx"));
 const Audit = lazy(() => import("./pages/Audit.jsx"));
 const Reports = lazy(() => import("./pages/Reports.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
@@ -46,7 +46,7 @@ export default function App() {
             <Route path="/usage" element={<Usage />} />
             <Route path="/errors" element={<Errors />} />
             <Route path="/webhooks" element={<Webhooks />} />
-            <Route path="/limits" element={<Limits />} />
+            <Route path="/plans" element={<Plans />} />
             <Route path="/audit" element={<Audit />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<Settings />} />

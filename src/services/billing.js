@@ -39,7 +39,7 @@ export const readProOffer = async () => {
   const snapshot = await getDoc(doc(db, "planLimits", "pro"));
   const pro = snapshot.exists() ? snapshot.data() : {};
   const onSale = typeof pro.priceMinor === "number" && pro.priceMinor > 0 && Boolean(pro.razorpayPlanId);
-  return onSale ? { priceMinor: pro.priceMinor, currency: pro.currency || "INR", interval: pro.interval || "month" } : null;
+  return onSale ? { priceMinor: pro.priceMinor, currency: pro.currency || "INR" } : null;
 };
 
 const message = (error, fallback) => error?.message || fallback;

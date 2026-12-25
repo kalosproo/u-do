@@ -3,6 +3,7 @@ import { defineSecret } from "firebase-functions/params";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 import { db } from "../firebaseAdmin.js";
+import { isPro } from "../schema/plans.js";
 import { monthKeyFor } from "../usage/counters.js";
 
 /**
@@ -42,10 +43,8 @@ const retryable = (status) => status === 429 || (status >= 500 && status < 600);
 /**
  * Counts this account's calls in a rolling hour.
  *
- * Deliberately not the `usageCounters` plan quota. Enforcing Free's 5-per-month
- * would silently cut off people who use the assistant today, and what Pro costs
- * has not been decided — that is a product call, not a security one. This only
- * stops one account burning the key.
+ * Not the plan's monthly limit, which requirePlanRoom checks. This one holds
+ * for everyone, Pro included, and only stops one account burning the key.
  */
 const meter = async (uid) => {
   const ref = db.collection("aiUsage").doc(uid);
@@ -78,6 +77,25 @@ const meter = async (uid) => {
       "resource-exhausted",
       "You've used the assistant a lot in the last hour. Try again shortly.",
     );
+  }
+};
+
+/** Free's monthly limit, once an owner has turned limits on. */
+export const requirePlanRoom = async (uid) => {
+  const [free, billing, usage] = (
+    await db.getAll(
+      db.collection("planLimits").doc("free"),
+      db.collection("billing").doc(uid),
+      db.collection("usageCounters").doc(uid),
+    )
+  ).map((snap) => snap.data() || {});
+
+  const cap = free.limits?.aiRequestsPerMonth;
+  if (free.enforced !== true || typeof cap !== "number" || isPro(billing)) return;
+
+  const used = usage.aiMonthKey === monthKeyFor() ? usage.counters?.aiRequestsPerMonth || 0 : 0;
+  if (used >= cap) {
+    throw new HttpsError("resource-exhausted", `Free includes ${cap} assistant requests a month, and you've used them.`, { limit: "aiRequestsPerMonth" });
   }
 };
 
@@ -134,6 +152,7 @@ export const askAssistant = onCall(
       throw new HttpsError("failed-precondition", "The assistant is not configured yet.");
     }
 
+    await requirePlanRoom(request.auth.uid);
     await meter(request.auth.uid);
     await countRequest(request.auth.uid);
 

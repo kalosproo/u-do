@@ -11,10 +11,10 @@ import { interpret, verifySignature } from "./razorpayCore.js";
 /**
  * Pro subscriptions through Razorpay.
  *
- * Off until it is configured. Selling Pro needs a price at
- * planLimits/pro.priceMinor, a Razorpay plan id at planLimits/pro.razorpayPlanId,
- * and the three secrets below. Missing any of them, the app does not offer
- * Pro and these functions refuse — nothing can be charged by accident.
+ * Off until it is configured. Selling Pro needs the three secrets below and a
+ * price, which an owner sets on the admin console's Plans screen. Missing
+ * either, the app does not offer Pro and these functions refuse — nothing can
+ * be charged by accident.
  *
  * The browser never decides who is Pro. Checkout only collects the payment;
  * the account becomes Pro when Razorpay's signed webhook says the
@@ -60,6 +60,21 @@ export const cancelSubscriptionNow = async (billing) => {
   }
   return true;
 };
+
+export const hasRazorpayKeys = () => KEY_ID.value().startsWith("rzp_") && Boolean(KEY_SECRET.value());
+
+/**
+ * Creates the Razorpay plan a price is charged through. Razorpay charges what
+ * its own plan says, so the plan is always made from the price the app shows
+ * and the two can never disagree. A Razorpay plan can't be edited: a new price
+ * is a new plan, and people already subscribed stay on the old one.
+ */
+export const createRazorpayPlan = async (priceMinor) =>
+  (await razorpay("/plans", {
+    period: "monthly",
+    interval: 1,
+    item: { name: "U.Do Pro", amount: priceMinor, currency: "INR" },
+  })).id;
 
 const proOnSale = async () => {
   const pro = (await db.collection("planLimits").doc(PLAN_IDS.PRO).get()).data() || {};
@@ -108,14 +123,13 @@ export const createProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, a
 });
 
 /** Cancels at the end of the paid period: Pro until then, Free after. */
-export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
-  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  const billing = (await db.collection("billing").doc(request.auth.uid).get()).data() || {};
+export const cancelAtPeriodEnd = async (uid) => {
+  const billing = (await db.collection("billing").doc(uid).get()).data() || {};
   if (!billing.subscriptionId) throw new HttpsError("failed-precondition", "There's no subscription to cancel.");
 
   try {
     await razorpay(`/subscriptions/${encodeURIComponent(billing.subscriptionId)}/cancel`, { cancel_at_cycle_end: 1 });
-    await db.collection("billing").doc(request.auth.uid).set(
+    await db.collection("billing").doc(uid).set(
       { cancelAtPeriodEnd: true, updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
@@ -124,6 +138,11 @@ export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, a
     await logServerError("cancelProSubscription", error);
     throw new HttpsError("unavailable", "Couldn't cancel right now. Try again in a moment.");
   }
+};
+
+export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
+  return cancelAtPeriodEnd(request.auth.uid);
 });
 
 /**
@@ -149,7 +168,15 @@ export const applyEvent = async (event) => {
     );
   }
 
-  if (change.billing && change.uid) {
+  // Someone who paid again can still get the end of an older subscription
+  // afterwards. That must not take away the one they are paying for now.
+  const current = change.billing && change.uid ? (await db.collection("billing").doc(change.uid).get()).data() : null;
+  const stale =
+    change.billing?.planId !== PLAN_IDS.PRO &&
+    current?.subscriptionStatus === "active" &&
+    current.subscriptionId !== change.billing?.subscriptionId;
+
+  if (change.billing && change.uid && !stale) {
     const end = change.subscription?.currentPeriodEndMs;
     batch.set(
       db.collection("billing").doc(change.uid),
@@ -178,7 +205,7 @@ export const applyEvent = async (event) => {
   }
 
   await batch.commit();
-  if (change.activity && change.uid) await recordActivity(change.activity, change.uid).catch(() => {});
+  if (change.activity && change.uid && !stale) await recordActivity(change.activity, change.uid).catch(() => {});
   return "applied";
 };
 

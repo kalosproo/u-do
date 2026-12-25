@@ -1,6 +1,7 @@
 import { httpsCallable } from "firebase/functions";
 
 import { functions } from "./firebase";
+import { announceLimit } from "./planLimits";
 
 /**
  * The assistant's model call, now made by the server.
@@ -34,6 +35,11 @@ const assistant = () => {
 
 /** Callable errors arrive with a code; turn the ones worth explaining into words. */
 const readableError = (error) => {
+  // Free's monthly limit, in the server's own words.
+  if (error?.details?.limit) {
+    announceLimit(error.message);
+    return error.message;
+  }
   switch (error?.code) {
     case "functions/unauthenticated":
       return "Sign in to use the assistant.";

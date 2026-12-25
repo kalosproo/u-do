@@ -199,7 +199,7 @@ function deriveMrr(activeSubscriptions, proPlan) {
   const price = proPlan.value?.priceMinor;
 
   if (typeof price !== "number") {
-    return unsupported("Pro has no price set. Add one at planLimits/pro.priceMinor.");
+    return unsupported("Pro has no price set. Add one on the Plans screen.");
   }
 
   return supported({

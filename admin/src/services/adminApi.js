@@ -21,3 +21,7 @@ export const getAdminUserDetail = call("getAdminUserDetail");
 export const setAdminClaim = call("setAdminClaim");
 export const seedPlanLimits = call("seedPlanLimits");
 export const backfillBilling = call("backfillBilling");
+export const updatePlans = call("updatePlans");
+export const setUserPlan = call("setUserPlan");
+export const cancelUserSubscription = call("cancelUserSubscription");
+export const setUserDisabled = call("setUserDisabled");
