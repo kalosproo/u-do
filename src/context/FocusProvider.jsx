@@ -8,7 +8,6 @@ import {
   cleanMinutes,
   endOfStretch,
   isLongBreak,
-  formatClock,
   pruneLog,
   remainingOf,
 } from "../utils/focusTimer";
@@ -137,7 +136,6 @@ export function FocusProvider({ children }) {
     return saved;
   });
   const [goal, setGoalState] = useState(() => cleanGoal(read(KEYS.goal, undefined)));
-  const titleRef = useRef(null);
 
   useEffect(() => write(KEYS.session, session), [session]);
   useEffect(() => write(KEYS.style, style), [style]);
@@ -295,18 +293,6 @@ export function FocusProvider({ children }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [session, now, record]);
-
-  // The tab title carries the time while a session runs.
-  useEffect(() => {
-    if (!session) {
-      if (titleRef.current) document.title = titleRef.current;
-      titleRef.current = null;
-      return;
-    }
-    if (titleRef.current === null) titleRef.current = document.title;
-    const label = session.phase === "break" ? "Break" : session.paused ? "Paused" : "Focus";
-    document.title = `${formatClock(remainingOf(session, now))} · ${label} — U.Do`;
-  }, [session, now]);
 
   // Keep the screen on while the full-screen timer is showing and running.
   useEffect(() => {

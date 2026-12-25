@@ -44,7 +44,6 @@ import OfflineNotice from "./components/OfflineNotice";
 import LimitNotice from "./components/LimitNotice";
 import WelcomeTour from "./components/WelcomeTour";
 import FocusScreen from "./components/focus/FocusScreen";
-import FocusPill from "./components/focus/FocusPill";
 import VerifyEmailBanner from "./components/VerifyEmailBanner";
 import AdSlot from "./components/AdSlot";
 import IndexingPolicy from "./components/IndexingPolicy";
@@ -208,9 +207,7 @@ function App() {
             <AppRoutes />
           </div>
 
-          {/* The focus timer follows the person around the app: full screen or
-              the small pill. */}
-          <FocusPill />
+          {/* The full-screen focus timer, over whichever page started it. */}
           <FocusScreen />
 
           {/* Before the consent prompt, so the prompt renders above it. */}

@@ -134,34 +134,6 @@ label.focus-length small { text-decoration: none; }
   .focus-presets .chip { bottom: 18px; }
 }
 
-/* ---- The pill: the timer while you're elsewhere ------------------------- */
-.focus-pill {
-  position: fixed;
-  inset: auto 0 calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  width: fit-content;
-  /* Clear of the capture button on both sides, so it stays centred. */
-  max-width: calc(100vw - 156px);
-  margin: 0 auto;
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: var(--text);
-  color: var(--bg);
-  box-shadow: var(--shadow-lg);
-  animation: settle 0.5s var(--ease-out);
-}
-.focus-pill-open { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 42px; padding: 0 4px 0 12px; border-radius: var(--r-pill); color: inherit; font-size: 14px; }
-.focus-pill-open svg { width: 30px; flex-shrink: 0; overflow: visible; }
-.focus-pill path { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; opacity: 0.45; }
-.focus-pill circle { fill: currentColor; }
-.focus-pill.is-paused circle { opacity: 0.6; }
-.focus-pill strong { font-variant-numeric: tabular-nums; }
-.focus-pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; opacity: 0.8; }
-.focus-pill-toggle { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; color: inherit; font-size: 16px; }
-@media (max-width: 1024px) { .focus-pill { bottom: calc(62px + env(safe-area-inset-bottom, 0px) + var(--s-3)); } }
-
 /* ---- Full screen -------------------------------------------------------- */
 body.is-focusing { overflow: hidden; }
 .focus-screen {
@@ -409,7 +381,6 @@ body.is-focusing { overflow: hidden; }
   .focus-icon-btn:not(.is-main):hover, .focus-style button:hover { background: color-mix(in srgb, var(--text) 13%, transparent); }
   .focus-buttons .btn:not(.btn-primary):hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
   .focus-presets .chip:not(.active):hover { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
-  .focus-pill button:hover { background: color-mix(in srgb, var(--bg) 14%, transparent); }
   .focus-length:hover small, .grades-row:hover :is(svg, strong) { color: var(--text); }
   .exams .btn-icon:hover, .grades .btn-icon:hover { color: var(--danger); }
 }
