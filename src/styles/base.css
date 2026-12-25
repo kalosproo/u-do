@@ -130,7 +130,7 @@ h3, .panel-title { font-size: var(--t-md); font-weight: 600; line-height: var(--
 }
 
 /* ---- Fields ------------------------------------------------------------- */
-input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="date"], [type="time"], [type="search"], :not([type])), select, textarea, .input {
+input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="date"], [type="time"], [type="search"], [type="tel"], :not([type])), select, textarea, .input {
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
@@ -145,7 +145,8 @@ input:is([type="text"], [type="email"], [type="password"], [type="number"], [typ
 @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
 textarea { min-height: 88px; padding: 12px 14px; resize: vertical; }
 select { cursor: pointer; }
-:is(input, select, textarea):focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* A checkbox keeps the page's own focus ring: this one is too faint around a switch. */
+:is(input:where(:not([type="checkbox"])), select, textarea):focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 input[type="file"].upload-input { display: none; }
 
@@ -225,4 +226,6 @@ input[type="file"].upload-input { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  /* Any duration at all hides the sheet for a moment, and focus can't enter it. */
+  .sidebar { transition: none !important; }
 }

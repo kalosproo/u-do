@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
+import SettingRow from "../../../src/components/SettingRow.jsx";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { backfillBilling, seedPlanLimits } from "../services/adminApi.js";
-import { readableError } from "../utils/format.js";
+import { readableError, words } from "../utils/format.js";
 
 const ACTIONS = [
   {
     id: "seed",
     label: "Seed plan limits",
     run: seedPlanLimits,
-    describe: "Publishes the Free and Pro plan table from the code to Firestore. Safe to repeat; a Pro price you have set is kept.",
+    describe: "Publishes the Free and Pro plans. Safe to run again: your Pro price is kept.",
     done: (result) => `Published ${result?.planIds?.join(", ") || "plans"}.`,
   },
   {
@@ -17,7 +18,7 @@ const ACTIONS = [
     label: "Backfill billing",
     run: backfillBilling,
     describe:
-      "Gives every account that predates the signup trigger a billing and usage record, so it appears in the counts. Existing records are never overwritten.",
+      "Adds accounts made before the admin existed, so they show up in the counts. Changes nothing that's already there.",
     done: (result) => `Scanned ${result?.scanned ?? 0} accounts, created ${result?.created ?? 0} records.`,
   },
 ];
@@ -51,57 +52,41 @@ export default function Settings() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p className="page-note">Your access, this console's connection, and maintenance actions.</p>
+          <p className="page-sub">Your access, and two jobs for an owner.</p>
         </div>
       </div>
 
-      <div className="split">
+      <div className="columns">
         <section className="panel">
           <header className="panel-head">
-            <h2>You</h2>
+            <h2 className="panel-title">You</h2>
           </header>
           <dl className="facts">
-            <div className="fact"><dt>Signed in as</dt><dd>{user?.email || "—"}</dd></div>
-            <div className="fact"><dt>Role</dt><dd><span className="tag">{role || "—"}</span></dd></div>
-            <div className="fact"><dt>Project</dt><dd><code>{import.meta.env.VITE_FIREBASE_PROJECT_ID || "—"}</code></dd></div>
-            <div className="fact"><dt>Build</dt><dd>{import.meta.env.MODE}</dd></div>
+            <div className="wide"><dt>Signed in as</dt><dd>{user?.email || "—"}</dd></div>
+            <div><dt>Role</dt><dd>{words(role) || "—"}</dd></div>
+            <div><dt>Project</dt><dd><code>{import.meta.env.VITE_FIREBASE_PROJECT_ID || "—"}</code></dd></div>
+            <div><dt>Build</dt><dd>{words(import.meta.env.MODE)}</dd></div>
           </dl>
-          <footer className="panel-foot">
-          <p className="page-note" style={{ margin: 0 }}>
-            Admin access is a custom claim on your account, granted only by the server. Sign out and back in after it changes.
-          </p>
-        </footer>
+          <p className="panel-note panel-foot">Only an owner can change who gets in. Sign in again after a change.</p>
         </section>
 
-        <section className="panel">
+        <section className="panel settings">
           <header className="panel-head">
-            <h2>Maintenance</h2>
+            <h2 className="panel-title">Maintenance</h2>
           </header>
-          <div className="panel-pad">
-            {!owner ? (
-              <p className="page-note">These actions need the owner role.</p>
-            ) : null}
-            {ACTIONS.map((action) => (
-              <div className="setting" key={action.id}>
-                <div>
-                  <strong>{action.label}</strong>
-                  <p className="page-note">{action.describe}</p>
-                  {results[action.id] ? (
-                    <p className={results[action.id].ok ? "page-note" : "notice"} role="status">{results[action.id].text}</p>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  className="button"
-                  data-variant="quiet"
-                  onClick={() => run(action)}
-                  disabled={!owner || busy !== ""}
-                >
+          {owner ? null : <p className="panel-note">These need the owner role.</p>}
+          {ACTIONS.map((action) => (
+            <Fragment key={action.id}>
+              <SettingRow label={action.label} help={action.describe}>
+                <button type="button" className="btn" onClick={() => run(action)} disabled={!owner || busy !== ""}>
                   {busy === action.id ? "Running…" : "Run"}
                 </button>
-              </div>
-            ))}
-          </div>
+              </SettingRow>
+              {results[action.id] ? (
+                <p className={results[action.id].ok ? "login-note" : "page-error"} role="status">{results[action.id].text}</p>
+              ) : null}
+            </Fragment>
+          ))}
         </section>
       </div>
     </>

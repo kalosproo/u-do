@@ -141,6 +141,8 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 
 /* ---- Small screens: a bar, and the nav as the sheet behind "More" -------- */
 @media (max-width: 1024px) {
+  /* Tabbing to a field never leaves it behind the bar. */
+  :root { scroll-padding-bottom: 90px; }
   :root { --dock: calc(80px + env(safe-area-inset-bottom)); }
   .main-content, :root[data-sidebar="collapsed"] .main-content { margin-left: 0; padding: var(--s-6) var(--s-6) calc(var(--dock) + var(--s-6)); }
 

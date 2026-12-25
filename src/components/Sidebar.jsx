@@ -7,21 +7,18 @@ import {
   FiCheckSquare,
   FiClock,
   FiDollarSign,
-  FiDroplet,
   FiGrid,
   FiLogIn,
   FiLogOut,
   FiMenu,
-  FiMoon,
   FiPlus,
   FiSidebar,
-  FiSun,
   FiUsers,
   FiX,
 } from "react-icons/fi";
 import { auth } from "../services/firebase";
 import BrandLogo from "./BrandLogo";
-import { useTheme } from "../hooks/useTheme";
+import ThemePick from "./ThemePick";
 import { resolveUserPhoto } from "../utils/profilePhoto";
 
 const COLLAPSE_KEY = "u_do_sidebar_collapsed";
@@ -48,12 +45,6 @@ const LINKS = [
 /** The bottom bar's slots. The third is Capture, and More stands for the rest. */
 const BAR = ["/", "/tasks", null, "/planner"];
 
-const THEMES = [
-  { id: "dark", mono: "Black", colour: "Dark", icon: <FiMoon /> },
-  { id: "light", mono: "White", colour: "Light", icon: <FiSun /> },
-  { id: "glass", mono: "Glass", colour: "Glass", icon: <FiDroplet /> },
-];
-
 const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
 
 /**
@@ -63,7 +54,6 @@ const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
 function Sidebar({ user, preload }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { theme, setTheme, palette } = useTheme();
   const sheetRef = useRef(null);
   const moreRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -191,28 +181,7 @@ function Sidebar({ user, preload }) {
             </button>
           </div>
 
-          <div
-            className="theme-pick"
-            role="radiogroup"
-            aria-label="Theme"
-            style={{ "--at": THEMES.findIndex(({ id }) => id === theme) }}
-          >
-            <span className="nav-chip" aria-hidden="true" />
-            {THEMES.map(({ id, [palette]: label, icon }) => (
-              <label key={id} title={`${label} theme`}>
-                <input
-                  type="radio"
-                  name="theme"
-                  className="sr-only"
-                  checked={theme === id}
-                  onChange={(event) => setTheme(id, event.currentTarget.closest("label"))}
-                  aria-label={label}
-                />
-                {icon}
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
+          <ThemePick />
 
           <p className="nav-credits">
             Crafted by Rahul Muttukuru

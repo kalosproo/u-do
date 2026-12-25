@@ -1,23 +1,35 @@
-/**
- * The console's map, kept out of the component file so that editing a label
- * does not blow away the shell's state on every hot reload.
- *
- * Sections without a screen stay listed and marked. Hiding them would make the
- * console look finished when it isn't, and while you are the only operator the
- * phase you are in is useful information.
- */
+import {
+  FiActivity,
+  FiAlertTriangle,
+  FiBarChart2,
+  FiCreditCard,
+  FiFileText,
+  FiGrid,
+  FiList,
+  FiRepeat,
+  FiSettings,
+  FiTag,
+  FiTrendingUp,
+  FiUsers,
+  FiZap,
+} from "react-icons/fi";
+
+/** The console's map. A group is people, money, or the system; the nav leaves a gap between them. */
 export const SECTIONS = [
-  { path: "/", label: "Overview", built: true, end: true },
-  { path: "/users", label: "Users", built: true },
-  { path: "/activity", label: "Activity", built: true },
-  { path: "/subscriptions", label: "Subscriptions", built: true },
-  { path: "/payments", label: "Payments", built: true },
-  { path: "/revenue", label: "Revenue", built: true },
-  { path: "/usage", label: "Usage", built: true },
-  { path: "/errors", label: "Errors", built: true },
-  { path: "/webhooks", label: "Webhooks", built: true },
-  { path: "/plans", label: "Plans", built: true },
-  { path: "/audit", label: "Audit", built: true },
-  { path: "/reports", label: "Reports", built: true },
-  { path: "/settings", label: "Settings", built: true },
+  { path: "/", label: "Overview", Icon: FiGrid, group: 0 },
+  { path: "/users", label: "Users", Icon: FiUsers, group: 0 },
+  { path: "/activity", label: "Activity", Icon: FiActivity, group: 0 },
+  { path: "/revenue", label: "Revenue", Icon: FiTrendingUp, group: 1 },
+  { path: "/payments", label: "Payments", Icon: FiCreditCard, group: 1 },
+  { path: "/subscriptions", label: "Subscriptions", Icon: FiRepeat, group: 1 },
+  { path: "/plans", label: "Plans", Icon: FiTag, group: 1 },
+  { path: "/usage", label: "Usage", Icon: FiBarChart2, group: 2 },
+  { path: "/reports", label: "Reports", Icon: FiFileText, group: 2 },
+  { path: "/errors", label: "Errors", Icon: FiAlertTriangle, group: 2 },
+  { path: "/webhooks", label: "Webhooks", Icon: FiZap, group: 2 },
+  { path: "/audit", label: "Audit", Icon: FiList, group: 2 },
+  { path: "/settings", label: "Settings", Icon: FiSettings, group: 2 },
 ];
+
+/** The phone bar's slots. The fifth is More, which stands for the rest. */
+export const BAR = ["/", "/users", "/payments", "/errors"];

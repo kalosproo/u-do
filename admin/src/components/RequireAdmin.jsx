@@ -1,6 +1,8 @@
 import { Navigate } from "react-router-dom";
 
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
+import Gate from "./Gate.jsx";
+import Loading from "./Loading.jsx";
 import TwoStepSetup from "./TwoStepSetup.jsx";
 
 /**
@@ -10,15 +12,9 @@ import TwoStepSetup from "./TwoStepSetup.jsx";
  * this component were bypassed entirely.
  */
 export default function RequireAdmin({ children }) {
-  const { status, error } = useAdminAuth();
+  const { status, error, signOut } = useAdminAuth();
 
-  if (status === "loading") {
-    return (
-      <div className="gate">
-        <p className="page-note">Checking access…</p>
-      </div>
-    );
-  }
+  if (status === "loading") return <Loading>Checking access…</Loading>;
 
   if (status === "anonymous") {
     return <Navigate to="/sign-in" replace />;
@@ -28,28 +24,13 @@ export default function RequireAdmin({ children }) {
 
   if (status === "denied") {
     return (
-      <div className="gate">
-        <div className="gate-card">
-          <h1>No admin access</h1>
-          <p className="notice">{error || "This account does not have admin access."}</p>
-          <p>
-            Ask an owner to grant the claim, then sign out and back in so your token
-            picks it up.
-          </p>
-          <SignOutButton />
-        </div>
-      </div>
+      <Gate title="No admin access.">
+        <p className="page-error">{error || "This account does not have admin access."}</p>
+        <p className="login-intro">Ask an owner to give you access, then sign in again.</p>
+        <button type="button" className="btn login-submit" onClick={signOut}>Sign out</button>
+      </Gate>
     );
   }
 
   return children;
-}
-
-function SignOutButton() {
-  const { signOut } = useAdminAuth();
-  return (
-    <button type="button" className="button" data-variant="quiet" onClick={signOut}>
-      Sign out
-    </button>
-  );
 }

@@ -81,7 +81,7 @@ export default function Reports() {
       <div className="page-head">
         <div>
           <h1>Reports</h1>
-          <p className="page-note">Accounts, activity and errors over a period, from server-side counts.</p>
+          <p className="page-sub">Accounts, activity and errors over a week or a month.</p>
         </div>
         <div className="head-tools">
           <select value={days} onChange={(event) => setDays(Number(event.target.value))} aria-label="Period">
@@ -89,21 +89,21 @@ export default function Reports() {
               <option key={window.days} value={window.days}>{window.label}</option>
             ))}
           </select>
-          <button type="button" className="button" data-variant="quiet" onClick={download} disabled={counts.status !== "ready"}>
+          <button type="button" className="btn" onClick={download} disabled={counts.status !== "ready"}>
             Download CSV
           </button>
         </div>
       </div>
 
       {failed.length ? (
-        <p className="notice">{failed.length} figure{failed.length === 1 ? "" : "s"} could not be counted: {describe(failed[0][1])}</p>
+        <p className="page-error">{failed.length} figure{failed.length === 1 ? "" : "s"} could not be counted: {describe(failed[0][1])}</p>
       ) : null}
 
       <section className="panel">
         <header className="panel-head">
-          <h2>Last {days} days</h2>
+          <h2 className="panel-title">Last {days} days</h2>
         </header>
-        <div className="panel-body">
+        <div>
           {lines.map(([label, key]) => {
             const v = value(key);
             return (
@@ -115,8 +115,8 @@ export default function Reports() {
           })}
         </div>
         <footer className="panel-foot">
-          <p className="page-note" style={{ margin: 0 }}>
-            "All accounts" is all time. Errors count distinct errors per day, not occurrences.
+          <p className="panel-note">
+            All accounts is all time. The same error on the same day counts once.
           </p>
         </footer>
       </section>

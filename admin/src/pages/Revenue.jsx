@@ -67,23 +67,21 @@ export default function Revenue() {
       <div className="page-head">
         <div>
           <h1>Revenue</h1>
-          <p className="page-note">
-            Recurring revenue and money collected. Nothing here is estimated: a figure that cannot be computed says why.
-          </p>
+          <p className="page-sub">What comes in each month at today's price, and what has been paid.</p>
         </div>
         <div className="head-tools">
           <ConnectionBadge state={captured.status} />
         </div>
       </div>
 
-      {overview.error ? <p className="notice">{describe(overview.error)}</p> : null}
-      {captured.error ? <p className="notice">{describe(captured.error)}</p> : null}
+      {overview.error ? <p className="page-error">{describe(overview.error)}</p> : null}
+      {captured.error ? <p className="page-error">{describe(captured.error)}</p> : null}
 
       <div className="figures">
-        <Figure label="Monthly recurring" metric={data?.revenue?.mrr} loading={loading} format={formatMoney} />
+        <Figure label="Recurring a month" metric={data?.revenue?.mrr} loading={loading} format={formatMoney} />
         <Figure label="Active subscriptions" metric={data?.subscriptions?.active} loading={loading} />
         <Figure
-          label="Free → Pro"
+          label="Free to Pro"
           metric={data?.conversionPercent}
           loading={loading}
           format={(value) => `${value}%`}
@@ -93,15 +91,12 @@ export default function Revenue() {
 
       <section className="panel">
         <header className="panel-head">
-          <h2>Collected, last {DAYS} days</h2>
-          <span className="panel-count">{captured.docs.length} payments</span>
+          <h2 className="panel-title">Collected, last {DAYS} days</h2>
+          <span className="panel-count">{captured.docs.length} {captured.docs.length === 1 ? "payment" : "payments"}</span>
         </header>
-        <div className="panel-body">
+        <div>
           {collected.length === 0 && captured.status !== "loading" ? (
-            <div className="empty">
-              <strong>Nothing collected</strong>
-              No payment provider is connected yet, so no payments have been captured. This fills in live once they are.
-            </div>
+            <p className="empty">No payments in the last {DAYS} days.</p>
           ) : (
             collected.map(([currency, amountMinor]) => (
               <div className="row" key={currency}>

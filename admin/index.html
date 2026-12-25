@@ -2,10 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="dark light" />
-    <title>U.Do operations</title>
+    <!-- Before the first paint, or White and Glass open with a flash of black.
+         Same rule as ThemeProvider and sky.js; sky.test.mjs holds them together. -->
+    <script id="first-theme">
+      try {
+        const theme = localStorage.getItem("u_do_theme");
+        const now = new Date();
+        const hour = now.getHours() + now.getMinutes() / 60;
+        const root = document.documentElement;
+        root.toggleAttribute("data-glass", theme === "glass");
+        root.toggleAttribute("data-colour", localStorage.getItem("u_do_palette") === "colour");
+        root.dataset.theme = theme === "light" || (theme === "glass" && hour >= 6 && hour < 18.5) ? "light" : "dark";
+      } catch {
+        /* No storage: Black, as in the stylesheet. */
+      }
+    </script>
+    <title>U.Do admin</title>
   </head>
   <body>
     <div id="root"></div>

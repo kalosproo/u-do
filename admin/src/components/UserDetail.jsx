@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import SettingRow from "../../../src/components/SettingRow.jsx";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { cancelUserSubscription, getAdminUserDetail, setUserDisabled, setUserPlan } from "../services/adminApi.js";
 import {
@@ -7,15 +8,16 @@ import {
   formatMoney,
   readableError,
   timeAgo,
+  words,
 } from "../utils/format.js";
 
 const LIMIT_LABEL = {
   tasksActive: "Active tasks",
   habits: "Habits",
   friends: "Friends",
-  financeEntriesPerMonth: "Finance entries",
-  plannerEventsPerMonth: "Planner events",
-  aiRequestsPerMonth: "AI requests",
+  financeEntriesPerMonth: "Transactions",
+  plannerEventsPerMonth: "Plans",
+  aiRequestsPerMonth: "Assistant requests",
 };
 
 /**
@@ -27,7 +29,7 @@ const LIMIT_LABEL = {
  * this shows that someone used 12 finance entries, and there is no view
  * anywhere in this console that could show what they were.
  */
-export default function UserDetail({ uid, onChanged }) {
+export default function UserDetail({ uid, picked, onChanged, onBack }) {
   // Counts up after an action, so the account is read again.
   const [version, setVersion] = useState(0);
   // The settled result carries the uid it belongs to. Deriving the view from
@@ -68,38 +70,37 @@ export default function UserDetail({ uid, onChanged }) {
   const error = current?.error ?? null;
   const loading = Boolean(uid) && !current;
 
+  // On a phone the account is under the list, so picking one goes to it.
+  const panel = useRef(null);
+  useEffect(() => {
+    if (picked && window.matchMedia("(max-width: 980px)").matches) panel.current.scrollIntoView({ behavior: "smooth" });
+  }, [picked]);
+
   if (!uid) {
     return (
-      <section className="panel">
-        <header className="panel-head">
-          <h2>Account</h2>
-        </header>
-        <div className="panel-body">
-          <div className="empty">
-            <strong>Nothing selected</strong>
-            Pick an account on the left to see its plan, usage and payment history.
-          </div>
-        </div>
+      <section className="panel account">
+        <p className="empty">Pick an account to see its plan, usage and payments.</p>
       </section>
     );
   }
 
   return (
-    <section className="panel">
+    <section ref={panel} className="panel account">
       <header className="panel-head">
-        <h2>{detail?.account.displayName || detail?.account.email || "Account"}</h2>
+        <h2 className="panel-title">{detail?.account.displayName || detail?.account.email || "Account"}</h2>
         {detail?.account.disabled ? <span className="tag" data-tone="bad">Disabled</span> : null}
+        <button type="button" className="btn to-list" onClick={onBack}>Back to list</button>
       </header>
 
-      <div className="panel-body">
-        {loading ? <p className="page-note panel-pad">Loading…</p> : null}
-        {error ? <p className="notice">{error}</p> : null}
+      <div>
+        {loading ? <p className="panel-note">Loading…</p> : null}
+        {error ? <p className="page-error">{error}</p> : null}
 
         {detail ? (
           <>
             <dl className="facts">
-              <Fact label="UID" value={<code>{detail.account.uid}</code>} />
-              <Fact label="Email" value={detail.account.email || "—"} />
+              <Fact wide label="UID" value={<code>{detail.account.uid}</code>} />
+              <Fact wide label="Email" value={detail.account.email || "—"} />
               <Fact label="Signed in with" value={providerLabel(detail.account.providers)} />
               <Fact label="Joined" value={formatDate(detail.account.createdAt)} />
               <Fact
@@ -109,7 +110,7 @@ export default function UserDetail({ uid, onChanged }) {
               <Fact label="Plan" value={detail.billing?.planId === "pro" ? "Pro" : "Free"} />
               <Fact
                 label="Subscription"
-                value={detail.billing?.subscriptionStatus || "none"}
+                value={words(detail.billing?.subscriptionStatus || "none")}
               />
               <Fact label="Friends" value={detail.friendsCount} />
             </dl>
@@ -123,22 +124,21 @@ export default function UserDetail({ uid, onChanged }) {
                   <Fact key={key} label={LIMIT_LABEL[key] || key} value={value} />
                 ))}
               </dl>
-              <p className="page-note panel-pad">
+              <p className="panel-note">
                 Last active {detail.usage.lastActiveAt ? timeAgo(detail.usage.lastActiveAt) : "never"}
-                {detail.usage.monthKey ? ` · counters for ${detail.usage.monthKey}` : ""}
               </p>
             </div>
 
             <div className="panel-sub">
               <h3>Subscriptions</h3>
               {detail.subscriptions.length === 0 ? (
-                <p className="page-note panel-pad">None recorded.</p>
+                <p className="panel-note">None recorded.</p>
               ) : (
                 detail.subscriptions.map((entry) => (
                   <div className="row" key={entry.id}>
                     <span className="row-main">
-                      {entry.status}
-                      <span className="row-id"> · {entry.provider || "unknown"}</span>
+                      {words(entry.status)}
+                      <span className="row-id"> · {words(entry.provider || "unknown")}</span>
                     </span>
                     <span className="row-time">{formatDate(entry.createdAt)}</span>
                   </div>
@@ -149,7 +149,7 @@ export default function UserDetail({ uid, onChanged }) {
             <div className="panel-sub">
               <h3>Payments</h3>
               {detail.payments.length === 0 ? (
-                <p className="page-note panel-pad">None recorded.</p>
+                <p className="panel-note">None recorded.</p>
               ) : (
                 detail.payments.map((entry) => (
                   <div className="row" key={entry.id}>
@@ -158,7 +158,7 @@ export default function UserDetail({ uid, onChanged }) {
                         amountMinor: entry.amountMinor,
                         currency: entry.currency,
                       })}
-                      <span className="row-id"> · {entry.status}</span>
+                      <span className="row-id"> · {words(entry.status)}</span>
                     </span>
                     <span className="row-time">{formatDate(entry.createdAt)}</span>
                   </div>
@@ -203,74 +203,63 @@ function Actions({ uid, detail, onDone }) {
   return (
     <div className="panel-sub">
       <h3>Manage</h3>
-      <div className="panel-pad">
-        <div className="setting">
-          <div>
-            <strong>Free Pro</strong>
-            <p className="page-note">{given ? `Has it until ${formatDate(given)}. Giving it again starts from today.` : "Pro without paying, until it runs out."}</p>
-          </div>
-          <div className="setting-tools">
-            <select value={months} onChange={(event) => setMonths(event.target.value)} aria-label="How long" disabled={busy}>
-              <option value="1">1 month</option>
-              <option value="3">3 months</option>
-              <option value="12">1 year</option>
-            </select>
-            <button type="button" className="button" disabled={busy} onClick={() => act(`Give ${name} Pro for free?`, () => setUserPlan({ uid, months: Number(months) }))}>
-              Give Pro
+      <SettingRow label="Free Pro" help={given ? `Has it until ${formatDate(given)}. Giving it again starts from today.` : "Pro without paying, until it runs out."}>
+        <div className="setting-actions">
+          <select value={months} onChange={(event) => setMonths(event.target.value)} aria-label="How long" disabled={busy}>
+            <option value="1">1 month</option>
+            <option value="3">3 months</option>
+            <option value="12">1 year</option>
+          </select>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => act(`Give ${name} Pro for free?`, () => setUserPlan({ uid, months: Number(months) }))}>
+            Give Pro
+          </button>
+          {given ? (
+            <button type="button" className="btn" disabled={busy} onClick={() => act(`Take free Pro away from ${name}?`, () => setUserPlan({ uid, months: 0 }))}>
+              Remove
             </button>
-            {given ? (
-              <button type="button" className="button" data-variant="quiet" disabled={busy} onClick={() => act(`Take free Pro away from ${name}?`, () => setUserPlan({ uid, months: 0 }))}>
-                Remove
-              </button>
-            ) : null}
-          </div>
+          ) : null}
         </div>
+      </SettingRow>
 
-        {billing?.subscriptionStatus === "active" ? (
-          <div className="setting">
-            <div>
-              <strong>Subscription</strong>
-              <p className="page-note">
-                {billing.cancelAtPeriodEnd ? `Cancelled. Pro until ${formatDate(billing.currentPeriodEnd)}.` : `Renews ${formatDate(billing.currentPeriodEnd)}.`}
-              </p>
-            </div>
-            {billing.cancelAtPeriodEnd ? null : (
-              <button type="button" className="button" data-variant="quiet" disabled={busy} onClick={() => act(`Cancel the subscription of ${name}? They keep Pro for the time they've paid for.`, () => cancelUserSubscription({ uid }))}>
-                Cancel
-              </button>
-            )}
-          </div>
-        ) : null}
-
-        {uid === user?.uid ? null : (
-          <div className="setting">
-            <div>
-              <strong>{disabled ? "Blocked" : "Block"}</strong>
-              <p className="page-note">{disabled ? "They can't sign in. Their data is still there." : "Stops them signing in and cancels any subscription. Nothing is deleted."}</p>
-            </div>
-            <button
-              type="button"
-              className="button"
-              data-variant="quiet"
-              disabled={busy}
-              onClick={() => act(
-                disabled ? `Let ${name} sign in again?` : `Block ${name}? They're signed out within an hour, and any subscription ends now. If they didn't break the Terms, refund the days they lose in Razorpay.`,
-                () => setUserDisabled({ uid, disabled: !disabled }),
-              )}
-            >
-              {disabled ? "Unblock" : "Block"}
+      {billing?.subscriptionStatus === "active" ? (
+        <SettingRow
+          label="Subscription"
+          help={billing.cancelAtPeriodEnd ? `Cancelled. Pro until ${formatDate(billing.currentPeriodEnd)}.` : `Renews ${formatDate(billing.currentPeriodEnd)}.`}
+        >
+          {billing.cancelAtPeriodEnd ? null : (
+            <button type="button" className="btn" disabled={busy} onClick={() => act(`Cancel the subscription of ${name}? They keep Pro for the time they've paid for.`, () => cancelUserSubscription({ uid }))}>
+              Cancel
             </button>
-          </div>
-        )}
-        {error ? <p className="notice" role="alert">{error}</p> : null}
-      </div>
+          )}
+        </SettingRow>
+      ) : null}
+
+      {uid === user?.uid ? null : (
+        <SettingRow
+          label={disabled ? "Blocked" : "Block"}
+          help={disabled ? "They can't sign in. Their data is still there." : "Stops them signing in and cancels any subscription. Nothing is deleted."}
+        >
+          <button
+            type="button"
+            className={disabled ? "btn" : "btn btn-danger"}
+            disabled={busy}
+            onClick={() => act(
+              disabled ? `Let ${name} sign in again?` : `Block ${name}? They're signed out within an hour, and any subscription ends now. If they didn't break the Terms, refund the days they lose in Razorpay.`,
+              () => setUserDisabled({ uid, disabled: !disabled }),
+            )}
+          >
+            {disabled ? "Unblock" : "Block"}
+          </button>
+        </SettingRow>
+      )}
+      {error ? <p className="page-error" role="alert">{error}</p> : null}
     </div>
   );
 }
 
-function Fact({ label, value }) {
+function Fact({ label, value, wide }) {
   return (
-    <div className="fact">
+    <div className={wide ? "wide" : undefined}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>

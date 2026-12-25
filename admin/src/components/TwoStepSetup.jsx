@@ -5,6 +5,7 @@ import qrcode from "qrcode-generator";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { signInError } from "../utils/format.js";
 import CodeInput from "./CodeInput.jsx";
+import Gate from "./Gate.jsx";
 
 /** Drawn here, in the browser: whoever sees this picture can make the codes. */
 const qrImage = (text) => {
@@ -25,6 +26,7 @@ export default function TwoStepSetup() {
   const [error, setError] = useState("");
 
   const run = async (work) => {
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -43,39 +45,36 @@ export default function TwoStepSetup() {
 
   const finish = (event) => {
     event.preventDefault();
-    const code = new FormData(event.currentTarget).get("code");
+    const { code } = event.currentTarget.elements;
     run(async () => {
-      await multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), "Authenticator app");
+      await multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code.value), "Authenticator app");
       await signOut();
-    });
+    }).then(() => { code.focus(); code.select(); });
   };
 
   const link = secret?.generateQrCodeUrl(user.email, "U.Do admin");
 
   return (
-    <div className="gate">
-      <form className="gate-card" onSubmit={finish}>
-        <h1>Set up Google Authenticator</h1>
-        <p>Admin access needs a code from your phone every time you sign in. This account will also ask for it in the U.Do app.</p>
+    <Gate title="Set up Google Authenticator." onSubmit={finish}>
+      <p className="login-intro">Admin access needs a code from your phone every time you sign in. This account will also ask for it in the U.Do app.</p>
 
-        {error ? <p className="notice" role="alert">{error}</p> : null}
+      {error ? <p className="page-error" role="alert">{error}</p> : null}
 
-        {secret ? (
-          <>
-            <p>1. In Google Authenticator, tap + and scan this.</p>
-            <img src={qrImage(link)} alt="QR code for Google Authenticator" />
-            <p>
-              On this phone already? <a href={link}>Open it in the app</a>, or type this key: <code>{secret.secretKey}</code>
-            </p>
-            <p>2. Type the code it shows.</p>
-            <CodeInput />
-            <button type="submit" className="button" disabled={busy}>{busy ? "Checking…" : "Turn on and sign in again"}</button>
-          </>
-        ) : (
-          <button type="button" className="button" disabled={busy} onClick={start}>{busy ? "Starting…" : "Show the QR code"}</button>
-        )}
-        <button type="button" className="button" data-variant="quiet" onClick={signOut}>Sign out</button>
-      </form>
-    </div>
+      {secret ? (
+        <>
+          <p>1. In Google Authenticator, tap + and scan this.</p>
+          <img className="qr" src={qrImage(link)} alt="QR code for Google Authenticator" />
+          <p className="panel-note">
+            On this phone already? <a className="login-link" href={link}>Open it in the app</a>, or type this key: <code>{secret.secretKey}</code>
+          </p>
+          <p>2. Type the code it shows.</p>
+          <CodeInput />
+          <button type="submit" className="btn btn-primary login-submit" aria-disabled={busy}>{busy ? "Checking…" : "Turn on and sign in again"}</button>
+        </>
+      ) : (
+        <button type="button" className="btn btn-primary login-submit" aria-disabled={busy} onClick={start}>{busy ? "Starting…" : "Show the QR code"}</button>
+      )}
+      <button type="button" className="login-link" onClick={signOut}>Sign out</button>
+    </Gate>
   );
 }

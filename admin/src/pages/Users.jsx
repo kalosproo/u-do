@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import UserDetail from "../components/UserDetail.jsx";
 import { findAdminUser, listAdminUsers } from "../services/adminApi.js";
@@ -20,7 +20,10 @@ export default function Users() {
 
   const [term, setTerm] = useState("");
   const [searched, setSearched] = useState(null);
-  const [selected, setSelected] = useState(null);
+  // An object, so picking the same account again still counts as a new pick.
+  const [picked, setPicked] = useState(null);
+  const selected = picked?.uid ?? null;
+  const list = useRef(null);
 
   // "Load more" only — a click handler, where setting state up front is fine.
   const loadMore = useCallback(async (from) => {
@@ -64,6 +67,7 @@ export default function Users() {
 
   const search = async (event) => {
     event.preventDefault();
+    if (loading) return;
     const query = term.trim();
 
     if (!query) {
@@ -76,7 +80,7 @@ export default function Users() {
     try {
       const result = await findAdminUser({ term: query });
       setSearched(result.users);
-      setSelected(result.users[0]?.uid ?? null);
+      setPicked(result.users[0] ? { uid: result.users[0].uid } : null);
       setError(result.users.length === 0 ? "No account matches that email or UID." : null);
     } catch (cause) {
       setSearched([]);
@@ -86,10 +90,18 @@ export default function Users() {
     }
   };
 
-  const clear = () => {
+  const clear = (event) => {
+    event.currentTarget.form.elements[0].focus();
     setTerm("");
     setSearched(null);
     setError(null);
+  };
+
+  // From the account back to its row in the list above it, on a phone.
+  const back = () => {
+    const row = list.current.querySelector("[data-selected]");
+    row?.focus({ preventScroll: true });
+    (row || list.current).scrollIntoView({ behavior: "smooth", block: row ? "center" : "start" });
   };
 
   // Keeps the row's tags right after its account is changed on the right.
@@ -106,10 +118,7 @@ export default function Users() {
       <div className="page-head">
         <div>
           <h1>Users</h1>
-          <p className="page-note">
-            One row per billing record. Opening an account shows counts and status —
-            never the content of anyone&rsquo;s tasks, expenses or messages.
-          </p>
+          <p className="page-sub">You can see how much someone uses U.Do, never what they wrote.</p>
         </div>
 
         <form className="search" onSubmit={search}>
@@ -120,32 +129,29 @@ export default function Users() {
             placeholder="Email or UID"
             aria-label="Search by email or UID"
           />
-          <button type="submit" className="button" data-variant="quiet" disabled={loading}>
+          <button type="submit" className="btn" aria-disabled={loading}>
             Search
           </button>
           {searched ? (
-            <button type="button" className="button" data-variant="quiet" onClick={clear}>
+            <button type="button" className="btn" onClick={clear}>
               Clear
             </button>
           ) : null}
         </form>
       </div>
 
-      {error ? <p className="notice">{error}</p> : null}
+      {error ? <p className="page-error" role="alert">{error}</p> : null}
 
       <div className="split">
-        <section className="panel">
+        <section ref={list} className="panel">
           <header className="panel-head">
-            <h2>{searched ? "Search result" : "All accounts"}</h2>
+            <h2 className="panel-title">{searched ? "Search result" : "Newest first"}</h2>
             <span className="panel-count">{visible.length}</span>
           </header>
 
-          <div className="panel-body">
+          <div>
             {visible.length === 0 && !loading ? (
-              <div className="empty">
-                <strong>No accounts</strong>
-                Run the billing backfill once so existing accounts appear here.
-              </div>
+              <p className="empty">No accounts here.</p>
             ) : (
               visible.map((row) => (
                 <button
@@ -153,7 +159,8 @@ export default function Users() {
                   key={row.uid}
                   className="user-row"
                   data-selected={row.uid === selected ? "true" : undefined}
-                  onClick={() => setSelected(row.uid)}
+                  aria-current={row.uid === selected ? "true" : undefined}
+                  onClick={() => setPicked({ uid: row.uid })}
                 >
                   <span className="user-row-main">
                     <span className="user-row-name">
@@ -179,15 +186,14 @@ export default function Users() {
               ))
             )}
 
-            {loading ? <p className="page-note panel-pad">Loading…</p> : null}
+            {loading ? <p className="panel-note">Loading…</p> : null}
           </div>
 
           {!searched && cursor ? (
             <div className="panel-foot">
               <button
                 type="button"
-                className="button"
-                data-variant="quiet"
+                className="btn"
                 onClick={() => loadMore(cursor)}
                 disabled={loading}
               >
@@ -197,7 +203,7 @@ export default function Users() {
           ) : null}
         </section>
 
-        <UserDetail uid={selected} onChanged={sync} />
+        <UserDetail uid={selected} picked={picked} onChanged={sync} onBack={back} />
       </div>
     </>
   );

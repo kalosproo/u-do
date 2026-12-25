@@ -13,21 +13,16 @@ export default function Errors() {
   return (
     <Feed
       title="Errors"
-      note="Crashes reported by the app and by the server's own functions. Scrubbed of emails, long numbers and URL details before storage; never tied to an account. Kept 30 days."
+      note="Crashes in the app and on the server. Kept 30 days, without names."
       collectionRef={db ? collection(db, "errorLogs") : null}
       filterField="severity"
       filterLabel="Filter by severity"
-      empty={
-        <>
-          <strong>No errors reported</strong>
-          Nothing has crashed in the last 30 days — or the reporting functions are not deployed yet.
-        </>
-      }
+      empty="Nothing has crashed in the last 30 days."
       renderRow={(entry) => (
         <details className="row-details" key={entry.id}>
           <summary className="row">
             <span className="row-main">
-              {entry.severity === "critical" ? <span className="tag" data-tone="bad">critical</span> : null}{" "}
+              {entry.severity === "critical" ? <span className="tag" data-tone="bad">Critical</span> : null}{" "}
               {entry.message || "Error"}
               <span className="row-id">
                 {" "}· {entry.source || "unknown"}
@@ -37,7 +32,7 @@ export default function Errors() {
             </span>
             <span className="row-time">{timeAgo(entry.createdAt)}</span>
           </summary>
-          {entry.stack ? <pre className="stack">{entry.stack}</pre> : <p className="page-note stack-none">No stack trace.</p>}
+          {entry.stack ? <pre className="stack">{entry.stack}</pre> : <p className="panel-note">No stack trace.</p>}
         </details>
       )}
     />

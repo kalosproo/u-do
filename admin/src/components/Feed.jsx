@@ -3,7 +3,7 @@ import { limit, orderBy, query, where } from "firebase/firestore";
 
 import ConnectionBadge from "./ConnectionBadge.jsx";
 import { useLiveCollection } from "../hooks/useLiveCollection.js";
-import { formatDate } from "../utils/format.js";
+import { formatDate, words } from "../utils/format.js";
 import { describe } from "../utils/errors.js";
 
 /**
@@ -62,7 +62,7 @@ export default function Feed({
       <div className="page-head">
         <div>
           <h1>{title}</h1>
-          {note ? <p className="page-note">{note}</p> : null}
+          {note ? <p className="page-sub">{note}</p> : null}
         </div>
         <div className="head-tools">
           <ConnectionBadge state={feed.status} />
@@ -70,23 +70,23 @@ export default function Feed({
             <select value={value} onChange={(event) => setValue(event.target.value)} aria-label={filterLabel}>
               <option value="">All</option>
               {options.map((name) => (
-                <option key={name} value={name}>{name}</option>
+                <option key={name} value={name}>{words(name)}</option>
               ))}
             </select>
           ) : null}
         </div>
       </div>
 
-      {feed.error ? <p className="notice">{describe(feed.error)}</p> : null}
+      {feed.error ? <p className="page-error">{describe(feed.error)}</p> : null}
 
       <section className="panel">
         <header className="panel-head">
-          <h2>{value || "All"}</h2>
+          <h2 className="panel-title">{value ? words(value) : "Latest"}</h2>
           <span className="panel-count">{feed.docs.length}</span>
         </header>
-        <div className="panel-body">
+        <div>
           {feed.docs.length === 0 && feed.status !== "loading" && !feed.error ? (
-            <div className="empty">{empty}</div>
+            <p className="empty">{empty}</p>
           ) : (
             groups.map(([day, entries]) => (
               <div className="day" key={day || "all"}>

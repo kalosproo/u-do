@@ -35,13 +35,14 @@ unmounted until you choose to place it.
 **1. Deploy rules, indexes and Functions**
 
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes,functions
+firebase deploy --only firestore,functions
 ```
 
-The indexes are not optional. Three queries pair an equality filter with a
-range or an order on a different field, which Firestore will not serve without
-a composite index: failed payments in the last 24h, and a user's subscriptions
-and payments by date. `firestore.indexes.json` defines them.
+`firestore` covers the rules and the indexes, and the indexes are not optional.
+Queries that pair an equality filter with a range or an order on a different
+field need a composite index: failed payments in the last 24h, a user's
+subscriptions and payments by date, and the filter on each list screen.
+`firestore.indexes.json` defines them.
 
 **2. Make yourself owner** (once, from your machine)
 
@@ -175,13 +176,14 @@ variables that are missing and where to set them.
 
 **The console looked like a different product.** It was light-only and carried
 three actual colours — brass, oxblood, moss — against a consumer app that is
-strictly monochrome with a dark default. `admin/src/styles/tokens.css` now
-mirrors the consumer ramp exactly, dark is the default with a remembered light
-toggle, and status is carried by tone and shape: the connection dot goes from
-filled to hollow rather than from green to red, which also survives a reader who
-cannot tell those two apart. The ramp is a deliberate copy rather than an
-import, because `admin/` has to build from `admin/` alone for Vercel's Root
-Directory to work — if the consumer ramp changes, change this one with it.
+strictly monochrome with a dark default. The console now imports the consumer
+app's own styles, themes and background from `../src`, so the two can't drift,
+and `admin/src/styles/admin.css` holds only what the console alone needs. Status
+is carried by tone and shape: the connection dot goes from filled to hollow
+rather than from green to red, which also survives a reader who cannot tell
+those two apart. The Vercel project therefore needs **Settings → Build and
+Deployment → Root Directory → Include files outside the root directory in the
+Build Step** left on, which is the default.
 
 **Also landed:** Users (paged list, search by email or UID, detail) and Activity
 (live feed, grouped by day, filterable by type) — the callables already existed,
