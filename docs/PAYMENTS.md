@@ -44,7 +44,7 @@ Do the list in [LEGAL.md](LEGAL.md) first.
    firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
    ```
 
-4. `firebase deploy --only firestore:rules,functions`
+4. `firebase deploy --only firestore,functions`
 5. **Admin console → Plans**: fill in who sells Pro, type the price and save. Both
    show on the public `/pricing` page, and the price is refused until the seller
    details are complete. The server creates the

@@ -24,8 +24,7 @@ or restructured, so the live consumer deployment is unaffected by anything here.
 
 **New admin app** — `admin/` (20 files): Vite config, env template, Vercel
 config with `noindex` and `X-Frame-Options: DENY`, auth context, realtime hooks,
-shell with all 13 sections, sign-in, Overview, and the placeholder for unbuilt
-sections.
+shell with all 13 sections, sign-in and Overview.
 
 **Consumer app** — two additive files only, `src/hooks/usePlan.js` and
 `src/components/PlanBadge.jsx`. No existing file was edited. The badge is

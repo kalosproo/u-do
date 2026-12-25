@@ -27,11 +27,14 @@ Closing the tab signs an admin out.
    node scripts/admin-2fa.mjs on
    node scripts/bootstrap-admin.mjs <owner's email>
    node scripts/bootstrap-admin.mjs <admin's email> --role=admin
-   firebase deploy --only firestore:rules,functions
+   firebase deploy --only firestore,functions
    ```
 
    In Windows PowerShell the second line is
    `$env:GOOGLE_APPLICATION_CREDENTIALS="C:\path\to\serviceAccount.json"`.
+
+   If the deploy asks for a `RAZORPAY_…` value and there is no Razorpay account yet, type
+   `none`: Pro stays off until real keys are set ([PAYMENTS.md](PAYMENTS.md)).
 
 Both people need a U.Do account first, and their email in `ADMIN_EMAILS` in
 `admin/src/pages/SignIn.jsx`.
