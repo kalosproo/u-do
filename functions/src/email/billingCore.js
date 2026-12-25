@@ -12,6 +12,8 @@ const PLAN = { label: "Open my plan", url: `${APP_URL}/profile` };
 const HELP = { label: "Pricing, refunds and contact", url: `${APP_URL}/pricing` };
 const SAFE = "Everything you've added is still there.";
 
+const until = (ms, label = "Pro until") => (ms ? [[label, day(ms)]] : []);
+
 /** Amount, dates and the payment's own number, leaving out whatever isn't known. */
 const receipt = ({ amountMinor, currency, paidAtMs, renewsAtMs, paymentId }) => [
   amountMinor ? ["Paid", money(amountMinor, currency)] : null,
@@ -45,11 +47,12 @@ const EMAILS = {
     facts: [["Your bank account", "Has enough money in it"], ["Your card", "Hasn't expired"]],
     footer: "Rather stop? Cancel in Profile → Plan. We never ask for card details, a PIN or an OTP by email.",
   }),
-  stopped: () => ({
+  stopped: ({ keepUntilMs }) => ({
     art: "failed",
-    subject: "Your U.Do Pro has stopped",
-    title: "Pro has stopped.",
-    intro: `We tried a few times and couldn't take the payment, so your subscription has stopped. ${SAFE}`,
+    subject: "Your U.Do Pro subscription has stopped",
+    title: "Your subscription has stopped.",
+    intro: `We tried a few times and couldn't take the payment for Pro. ${SAFE}`,
+    facts: until(keepUntilMs, "You still have Pro until"),
     footer: "Want it back? Start Pro again in Profile → Plan. We never ask for card details, a PIN or an OTP by email.",
   }),
   cancelled: ({ keepUntilMs }) => ({
@@ -57,14 +60,15 @@ const EMAILS = {
     subject: "Your U.Do Pro is cancelled",
     title: "Pro is cancelled.",
     intro: "You won't be charged again, and you keep Pro for the time you've already paid for.",
-    facts: keepUntilMs ? [["Pro until", day(keepUntilMs)]] : [],
+    facts: until(keepUntilMs),
     footer: "Didn't ask for this? Write to us and we'll put it right.",
   }),
-  ended: () => ({
+  ended: ({ keepUntilMs }) => ({
     art: "ended",
-    subject: "Your U.Do Pro has ended",
-    title: "Pro has ended.",
-    intro: `Your subscription is over and nothing more will be charged. ${SAFE}`,
+    subject: "Your U.Do Pro subscription has ended",
+    title: "Your subscription has ended.",
+    intro: `Pro won't be charged again. ${SAFE}`,
+    facts: until(keepUntilMs, "You still have Pro until"),
     footer: "Miss it? Start Pro again any time in Profile → Plan.",
   }),
   refunded: ({ amountMinor, currency, paymentId }) => ({

@@ -4,7 +4,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { db } from "../firebaseAdmin.js";
 import { recordActivity } from "../usage/track.js";
 import { logServerError } from "../errors/report.js";
-import { KEY_ID, KEY_SECRET, cancelSubscriptionNow } from "../billing/razorpay.js";
+import { KEY_ID, KEY_SECRET, cancelAllNow } from "../billing/razorpay.js";
 import { enforceRateLimit } from "../authLimits.js";
 import { composeDeleted } from "../email/accountCore.js";
 import { notify, RESEND_API_KEY } from "../email/send.js";
@@ -173,7 +173,7 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, K
   try {
     const billing = (await db.collection("billing").doc(uid).get()).data();
     paid = Boolean(billing?.subscriptionId);
-    removed.subscriptionCancelled = await cancelSubscriptionNow(billing);
+    removed.subscriptionCancelled = await cancelAllNow(uid);
   } catch (error) {
     await logServerError("deleteMyAccount", error);
     throw new HttpsError(
@@ -183,6 +183,9 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, K
   }
 
   try {
+    // First, so that when Razorpay confirms the cancelling there's no plan left to write to them about.
+    await db.collection("billing").doc(uid).delete();
+
     for (const name of WORKSPACE) {
       removed[name] = await deleteAll(db.collection("users").doc(uid).collection(name));
     }
@@ -228,7 +231,8 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, K
   const email = auth.token.email;
   if (email) {
     await enforceRateLimit([`mail:${email}`, "mail-day"]).then(
-      () => notify(email, composeDeleted({ cancelled: removed.subscriptionCancelled, paid })),
+      // An unconfirmed address may be someone else's, and isn't told that anyone paid.
+      () => notify(email, composeDeleted({ cancelled: paid && removed.subscriptionCancelled && auth.token.email_verified, paid: paid && auth.token.email_verified })),
       () => {},
     );
   }

@@ -63,4 +63,4 @@ export { onUserCreated, onWorkspaceWrite, onFriendsChanged } from "./usage/track
 export { reportClientError, pruneErrorLogs } from "./errors/report.js";
 
 // Pro through Razorpay. Off until a price, a Razorpay plan and the keys exist.
-export { createProSubscription, cancelProSubscription, razorpayWebhook } from "./billing/razorpay.js";
+export { createProSubscription, cancelProSubscription, checkOverduePro, razorpayWebhook } from "./billing/razorpay.js";

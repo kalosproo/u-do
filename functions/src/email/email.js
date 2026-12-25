@@ -9,7 +9,7 @@ import { logServerError } from "../errors/report.js";
 import { gatherWork, localDateKey, localMinutes } from "../notifications/digest.js";
 import { composeDigest, isSendTime, minutesOfTime, unsubscribeSignature, verifyUnsubscribe } from "./emailCore.js";
 import { composeMonthly, countMonth, previousMonth } from "./monthlyCore.js";
-import { canSend, RESEND_API_KEY, sendEmail } from "./send.js";
+import { canSend, deliverable, RESEND_API_KEY, sendEmail } from "./send.js";
 
 /**
  * The opt-in morning summary email, sent through Resend.
@@ -30,11 +30,6 @@ const unsubscribeUrl = (uid) => {
   const signature = unsubscribeSignature(uid, EMAIL_LINK_SECRET.value());
   return `https://us-central1-${project}.cloudfunctions.net/emailUnsubscribe?u=${encodeURIComponent(uid)}&s=${signature}`;
 };
-
-const deliverable = (account) =>
-  Boolean(account?.email) &&
-  !account.disabled &&
-  (account.emailVerified || (account.providerData || []).some((p) => p.providerId === "google.com"));
 
 /** Everything the monthly report counts, for one account and one month. */
 const gatherMonth = async (uid, month) => {

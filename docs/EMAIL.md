@@ -13,7 +13,7 @@ One design for every email, sent through [Resend](https://resend.com):
 | Payment didn't go through | a renewal fails and Razorpay will retry | nothing is sent |
 | Pro stopped | every retry failed | nothing is sent |
 | Pro cancelled | they, or an admin, cancel; says until when they keep Pro | nothing is sent |
-| Pro ended | the subscription is over | nothing is sent |
+| Pro ended | the time they paid for is over | nothing is sent |
 | Refund on its way | a refund made in Razorpay goes through | nothing is sent |
 | Morning summary | each morning, if they opted in | nothing is sent, and the card is hidden |
 | Monthly report | on the 1st, if they opted in | nothing is sent, and the card is hidden |
@@ -29,7 +29,8 @@ fifteen minutes, past fifty in a day overall (`maxEmailsPerDay` in
 `functions/src/emailPolicy.js`; Resend's free plan stops at a hundred), and when
 someone asks a third time. The admin console still uses Firebase's plain emails.
 
-The emails about Pro follow Razorpay's webhook, so they need the events listed in
+The emails about Pro only go to confirmed addresses, because they say what was
+paid. They follow Razorpay's webhook, so they need the events listed in
 [PAYMENTS.md](PAYMENTS.md). Razorpay sends customers its own notices as well. A
 failed send is logged and never undoes a payment, a cancellation or a deletion.
 

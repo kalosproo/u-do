@@ -5,6 +5,12 @@ import { logServerError } from "../errors/report.js";
 export const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
 const EMAIL_FROM = defineString("EMAIL_FROM", { default: "" });
 
+/** An address its owner has confirmed, on an account that isn't blocked. */
+export const deliverable = (account) =>
+  Boolean(account?.email) &&
+  !account.disabled &&
+  (account.emailVerified || (account.providerData || []).some((p) => p.providerId === "google.com"));
+
 /** False until there's a Resend key and a sender on a verified domain. */
 export const canSend = () => Boolean(RESEND_API_KEY.value() && EMAIL_FROM.value());
 
