@@ -85,7 +85,7 @@ export default function Feed({
           <span className="panel-count">{feed.docs.length}</span>
         </header>
         <div>
-          {feed.docs.length === 0 && feed.status !== "loading" && !feed.error ? (
+          {feed.docs.length === 0 && feed.status === "live" ? (
             <p className="empty">{empty}</p>
           ) : (
             groups.map(([day, entries]) => (

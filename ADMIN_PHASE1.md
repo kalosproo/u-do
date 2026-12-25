@@ -1,5 +1,8 @@
 # U.Do admin console — Phase 1
 
+A record of how the console was first built, so parts of it have moved on. To set
+it up today, follow [docs/ADMIN.md](docs/ADMIN.md).
+
 A separate admin app at `admin/`, sharing the `u-do-0` Firebase project with the
 consumer app but building and deploying on its own. Nothing in `src/` was moved
 or restructured, so the live consumer deployment is unaffected by anything here.

@@ -74,7 +74,7 @@ export default function TwoStepSetup() {
       ) : (
         <button type="button" className="btn btn-primary login-submit" aria-disabled={busy} onClick={start}>{busy ? "Starting…" : "Show the QR code"}</button>
       )}
-      <button type="button" className="login-link" onClick={signOut}>Sign out</button>
+      <button type="button" className="login-link" disabled={busy} onClick={signOut}>Sign out</button>
     </Gate>
   );
 }

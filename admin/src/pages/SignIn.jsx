@@ -34,10 +34,14 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
-  if (status === "ready" || status === "setup") return <Navigate to="/" replace />;
+  // Signed in, whatever came of it: the console, the set-up, or why it said no.
+  if (["ready", "setup", "denied"].includes(status)) return <Navigate to="/" replace />;
+
+  // The code is accepted a moment before the role is known; it can't be sent twice.
+  const waiting = busy || status === "loading";
 
   const run = async (work) => {
-    if (busy) return;
+    if (waiting) return;
     setBusy(true);
     setError("");
     setNote("");
@@ -96,11 +100,11 @@ export default function SignIn() {
       {error ? <p className="page-error" role="alert">{error}</p> : null}
       {note ? <p className="login-note" role="status">{note}</p> : null}
 
-      <button type="submit" className="btn btn-primary login-submit" aria-disabled={busy}>
-        {busy ? "Checking…" : resolver ? "Sign in" : "Continue"}
+      <button type="submit" className="btn btn-primary login-submit" aria-disabled={waiting}>
+        {waiting && email ? "Checking…" : resolver ? "Sign in" : "Continue"}
       </button>
       {resolver ? (
-        <button type="button" className="login-link" onClick={() => { setResolver(null); setError(""); }}>Start again</button>
+        <button type="button" className="login-link" disabled={waiting} onClick={() => { setResolver(null); setError(""); }}>Start again</button>
       ) : null}
     </Gate>
   );
