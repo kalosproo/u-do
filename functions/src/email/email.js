@@ -1,6 +1,6 @@
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
-import { defineSecret, defineString } from "firebase-functions/params";
+import { defineSecret } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
@@ -9,6 +9,7 @@ import { logServerError } from "../errors/report.js";
 import { gatherWork, localDateKey, localMinutes } from "../notifications/digest.js";
 import { composeDigest, isSendTime, minutesOfTime, unsubscribeSignature, verifyUnsubscribe } from "./emailCore.js";
 import { composeMonthly, countMonth, previousMonth } from "./monthlyCore.js";
+import { canSend, RESEND_API_KEY, sendEmail } from "./send.js";
 
 /**
  * The opt-in morning summary email, sent through Resend.
@@ -22,33 +23,12 @@ import { composeMonthly, countMonth, previousMonth } from "./monthlyCore.js";
  * unsubscribe that works without signing in.
  */
 
-const RESEND_API_KEY = defineSecret("RESEND_API_KEY");
 const EMAIL_LINK_SECRET = defineSecret("EMAIL_LINK_SECRET");
-const EMAIL_FROM = defineString("EMAIL_FROM", { default: "" });
 
 const unsubscribeUrl = (uid) => {
   const project = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "u-do-0";
   const signature = unsubscribeSignature(uid, EMAIL_LINK_SECRET.value());
   return `https://us-central1-${project}.cloudfunctions.net/emailUnsubscribe?u=${encodeURIComponent(uid)}&s=${signature}`;
-};
-
-const sendEmail = async ({ to, subject, html, text, unsubscribe }) => {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: EMAIL_FROM.value(),
-      to: [to],
-      subject,
-      html,
-      text,
-      headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-    }),
-  });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(`Resend ${response.status}: ${detail.slice(0, 200)}`);
-  }
 };
 
 const deliverable = (account) =>
@@ -86,7 +66,7 @@ const gatherMonth = async (uid, month) => {
 export const sendEmailDigests = onSchedule(
   { schedule: "every 30 minutes", timeZone: "Etc/UTC", timeoutSeconds: 540, secrets: [RESEND_API_KEY, EMAIL_LINK_SECRET] },
   async () => {
-    if (!RESEND_API_KEY.value() || !EMAIL_FROM.value() || EMAIL_LINK_SECRET.value().length < 16) {
+    if (!canSend() || EMAIL_LINK_SECRET.value().length < 16) {
       console.log("sendEmailDigests: email isn't configured; nothing sent");
       return;
     }
@@ -162,13 +142,13 @@ export const emailUnsubscribe = onRequest({ secrets: [EMAIL_LINK_SECRET] }, asyn
   const signature = String(req.query.s || "");
 
   if (!verifyUnsubscribe(uid, signature, EMAIL_LINK_SECRET.value())) {
-    res.status(400).send(page("That link didn't work", "It may have been copied incompletely. You can turn the summary off in Profile → Reminders."));
+    res.status(400).send(page("That link didn't work", "It may have been copied incompletely. You can turn the summary off in Profile → Reminders and email."));
     return;
   }
 
   try {
     await db.collection("emailPrefs").doc(uid).set({ daily: false, monthly: false, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-    res.status(200).send(page("You're unsubscribed", "You won't get summary or report emails any more. You can turn them back on in Profile → Reminders."));
+    res.status(200).send(page("You're unsubscribed", "You won't get summary or report emails any more. You can turn them back on in Profile → Reminders and email."));
   } catch (error) {
     await logServerError("emailUnsubscribe", error);
     res.status(500).send(page("Something went wrong", "Please try the link again in a moment."));

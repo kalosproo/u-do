@@ -13,6 +13,8 @@ export const EMAIL_POLICY = {
     maxAttemptsPerIp: 20,
     maxAttemptsPerEmail: 10,
     maxAttemptsPerDevice: 15,
+    maxEmailsPerAddress: 5,
+    maxEmailsPerIp: 20,
   },
 };
 

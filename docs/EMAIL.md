@@ -1,10 +1,29 @@
-# Morning summary email
+# Email
 
-An opt-in email each morning: what's due, overdue, planned, and the habits to
-tick. Sent through [Resend](https://resend.com). **Off until you switch it on**
-— the Profile card stays hidden and the scheduled function sends nothing.
+Four emails, one design, sent through [Resend](https://resend.com):
 
-## Rules it follows
+| Email | When | Until it's switched on |
+| --- | --- | --- |
+| Confirm your email | someone signs up, or asks for it again | Firebase sends its plain one |
+| Reset your password | from the login page or Profile → Security | Firebase sends its plain one |
+| Morning summary | each morning, if they opted in | nothing is sent, and the card is hidden |
+| Monthly report | on the 1st, if they opted in | nothing is sent, and the card is hidden |
+
+The look is in `functions/src/email/layout.js`. The moving pictures are GIFs in
+`public/email/`, because mail apps run no code and most ignore CSS animation.
+They load from the live site, so **merge and let Vercel deploy before the
+functions**, or the first emails arrive with a gap at the top.
+
+If Resend is ever down or refuses, the app asks Firebase for its plain email
+instead, so nobody is locked out. At most five account emails go to one address
+in fifteen minutes. The admin console still uses Firebase's plain emails.
+
+## While Firebase's plain emails are in use
+
+They call the app "project-368334460810" until it has a name. In the Firebase
+console: Project settings → General → **Public-facing name** → `U.Do`.
+
+## Rules the two summaries follow
 
 - Only to people who switched it on (Profile → Morning email).
 - Only to confirmed addresses (or Google sign-ins).
@@ -31,7 +50,8 @@ tick. Sent through [Resend](https://resend.com). **Off until you switch it on**
    EMAIL_FROM=U.Do <hello@your-domain.com>
    ```
 
-4. `firebase deploy --only functions,firestore:rules`
+4. `firebase deploy --only firestore,functions`
+   From here on, account emails use the design.
 5. In Firestore, create the document **`appConfig/email`** with
    `enabled: true`. The Morning email card appears in Profile.
 
@@ -42,5 +62,6 @@ secret is shorter than 16 characters.
 ## Not verified here
 
 No real email has been sent from this repo — Resend isn't reachable from where
-it was built. The composer, the sending window and the unsubscribe link are
-tested (`npm test`, `npm run test:functions`).
+it was built. What goes in each email, who gets it, the limits, the sending
+window and the unsubscribe link are tested (`npm test`,
+`npm run test:functions`); how it looks in Gmail, Outlook and the rest is not.

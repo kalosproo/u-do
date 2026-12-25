@@ -127,3 +127,18 @@ test("exam nudge: says how much was studied, and counts the rest", () => {
   const none = composeExamNudge({ exams: [{ title: "Bio test", date: "2026-10-23", subject: "Biology" }], focusDays: [], dayKey: "2026-10-22" });
   assert.equal(none.body, "No Biology focus time logged yet — start a session?");
 });
+
+import { composeAccountEmail } from "./src/email/accountCore.js";
+
+test("account emails carry their own link, safely, in both versions", () => {
+  const link = "https://u-do-0.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=a\"><script>";
+  for (const [kind, words] of [["confirm", /Confirm my email/], ["reset", /Choose a new password/]]) {
+    const e = composeAccountEmail(kind, link);
+    assert.ok(e.subject.includes("U.Do"));
+    assert.match(e.html, words);
+    assert.ok(e.text.includes(link));
+    assert.ok(e.html.includes("mode=resetPassword&amp;oobCode=a&quot;&gt;&lt;script&gt;"));
+    assert.ok(!e.html.includes("<script>"));
+    assert.match(e.html, new RegExp(`/email/${kind}\\.gif`));
+  }
+});
