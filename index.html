@@ -32,6 +32,7 @@
         const hour = now.getHours() + now.getMinutes() / 60;
         const root = document.documentElement;
         root.toggleAttribute("data-glass", theme === "glass");
+        root.toggleAttribute("data-colour", localStorage.getItem("u_do_palette") === "colour");
         root.dataset.theme = theme === "light" || (theme === "glass" && hour >= 6 && hour < 18.5) ? "light" : "dark";
       } catch {
         /* No storage: Black, as in the stylesheet. */

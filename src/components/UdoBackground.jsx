@@ -21,6 +21,10 @@ export default function UdoBackground() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    document.documentElement.dataset.phase = sky.phase;
+  }, [sky.phase]);
+
   return (
     <div className="view" aria-hidden="true">
       <span className="view-sun" style={{ "--x": `${sky.x}%`, "--y": `${sky.y}%` }} />

@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { DEFAULT_THEME, THEMES, ThemeContext } from "./themeContext";
+import { DEFAULT_PALETTE, DEFAULT_THEME, PALETTES, THEMES, ThemeContext } from "./themeContext";
 import { inkDrop } from "../utils/ink";
 import { inkCanvas } from "../utils/inkCanvas";
 import { readSky } from "../utils/sky";
 
-const STORAGE_KEY = "u_do_theme";
+const THEME_KEY = "u_do_theme";
+const PALETTE_KEY = "u_do_palette";
 const INK_MS = 1300;
 
-const readStoredTheme = () => {
+const readStored = (key, choices, fallback) => {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return THEMES.includes(stored) ? stored : DEFAULT_THEME;
+    const stored = localStorage.getItem(key);
+    return choices.includes(stored) ? stored : fallback;
   } catch {
-    return DEFAULT_THEME;
+    return fallback;
   }
 };
 
-/** Writes the choice to the root element, which is what tokens.css keys off. */
-const applyTheme = (theme) => {
+/** Writes the choice to the root element, which is what the token files key off. */
+const applyTheme = (theme, palette) => {
   const root = document.documentElement;
   const glass = theme === "glass";
   root.toggleAttribute("data-glass", glass);
+  root.toggleAttribute("data-colour", palette === "colour");
   // Glass is light by day and dark by night, like the view it shows.
   root.setAttribute("data-theme", glass ? (readSky().phase === "night" ? "dark" : "light") : theme);
 };
@@ -85,32 +87,41 @@ const pour = (update, from) => {
   });
 };
 
-/** Black is the default; White and Glass are opt-in and remembered. */
+/** Black is the default; the other themes, and Colour, are opt-in and remembered. */
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(readStoredTheme);
+  const [theme, setThemeState] = useState(() => readStored(THEME_KEY, THEMES, DEFAULT_THEME));
+  const [palette, setPaletteState] = useState(() => readStored(PALETTE_KEY, PALETTES, DEFAULT_PALETTE));
 
   const setTheme = useCallback((next, from) => {
     pour(() => {
       setThemeState(next);
-      applyTheme(next);
+      applyTheme(next, palette);
     }, from);
-  }, []);
+  }, [palette]);
+
+  const setPalette = useCallback((next, from) => {
+    pour(() => {
+      setPaletteState(next);
+      applyTheme(theme, next);
+    }, from);
+  }, [theme]);
 
   useEffect(() => {
-    applyTheme(theme);
+    applyTheme(theme, palette);
 
     try {
-      localStorage.setItem(STORAGE_KEY, theme);
+      localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(PALETTE_KEY, palette);
     } catch {
       /* Remembering the choice is best-effort. */
     }
 
     if (theme !== "glass") return undefined;
-    const timer = setInterval(() => applyTheme(theme), 300_000);
+    const timer = setInterval(() => applyTheme(theme, palette), 300_000);
     return () => clearInterval(timer);
-  }, [theme]);
+  }, [theme, palette]);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const value = useMemo(() => ({ theme, setTheme, palette, setPalette }), [theme, setTheme, palette, setPalette]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

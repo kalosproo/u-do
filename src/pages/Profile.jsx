@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useFocus } from "../hooks/useFocus";
+import { useTheme } from "../hooks/useTheme";
 import { todayKey } from "../utils/dateKeys";
 import { resolveUserPhoto } from "../utils/profilePhoto";
 import {
@@ -26,8 +27,14 @@ const IMPORT_MODE_OPTIONS = [
   ["replace", "Overwrite", "The backup wins for every entry it contains."],
 ];
 
+const PALETTE_OPTIONS = [
+  ["mono", "Monochrome"],
+  ["colour", "Colour"],
+];
+
 const SECTIONS = [
   ["you", "You"],
+  ["look", "Appearance"],
   ["reminders", "Reminders and email"],
   ["devices", "App and devices"],
   ["plan", "Plan"],
@@ -53,6 +60,7 @@ const SECTION_LABEL = {
 function Profile() {
   const { user } = useAuth();
   const requireUser = useAuthGuard();
+  const { palette, setPalette } = useTheme();
   const fileInputRef = useRef(null);
 
   const [status, setStatus] = useState({ tone: "", text: "", at: "data" });
@@ -216,6 +224,27 @@ function Profile() {
         </nav>
 
         <div className="profile-groups">
+          <Group id="look" title="Appearance">
+            <SettingRow
+              label="Colours"
+              help={`The theme bar in the menu has ${palette === "colour" ? "Dark, Light and Glass, in soft colour" : "Black, White and Glass"}. Kept on this device.`}
+            >
+              <div className="toolbar" role="group" aria-label="Colours">
+                {PALETTE_OPTIONS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={palette === value}
+                    className={`chip ${palette === value ? "active" : ""}`}
+                    onClick={(event) => setPalette(value, event.currentTarget)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </SettingRow>
+          </Group>
+
           <Group id="reminders" title="Reminders and email">
             <NotificationSettings />
             <EmailSummary />

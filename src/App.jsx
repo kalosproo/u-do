@@ -160,7 +160,7 @@ function RouteLoading() {
 
 function App() {
   const { loading } = useAuth();
-  const { theme } = useTheme();
+  const { theme, palette } = useTheme();
 
   // The browser's own bars take the page's colour. Read a tick later, once the
   // provider above has written the theme to the root element.
@@ -170,7 +170,7 @@ function App() {
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
     });
     return () => clearTimeout(timer);
-  }, [theme]);
+  }, [theme, palette]);
 
   return (
     <>
