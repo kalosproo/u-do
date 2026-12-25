@@ -7,16 +7,15 @@
   /* One hill nearer than the view's own, so one step darker. */
   --hill: color-mix(in oklab, var(--ridge-3), var(--n-0) 80%);
   --hill-h: clamp(200px, 24vw, 340px);
-  --dawn: color-mix(in oklab, var(--clay) 20%, transparent);
-  --noon: color-mix(in oklab, var(--slate) 16%, transparent);
-  --dusk: color-mix(in oklab, color-mix(in oklab, var(--plum), var(--clay) 35%) 30%, transparent);
-  --night: color-mix(in oklab, var(--n-0) 88%, transparent);
+  --dawn: color-mix(in srgb, var(--text) 4%, transparent);
+  --noon: color-mix(in srgb, var(--text) 8%, transparent);
+  --dusk: color-mix(in srgb, var(--text) 15%, transparent);
+  --night: color-mix(in srgb, var(--n-0) 88%, transparent);
   overflow-x: clip;
 }
 :root[data-theme="light"] .landing {
   --hill: color-mix(in oklab, var(--ridge-3), var(--n-600) 16%);
-  --dusk: color-mix(in oklab, color-mix(in oklab, var(--plum), var(--clay) 45%) 38%, transparent);
-  --night: color-mix(in oklab, color-mix(in oklab, var(--n-900), var(--slate) 22%) 93%, transparent);
+  --night: color-mix(in srgb, var(--n-900) 93%, transparent);
 }
 /* Glass has darker ridges and see-through sheets; keep the text on them readable. */
 :root[data-glass][data-theme="light"] .landing { --hill: color-mix(in oklab, var(--ridge-3), var(--n-0) 14%); }
@@ -50,7 +49,7 @@
 .land-tasks ul { list-style: none; }
 .land-tasks li { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; font-weight: 550; }
 .land-tick { flex-shrink: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-strong); font-size: 13px; color: var(--accent-contrast); }
-.is-ticked .land-tick { background: var(--moss); box-shadow: none; }
+.is-ticked .land-tick { background: var(--success); box-shadow: none; }
 .is-ticked .land-tick svg { stroke-width: 3; }
 .land-due { margin-left: auto; font-size: var(--t-sm); color: var(--text-muted); white-space: nowrap; }
 /* The one thing that happens: this task ticks itself, once the sheets are up. */
@@ -103,9 +102,10 @@
 .is-night { --at: 1 / 12; }
 
 .land-time { margin-bottom: var(--s-3); font-family: var(--font-display); font-size: clamp(44px, 6vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
-:root[data-theme="light"] .is-night .land-time { color: var(--n-0); }
+:root[data-theme="light"] .is-night { --moon: var(--n-0); }
+.is-night .land-time { color: var(--moon, var(--text)); }
 .is-night > .land-wrap { position: relative; }
-.is-night > .land-wrap::after { content: ""; position: absolute; top: -8px; right: 13%; width: clamp(44px, 5vw, 72px); aspect-ratio: 1; border-radius: 50%; background: var(--sun); opacity: 0.85; }
+.is-night > .land-wrap::after { content: ""; position: absolute; top: -8px; right: 13%; width: clamp(44px, 5vw, 72px); aspect-ratio: 1; border-radius: 50%; background: var(--moon, var(--text)); opacity: 0.85; }
 .land-sheet { display: grid; gap: var(--s-8); padding: clamp(20px, 2.8vw, 36px); }
 .land-say { max-width: 46ch; }
 .landing h3 { font-size: clamp(24px, 2.6vw, 36px); line-height: 1.08; letter-spacing: -0.03em; }
@@ -116,8 +116,8 @@
 .land-nudges { display: grid; grid-template-columns: 22.2% 1fr auto; font-size: var(--t-sm); color: var(--text-muted); }
 .land-nudge-marks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(27, minmax(0, 1fr)); align-items: end; height: 56px; margin-bottom: var(--s-2); }
 .land-nudge-marks i { width: 2px; height: 14px; border-radius: 2px; background: var(--dot-empty); }
-.land-nudge-marks .is-sent { width: 4px; height: 44px; background: var(--ochre); }
-.land-nudge-marks .is-tick { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 0 5px -4px; border-radius: 50%; background: var(--moss); color: var(--accent-contrast); font-size: 18px; z-index: 1; }
+.land-nudge-marks .is-sent { width: 4px; height: 44px; background: var(--warning); }
+.land-nudge-marks .is-tick { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 0 5px -4px; border-radius: 50%; background: var(--success); color: var(--accent-contrast); font-size: 18px; z-index: 1; }
 
 .land-week { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-4); }
 .land-week li { display: flex; flex-direction: column; gap: var(--s-2); min-height: 116px; padding-top: var(--s-3); border-top: 1px solid var(--border); font-size: 14px; line-height: 1.35; }
@@ -139,6 +139,9 @@
 /* The sun crosses the sky as the day is scrolled through. Where that isn't
    supported, or motion is unwelcome, the sun simply stays at its real hour. */
 .land-orb { display: none; }
+.land-orb .view-sun { scale: 0.3; -webkit-mask: none; mask: none; }
+/* Clear of the headline at the top and at the foot, whatever the hour. */
+.view:has(~ .app-layer .landing) .view-sun { left: 78%; top: 71%; }
 @supports ((animation-timeline: --x) and (timeline-scope: --x)) {
   @media (prefers-reduced-motion: no-preference) {
     :root:has(.land-passing) { timeline-scope: --land-day; }

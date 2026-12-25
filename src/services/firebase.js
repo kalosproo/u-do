@@ -1,7 +1,9 @@
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, persistentLocalCache } from "firebase/firestore";
 import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFunctions } from "firebase/functions";
+
+import { IN_APP } from "../app/inApp";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -18,5 +20,6 @@ export const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-export const db = getFirestore(app);
+// The app opens with no internet too, so there it keeps a copy of the account's data on the phone.
+export const db = IN_APP ? initializeFirestore(app, { localCache: persistentLocalCache() }) : getFirestore(app);
 export const functions = getFunctions(app);

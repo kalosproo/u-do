@@ -2,6 +2,7 @@ import { deleteField, doc, getDoc, serverTimestamp, setDoc } from "firebase/fire
 import { getMessaging, getToken, deleteToken, isSupported } from "firebase/messaging";
 import { httpsCallable } from "firebase/functions";
 
+import { IN_APP } from "../app/inApp";
 import { app, db, functions } from "./firebase";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
@@ -43,6 +44,7 @@ export const readWindow = (subscription) => ({
  * who is never told that will conclude the feature is broken.
  */
 export const pushAvailability = async () => {
+  if (IN_APP) return "available";
   if (typeof window === "undefined") return "unsupported";
   if (!VAPID_KEY) return "not-configured";
   if (!("serviceWorker" in navigator) || !("Notification" in window)) return "unsupported";
@@ -75,6 +77,19 @@ const registerMessagingWorker = () => {
   return navigator.serviceWorker.register(`${WORKER_PATH}?${params}`, { scope: "/" });
 };
 
+/** The app's phone rings its own reminders (src/app/reminders.js), so it needs permission but no token. */
+const askPermission = async () => {
+  if (!IN_APP) return Notification.requestPermission();
+  const { Phone } = await import("../app/phone");
+  return (await Phone.askToNotify()).allowed ? "granted" : "denied";
+};
+
+const deviceToken = async () =>
+  getToken(getMessaging(app), {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: await registerMessagingWorker(),
+  });
+
 /**
  * Asks for permission, takes a token, and stores it.
  *
@@ -86,18 +101,11 @@ export const enablePush = async (
   uid,
   { start = DEFAULT_PUSH_START, end = DEFAULT_PUSH_END, types = DEFAULT_PUSH_TYPES } = {},
 ) => {
-  const permission = await Notification.requestPermission();
+  const permission = await askPermission();
   if (permission !== "granted") return { ok: false, reason: permission };
 
-  const registration = await registerMessagingWorker();
-  const messaging = getMessaging(app);
-
-  const token = await getToken(messaging, {
-    vapidKey: VAPID_KEY,
-    serviceWorkerRegistration: registration,
-  });
-
-  if (!token) return { ok: false, reason: "no-token" };
+  const token = IN_APP ? null : await deviceToken();
+  if (!token && !IN_APP) return { ok: false, reason: "no-token" };
 
   await setDoc(
     subscriptionDoc(uid),
@@ -111,7 +119,7 @@ export const enablePush = async (
       // anywhere that observes DST, and the server can derive the offset from
       // the zone whenever it needs it.
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
-      tokens: { [token]: true },
+      ...(token ? { tokens: { [token]: true } } : {}),
       updatedAt: serverTimestamp(),
     },
     { merge: true },
@@ -134,15 +142,15 @@ export const enablePush = async (
  * Returns "registered", "needs-permission" or "unavailable".
  */
 export const syncThisDevice = async (uid) => {
+  if (IN_APP) {
+    const { Phone } = await import("../app/phone");
+    return (await Phone.canNotify()).allowed ? "registered" : "needs-permission";
+  }
   if (!uid || typeof Notification === "undefined") return "unavailable";
   if (Notification.permission !== "granted") return "needs-permission";
 
   try {
-    const registration = await registerMessagingWorker();
-    const token = await getToken(getMessaging(app), {
-      vapidKey: VAPID_KEY,
-      serviceWorkerRegistration: registration,
-    });
+    const token = await deviceToken();
     if (!token) return "unavailable";
 
     await setDoc(
@@ -166,6 +174,11 @@ export const syncThisDevice = async (uid) => {
  * right now — the quickest way to see which link in the chain is broken.
  */
 export const sendTestPush = async () => {
+  if (IN_APP) {
+    const { Phone } = await import("../app/phone");
+    await Phone.notifyNow({ tag: "udo-test", title: "Reminders work", body: "This is how U.Do will reach you.", url: "/profile" });
+    return { ok: true, sent: 1 };
+  }
   try {
     const { data } = await httpsCallable(functions, "sendTestPush")({});
     return { ok: true, ...data };
@@ -183,12 +196,14 @@ export const sendTestPush = async () => {
 export const disablePush = async (uid) => {
   let token = null;
 
-  try {
-    const messaging = getMessaging(app);
-    token = await getToken(messaging, { vapidKey: VAPID_KEY }).catch(() => null);
-    if (token) await deleteToken(messaging);
-  } catch {
-    // The token may already be gone. The record still has to be updated.
+  if (!IN_APP) {
+    try {
+      const messaging = getMessaging(app);
+      token = await getToken(messaging, { vapidKey: VAPID_KEY }).catch(() => null);
+      if (token) await deleteToken(messaging);
+    } catch {
+      // The token may already be gone. The record still has to be updated.
+    }
   }
 
   await setDoc(

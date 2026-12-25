@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiArrowDown, FiEdit2, FiTrash2, FiUpload, FiX } from "react-icons/fi";
-import { SERIES_COUNT, seriesTone } from "../utils/chartSeries";
+import { isPaleTone, seriesTone } from "../utils/chartSeries";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../config/financeCategories";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { useTheme } from "../hooks/useTheme";
 import { formatDayLabel, formatRelativeDay, formatShortDate, todayKey } from "../utils/dateKeys";
 import {
   amountMinorOf,
@@ -19,6 +20,7 @@ import {
   totalSpend,
 } from "../utils/financeReport";
 import { formatMoney, fromMinor, parseMinor, readCurrency, sumMinor } from "../utils/money";
+import { saveFile } from "../utils/saveFile";
 import {
   addExpense as addExpenseRecord,
   clearExpenses,
@@ -89,6 +91,7 @@ function TypeToggle({ value, onChange }) {
  * shows how far the income reached.
  */
 function River({ rows, income, spend, selected, onSelect, fresh }) {
+  const { palette } = useTheme();
   const total = Math.max(income, spend);
   const left = income - spend;
   const before = (index) => sumMinor(rows.slice(0, index).map((row) => row.amountMinor)) / total;
@@ -107,7 +110,7 @@ function River({ rows, income, spend, selected, onSelect, fresh }) {
             title={`${row.category} ${money(row.amountMinor)}`}
             className={[
               "river-part",
-              index < SERIES_COUNT ? "" : "is-pale",
+              isPaleTone(index, palette) ? "is-pale" : "",
               selected === row.category ? "is-on" : "",
               fresh?.category === row.category ? "is-fresh" : "",
             ].join(" ")}
@@ -359,12 +362,7 @@ function Finance() {
       return;
     }
 
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `u-do-finance-${todayKey()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(`u-do-finance-${todayKey()}.csv`, csv, "text/csv;charset=utf-8;").catch(() => say("history", "Couldn't save the file. Try again."));
   };
 
   /* ------------------------------------------------------------------- view */

@@ -11,7 +11,7 @@
 .habits-facts strong { color: var(--text); font-weight: 650; }
 
 /* ---- The sheet: header, rows and the add line share one set of columns --- */
-.habits-sheet { --cols: 46px minmax(130px, 15rem) minmax(0, 1fr) 7.5rem 40px; --ridge-held: color-mix(in srgb, var(--slate) 52%, var(--surface)); padding-block: var(--s-5); }
+.habits-sheet { --cols: 46px minmax(130px, 15rem) minmax(0, 1fr) 7.5rem 40px; --ridge-held: color-mix(in srgb, var(--info) 52%, var(--surface)); padding-block: var(--s-5); }
 .habits-sheet-head, .habit { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: var(--s-4); }
 .habits-sheet .page-error { margin-top: var(--s-3); }
 .habits-filter { grid-column: 1 / span 2; display: flex; gap: 2px; margin-left: -6px; }
@@ -44,8 +44,8 @@
 .habit-tick:focus-visible { border-radius: 50%; }
 .habit-tick:active { transform: scale(0.9); }
 .habit-tick svg { width: 22px; height: 22px; stroke-width: 3; }
-.habit.is-ticked .habit-tick { border-color: var(--moss); background: var(--success-soft); color: var(--moss); }
-.habit.is-done .habit-tick { border-color: var(--moss); background: var(--moss); color: var(--accent-contrast); }
+.habit.is-ticked .habit-tick { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+.habit.is-done .habit-tick { border-color: var(--success); background: var(--success); color: var(--accent-contrast); }
 
 .habit-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .habit-name { font-size: 15.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
@@ -63,9 +63,9 @@
 .habit-ridge svg { display: block; width: 100%; height: 100%; }
 .habit-ridge g { transform-origin: 0 100%; animation: ridge-rise 0.9s var(--ease-out) backwards 0.15s; }
 .habit-ridge rect { transform-box: fill-box; transform-origin: 0 100%; }
-.habit-ridge .is-kept, .habit-ridge .is-today { fill: var(--moss); }
+.habit-ridge .is-kept, .habit-ridge .is-today { fill: var(--success); }
 .habit-ridge .is-held { fill: var(--ridge-held); }
-.habit-ridge .is-now { fill: color-mix(in srgb, var(--moss) 24%, var(--surface)); }
+.habit-ridge .is-now { fill: color-mix(in srgb, var(--success) 24%, var(--surface)); }
 .habit-ridge-weeks { fill: none; stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.28; }
 @keyframes ridge-rise { from { transform: scaleY(0); } }
 
@@ -97,7 +97,7 @@
 /* ---- Nothing yet, and not here yet --------------------------------------- */
 .habits-empty { padding: var(--s-6) 0 var(--s-4); }
 .habits-empty svg { display: block; width: 100%; height: 96px; }
-.habits-empty path { fill: none; stroke: var(--moss); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.habits-empty path { fill: none; stroke: var(--success); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .habits-empty .is-ground { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: none; }
 .habits-empty p { max-width: 46ch; margin-top: var(--s-4); color: var(--text-muted); }
 .habits-loading { animation: appear 0.4s var(--ease) backwards 0.35s; }
@@ -117,11 +117,11 @@
   background: linear-gradient(to top, var(--heat-1) var(--full), var(--surface-2) 0);
   color: var(--text);
 }
-.habits-day.is-today { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--moss); font-weight: 700; }
+.habits-day.is-today { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--success); font-weight: 700; }
 .habits-day.is-future { background: none; color: var(--text-subtle); }
 
 @media (hover: hover) and (pointer: fine) {
-  .habit-tick:hover { border-color: var(--moss); color: var(--moss); }
+  .habit-tick:hover { border-color: var(--success); color: var(--success); }
   .habit.is-done .habit-tick:hover { color: var(--accent-contrast); }
   .habit-delete { opacity: 0; }
   .habit:hover .habit-delete, .habit-delete:focus-visible { opacity: 1; }

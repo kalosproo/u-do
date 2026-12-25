@@ -9,7 +9,7 @@ export default defineConfig([
   // script, which CI runs separately. Without it here, `eslint .` from the root
   // walks into admin/dist and reports thousands of errors in minified bundle
   // output — the root config's own 'dist' ignore does not reach a nested one.
-  globalIgnores(['dist', 'admin', 'functions/node_modules']),
+  globalIgnores(['dist', 'dist-app', 'android', 'admin', 'functions/node_modules']),
 
   // The push service worker is a classic worker, not a module and not a page:
   // it has importScripts and the service-worker globals, and no window. Its

@@ -1,0 +1,8 @@
+{
+  "appId": "com.rahulmuttukuru.udo",
+  "appName": "U.Do",
+  "webDir": "dist-app",
+  "server": { "hostname": "u-do-sigma.vercel.app" },
+  "android": { "backgroundColor": "#000000" },
+  "plugins": { "SystemBars": { "initialViewportFitValueHint": "cover" } }
+}

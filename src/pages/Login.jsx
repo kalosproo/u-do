@@ -5,6 +5,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { IN_APP } from "../app/inApp";
 import BrandLogo from "../components/BrandLogo";
 import { auth, googleProvider } from "../services/firebase";
 import { recordConsent } from "../services/consent";
@@ -268,11 +269,22 @@ function Login() {
               </button>
             </div>
 
-            <button type="button" className="btn login-google" onClick={googleLogin} disabled={busy}>
-              Continue with Google
-            </button>
+            {/* Google refuses sign-ins from inside an app's pages. */}
+            {IN_APP ? (
+              isSignup ? null : (
+                <p className="login-or">
+                  Usually sign in with Google? Enter that email and tap “Forgot password” once to set a password. It opens the same account.
+                </p>
+              )
+            ) : (
+              <>
+                <button type="button" className="btn login-google" onClick={googleLogin} disabled={busy}>
+                  Continue with Google
+                </button>
 
-            <p className="login-or">or use your email</p>
+                <p className="login-or">or use your email</p>
+              </>
+            )}
 
             <label className="field">
               <span>Email</span>

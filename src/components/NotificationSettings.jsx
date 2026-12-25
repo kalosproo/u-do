@@ -1,3 +1,4 @@
+import { IN_APP } from "../app/inApp";
 import { usePush } from "../hooks/usePush";
 import InstallCard from "./InstallCard";
 import SettingRow from "./SettingRow";
@@ -35,7 +36,7 @@ const TYPES = [
     label: "Friends",
     note: "Friend requests, as they happen. Ignores the window.",
   },
-];
+].filter(({ key }) => !IN_APP || key !== "friends"); // These come from the server, which can't reach the app yet.
 
 function NotificationSettings() {
   const {
@@ -74,7 +75,11 @@ function NotificationSettings() {
     <>
       <SettingRow
         label="Reminders"
-        help="Nudges that keep coming until the thing is actually done, inside a window you set. Turning this off deletes the token your browser gave us."
+        help={
+          IN_APP
+            ? "Nudges that keep coming until the thing is actually done, inside a window you set. This phone rings them itself, even with no internet. Ticked something on another device? Open the app once so it knows."
+            : "Nudges that keep coming until the thing is actually done, inside a window you set. Turning this off deletes the token your browser gave us."
+        }
       >
         <button
           type="button"

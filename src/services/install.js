@@ -1,3 +1,5 @@
+import { IN_APP } from "../app/inApp";
+
 /**
  * Installing U.Do to the home screen.
  *
@@ -29,8 +31,9 @@ export const subscribeInstall = (listener) => {
 };
 
 export const isInstalled = () =>
-  typeof window !== "undefined" &&
-  (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
+  IN_APP ||
+  (typeof window !== "undefined" &&
+  (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true));
 
 export const isIOS = () =>
   typeof navigator !== "undefined" &&

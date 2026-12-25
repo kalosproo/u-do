@@ -4,7 +4,7 @@
 .week-chain { --bead: 15px; isolation: isolate; display: inline-grid; grid-template-columns: repeat(7, var(--bead)); align-items: center; height: var(--bead); }
 .week-chain > i { position: relative; justify-self: center; width: 5px; height: 5px; border-radius: 50%; background: var(--dot-empty); }
 .week-chain > .is-unknown { width: 3px; height: 3px; }
-.week-chain > .is-kept { width: calc(var(--bead) * (0.42 + 0.26 * var(--share))); height: calc(var(--bead) * (0.42 + 0.26 * var(--share))); background: var(--moss); }
+.week-chain > .is-kept { width: calc(var(--bead) * (0.42 + 0.26 * var(--share))); height: calc(var(--bead) * (0.42 + 0.26 * var(--share))); background: var(--success); }
 .week-chain > .is-linked::before { content: ""; position: absolute; z-index: -1; right: 50%; top: calc(50% - 1px); width: var(--bead); height: 2px; background: var(--heat-1); }
 
 /* ---- The list ----------------------------------------------------------- */

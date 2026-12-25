@@ -97,7 +97,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 /* It stands on the near ridge, where muted text is too faint. */
 .nav-foot :is(.nav-tool, .nav-item, label) { color: var(--text); }
 
-/* Dark, light or glass: real radios, so arrow keys work. */
+/* Black, white or glass: real radios, so arrow keys work. */
 .theme-pick { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--s-2); }
 .theme-pick .nav-chip { width: calc(100% / 3); height: 100%; border-radius: var(--r-sm); transform: translateX(calc(var(--at) * 100%)); }
 .theme-pick label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: var(--r-sm); color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: color var(--speed) var(--ease); }
@@ -111,7 +111,9 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 
 /* Collapsed: the same column, icons only. */
 @media (min-width: 1025px) {
-  :root[data-glass] .nav-foot { padding: 6px; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
+  /* On glass the whole column is one floating pane. */
+  :root[data-glass] .sidebar { inset: 12px auto 12px 12px; width: calc(var(--sidebar-w) - 12px); padding: var(--s-4) var(--s-2) var(--s-3); border-radius: 26px; background: var(--surface); box-shadow: var(--shadow); -webkit-backdrop-filter: var(--glass); backdrop-filter: var(--glass); }
+  :root[data-glass] .sidebar.is-collapsed { left: 8px; width: calc(var(--sidebar-rail-w) - 8px); padding-inline: 10px; }
   .sidebar.is-collapsed { width: var(--sidebar-rail-w); padding-inline: 14px; }
   .is-collapsed .nav-label, .is-collapsed .brand-name, .is-collapsed .nav-credits, .is-collapsed .theme-pick label span { display: none; }
   .is-collapsed .nav-top { flex-direction: column; gap: var(--s-2); padding: 0; margin-bottom: var(--s-2); }
@@ -143,7 +145,7 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
   .main-content, :root[data-sidebar="collapsed"] .main-content { margin-left: 0; padding: var(--s-6) var(--s-6) calc(var(--dock) + var(--s-6)); }
 
   /* What scrolls under the bar sinks into the near ridge. */
-  .main-content::after { content: ""; position: fixed; inset: auto 0 0; z-index: 44; height: var(--dock); background: linear-gradient(transparent, var(--ridge-3) 85%); pointer-events: none; }
+  .main-content::after { content: ""; position: fixed; inset: auto 0 0; z-index: 44; height: var(--dock); background: linear-gradient(transparent, var(--sky-low) 85%); pointer-events: none; }
 
   .mobile-bottom-nav {
     position: fixed;

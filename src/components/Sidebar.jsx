@@ -49,9 +49,9 @@ const LINKS = [
 const BAR = ["/", "/tasks", null, "/planner"];
 
 const THEMES = [
-  { id: "dark", label: "Dark", icon: <FiMoon /> },
-  { id: "light", label: "Light", icon: <FiSun /> },
-  { id: "glass", label: "Glass", icon: <FiDroplet /> },
+  { id: "dark", mono: "Black", colour: "Dark", icon: <FiMoon /> },
+  { id: "light", mono: "White", colour: "Light", icon: <FiSun /> },
+  { id: "glass", mono: "Glass", colour: "Glass", icon: <FiDroplet /> },
 ];
 
 const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
@@ -63,7 +63,7 @@ const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
 function Sidebar({ user, preload }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, palette } = useTheme();
   const sheetRef = useRef(null);
   const moreRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -198,14 +198,14 @@ function Sidebar({ user, preload }) {
             style={{ "--at": THEMES.findIndex(({ id }) => id === theme) }}
           >
             <span className="nav-chip" aria-hidden="true" />
-            {THEMES.map(({ id, label, icon }) => (
+            {THEMES.map(({ id, [palette]: label, icon }) => (
               <label key={id} title={`${label} theme`}>
                 <input
                   type="radio"
                   name="theme"
                   className="sr-only"
                   checked={theme === id}
-                  onChange={() => setTheme(id)}
+                  onChange={(event) => setTheme(id, event.currentTarget.closest("label"))}
                   aria-label={label}
                 />
                 {icon}

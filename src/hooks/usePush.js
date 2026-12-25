@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { IN_APP } from "../app/inApp";
 import {
   DEFAULT_PUSH_TYPES,
   disablePush,
@@ -81,7 +82,9 @@ export function usePush() {
       if (!result.ok) {
         setError(
           result.reason === "denied"
-            ? "Your browser is blocking notifications for this site. Allow them in its site settings, then try again."
+            ? IN_APP
+              ? "Notifications are off for U.Do on this phone. Allow them in Settings, Apps, U.Do, Notifications, then try again."
+              : "Your browser is blocking notifications for this site. Allow them in its site settings, then try again."
             : "Couldn't turn reminders on. Try again in a moment.",
         );
         return;

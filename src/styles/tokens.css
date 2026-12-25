@@ -1,10 +1,9 @@
 /* =========================================================================
    DESIGN TOKENS: the only place a colour is chosen.
 
-   Muted, like a landscape in mist. One cool grey-green neutral ramp does
-   almost all the work; six dusty tones (moss, slate, plum, clay, ochre,
-   stone) appear only where they mean something: a category, a status, a
-   logged day. Components name a role, never a colour.
+   Black, white and the greys between, like ink on paper. With no hue to lean
+   on, a status is told by weight, shape or words, never by its tone alone.
+   Components name a role, never a colour.
    ========================================================================= */
 
 :root {
@@ -68,192 +67,196 @@
   --border-strong: var(--n-400);
   --accent-contrast: var(--n-0);
   --focus: var(--accent);
-  --info: var(--slate);
-  --success: var(--moss);
-  --warning: var(--ochre);
-  --danger: var(--clay);
-  --success-soft: color-mix(in srgb, var(--moss) 16%, transparent);
-  --warning-soft: color-mix(in srgb, var(--ochre) 18%, transparent);
-  --danger-soft: color-mix(in srgb, var(--clay) 15%, transparent);
-  --info-soft: color-mix(in srgb, var(--slate) 16%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 16%, transparent);
   --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  /* Late or overdue, where there is no room for the word. */
+  --hatch: repeating-linear-gradient(135deg, var(--danger) 0 2px, transparent 2px 5px);
 
-  /* Six series, ordered so neighbours differ in both hue and lightness. */
-  --chart-1: var(--slate);
-  --chart-2: var(--clay);
-  --chart-3: var(--moss);
-  --chart-4: var(--ochre);
-  --chart-5: var(--plum);
-  --chart-6: var(--stone);
   --chart-track: color-mix(in srgb, var(--text) 7%, transparent);
   --grid-line: color-mix(in srgb, var(--text) 9%, transparent);
   --dot-empty: color-mix(in srgb, var(--text) 14%, transparent);
 
-  /* How full a day was, four steps of moss. */
-  --heat-1: color-mix(in srgb, var(--moss) 32%, var(--surface));
-  --heat-2: color-mix(in srgb, var(--moss) 55%, var(--surface));
-  --heat-3: color-mix(in srgb, var(--moss) 78%, var(--surface));
-  --heat-4: var(--moss);
+  /* How full a day was, four steps of ink. */
+  --heat-1: color-mix(in srgb, var(--success) 32%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--success) 55%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--success) 78%, var(--surface));
+  --heat-4: var(--success);
 }
 
-/* Dark: after rain. Slate-green ink, never black. */
+/* Black: night, with an eclipse for a moon so titles can cross it. */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --n-0: #141b1f;
-  --n-50: #1b2429;
-  --n-100: #232e33;
-  --n-200: #2e3b41;
-  --n-300: #3b4a50;
-  --n-400: #56676d;
-  --n-500: #7b8d92;
-  --n-600: #98a8ab;
-  --n-700: #b3c0c0;
-  --n-800: #cdd7d5;
-  --n-900: #e2e9e6;
-  --n-950: #eef3f0;
+  --n-0: #000;
+  --n-50: #0e0e0e;
+  --n-100: #171717;
+  --n-200: #262626;
+  --n-300: #383838;
+  --n-400: #6c6c6c;
+  --n-500: #7f7f7f;
+  --n-600: #a0a0a0;
+  --n-700: #bababa;
+  --n-800: #d6d6d6;
+  --n-900: #f4f4f4;
+  --n-950: #fff;
 
-  --accent: #b7cdbf;
-  --moss: #93ad8b;
-  --slate: #8caac0;
-  --plum: #b397b0;
-  --clay: #d09a83;
-  --ochre: #cfb37c;
-  --stone: #9aa4a2;
+  --accent: #fff;
+  --success: #ededed;
+  --info: #9c9c9c;
+  --warning: #cfcfcf;
+  --danger: #fff;
 
-  --bg: #171f23;
+  /* Six series, strongest ink first: the biggest is always the boldest. */
+  --chart-1: #f4f4f4;
+  --chart-2: #c2c2c2;
+  --chart-3: #979797;
+  --chart-4: #6b6b6b;
+  --chart-5: #4d4d4d;
+  --chart-6: #373737;
+
+  --bg: #000;
   --bg-elevated: var(--n-50);
-  --surface: #1e282d;        /* sheets: solid, so text never sits on the view */
-  --surface-2: #27333a;      /* fields, rows, tracks inside a sheet */
-  --surface-hover: #2f3d44;
-  --overlay: rgba(10, 15, 18, 0.62);
+  --surface: #0e0e0e;        /* sheets: solid, so text never sits on the view */
+  --surface-2: #1c1c1c;      /* fields, rows, tracks inside a sheet */
+  --surface-hover: #292929;
+  --overlay: rgba(0, 0, 0, 0.7);
 
-  --shadow-sm: 0 1px 2px rgba(6, 11, 14, 0.3);
-  --shadow: 0 2px 4px rgba(6, 11, 14, 0.22), 0 14px 34px -14px rgba(6, 11, 14, 0.55);
-  --shadow-lg: 0 4px 10px rgba(6, 11, 14, 0.3), 0 30px 70px -20px rgba(6, 11, 14, 0.75);
+  --shadow-sm: 0 1px 2px #000;
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.075), 0 18px 40px -16px #000;
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 30px 70px -20px #000;
 
-  --sky-top: #131a1f;
-  --sky-low: #2c3d45;
-  --ridge-1: #2b3d46;
-  --ridge-2: #223139;
-  --ridge-3: #19252b;
-  --sun-strength: 0.17;
-  --sun: #d9dfd6;
-  --fog: rgba(150, 172, 178, 0.1);
+  --sky-top: #000;
+  --sky-low: #0d0d0d;
+  --ridge-1: #333;
+  --ridge-2: #262626;
+  --ridge-3: #1a1a1a;
+  --wash: 0.15;              /* how much of a ridge's ink is left at its foot */
+  --sun: #f4f4f4;
+  --disc: #000;
+  --disc-rim: rgba(255, 255, 255, 0.55);
+  --disc-halo: rgba(255, 255, 255, 0.24);
+  --fog: rgba(255, 255, 255, 0.05);
 }
 
-/* Light: morning mist. */
+/* White: ink on paper. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --n-0: #fafbf9;
-  --n-50: #f2f5f3;
-  --n-100: #e7ecea;
-  --n-200: #d8dfdd;
-  --n-300: #c3cdcb;
-  --n-400: #9caaa9;
-  --n-500: #75858a;
-  --n-600: #556468;
-  --n-700: #435156;
-  --n-800: #313e43;
-  --n-900: #202b30;
-  --n-950: #172024;
+  --n-0: #fff;
+  --n-50: #f8f8f8;
+  --n-100: #efefef;
+  --n-200: #e1e1e1;
+  --n-300: #cdcdcd;
+  --n-400: #8c8c8c;
+  --n-500: #7a7a7a;
+  --n-600: #5a5a5a;
+  --n-700: #434343;
+  --n-800: #2c2c2c;
+  --n-900: #0c0c0c;
+  --n-950: #000;
 
-  --accent: #35524d;
-  --moss: #526c4c;
-  --slate: #456781;
-  --plum: #7d5f7a;
-  --clay: #94533d;
-  --ochre: #7a5f25;
-  --stone: #5e6967;
+  --accent: #0c0c0c;
+  --success: #171717;
+  --info: #666;
+  --warning: #3d3d3d;
+  --danger: #000;
 
-  --bg: #dbe2e1;
+  --chart-1: #0c0c0c;
+  --chart-2: #363636;
+  --chart-3: #5c5c5c;
+  --chart-4: #909090;
+  --chart-5: #b0b0b0;
+  --chart-6: #cbcbcb;
+
+  --bg: #f1f1f1;
   --bg-elevated: var(--n-0);
-  --surface: #f6f8f6;
-  --surface-2: #e9eeec;
-  --surface-hover: #dfe6e4;
-  --overlay: rgba(32, 43, 48, 0.38);
+  --surface: #fff;
+  --surface-2: #f1f1f1;
+  --surface-hover: #e5e5e5;
+  --overlay: rgba(0, 0, 0, 0.4);
 
-  --shadow-sm: 0 1px 2px rgba(38, 56, 62, 0.07);
-  --shadow: 0 1px 3px rgba(38, 56, 62, 0.06), 0 16px 36px -18px rgba(38, 56, 62, 0.24);
-  --shadow-lg: 0 4px 10px rgba(38, 56, 62, 0.08), 0 30px 70px -22px rgba(38, 56, 62, 0.36);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 18px 40px -20px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 30px 70px -22px rgba(0, 0, 0, 0.36);
 
-  --sky-top: #cbd7da;
-  --sky-low: #e6eae4;
-  --ridge-1: #c3d1d0;
-  --ridge-2: #b6c6c3;
-  --ridge-3: #a9bbb7;
-  --sun-strength: 0.72;
-  --sun: #f6f3e7;
-  --fog: rgba(246, 249, 247, 0.55);
+  --sky-top: #e4e4e4;
+  --sky-low: #fafafa;
+  --ridge-1: #cfcfcf;
+  --ridge-2: #bdbdbd;
+  --ridge-3: #b3b3b3;
+  --sun: #0c0c0c;
+  --disc: #fff;
+  --disc-rim: #fff;
+  --disc-halo: rgba(255, 255, 255, 0.7);
+  --fog: rgba(255, 255, 255, 0.6);
 }
 
-/* The view follows the clock: UdoBackground sets data-phase on the root. */
-:root[data-phase="dawn"] { --sky-top: #171c25; --sky-low: #463e45; --sun: #e3c4ae; }
-:root[data-phase="day"] { --sky-top: #18232a; --sky-low: #33464d; --sun: #e6dfc4; }
-:root[data-phase="dusk"] { --sky-top: #181b26; --sky-low: #4a3a40; --sun: #dba98d; }
-:root[data-theme="light"][data-phase="dawn"] { --sky-top: #cdd2dd; --sky-low: #efe1d6; --sun: #f7e3d2; }
-:root[data-theme="light"][data-phase="day"] { --sky-top: #c8d6db; --sky-low: #e8ece4; --sun: #fbf6e2; }
-:root[data-theme="light"][data-phase="dusk"] { --sky-top: #c9c9d6; --sky-low: #ebd5c8; --sun: #f0c9b2; }
-:root[data-theme="light"][data-phase="night"] { --sky-top: #bdc9d1; --sky-low: #dbe2e1; --sun: #f3f5ef; }
-
 /* =========================================================================
-   GLASS: light by day, dark by night (ThemeProvider picks the base), with
-   frosted sheets over a richer view so there is something to see through.
+   GLASS: light by day, dark by night (ThemeProvider picks the base). Clear
+   sheets with a lit rim, over a silver view with enough in it to see through.
    ========================================================================= */
 :root[data-glass] {
-  --glass: blur(26px) saturate(1.6);
+  --glass: blur(18px);
+  --wash: 0.7;
   --text-subtle: var(--text-muted);
 }
 :root[data-glass][data-theme="light"] {
-  --moss: #465c44;
-  --slate: #3c5a70;
-  --plum: #655066;
-  --clay: #7c4a39;
-  --ochre: #685425;
-  --stone: #4e5958;
-  --sky-top: #a9c0d0;
-  --sky-low: #efdccd;
-  --ridge-1: #a6bcc6;
-  --ridge-2: #8ba5ab;
-  --ridge-3: #6e8c89;
-  --surface: rgba(249, 251, 250, 0.62);
-  --surface-2: rgba(255, 255, 255, 0.5);
-  --surface-hover: rgba(255, 255, 255, 0.74);
-  --bg-elevated: rgba(249, 251, 250, 0.78);
-  --border: rgba(40, 60, 66, 0.13);
-  --text-muted: var(--n-800);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.32), 0 18px 44px -20px rgba(30, 50, 60, 0.35);
-  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.36), 0 34px 80px -24px rgba(30, 50, 60, 0.5);
+  --bg: #c4c4c4;
+  --border-strong: #6a6a6a;
+  --chart-4: #848484;
+  --chart-5: #a0a0a0;
+  --chart-6: #b7b7b7;
+  --overlay: rgba(0, 0, 0, 0.24);
+  --text-muted: #1c1c1c;
+  --info: #3f3f3f;
+  --sky-top: #b2b2b2;
+  --sky-low: #f0f0f0;
+  --ridge-1: #adadad;
+  --ridge-2: #999;
+  --ridge-3: #868686;
+  --surface: rgba(255, 255, 255, 0.46);
+  --surface-2: rgba(255, 255, 255, 0.44);
+  --surface-hover: rgba(255, 255, 255, 0.7);
+  --bg-elevated: rgba(255, 255, 255, 0.72);
+  --border: rgba(0, 0, 0, 0.12);
+  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.95), inset -1px -1px 0 rgba(255, 255, 255, 0.5), inset 0 0 26px rgba(255, 255, 255, 0.34), 0 20px 44px -20px rgba(0, 0, 0, 0.4);
+  --shadow-lg: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(255, 255, 255, 0.6), inset 0 0 30px rgba(255, 255, 255, 0.4), 0 34px 80px -24px rgba(0, 0, 0, 0.55);
 }
 :root[data-glass][data-theme="dark"] {
-  --moss: #adc1a7;
-  --slate: #a6bece;
-  --plum: #c9b5c7;
-  --clay: #dbb2a1;
-  --ochre: #d2b884;
-  --stone: #b5bdbb;
-  --sky-top: #1b2437;
-  --sky-low: #5a4a5c;
-  --ridge-1: #3d5067;
-  --ridge-2: #2b3d50;
-  --ridge-3: #1b2a35;
-  --sun-strength: 0.26;
-  --surface: rgba(24, 33, 42, 0.52);
-  --surface-2: rgba(255, 255, 255, 0.09);
-  --surface-hover: rgba(255, 255, 255, 0.15);
-  --bg-elevated: rgba(24, 33, 42, 0.72);
-  --border: rgba(255, 255, 255, 0.12);
-  --text-muted: var(--n-800);
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 18px 44px -18px rgba(5, 10, 16, 0.6);
-  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 34px 80px -22px rgba(5, 10, 16, 0.8);
+  --bg: #242424;
+  --border-strong: #b0b0b0;
+  /* These sheets are mid-grey, so the last two go under it instead of into it. */
+  --chart-4: #6a6a6a;
+  --chart-5: #242424;
+  --chart-6: #0a0a0a;
+  --overlay: rgba(0, 0, 0, 0.46);
+  --text-muted: #dedede;
+  --info: #cdcdcd;
+  --sky-top: #1d1d1d;
+  --sky-low: #555;
+  --ridge-1: #5e5e5e;
+  --ridge-2: #3d3d3d;
+  --ridge-3: #202020;
+  --surface: rgba(46, 46, 46, 0.42);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --surface-hover: rgba(255, 255, 255, 0.17);
+  --bg-elevated: rgba(34, 34, 34, 0.7);
+  --disc: #686868;           /* a moon behind smoked glass, kept grey so text can cross it */
+  --disc-rim: #969696;
+  --disc-halo: rgba(255, 255, 255, 0.24);
+  --border: rgba(255, 255, 255, 0.13);
+  --shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.36), inset -1px -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 28px rgba(255, 255, 255, 0.07), 0 20px 44px -18px rgba(0, 0, 0, 0.7);
+  --shadow-lg: inset 1px 1px 0 rgba(255, 255, 255, 0.42), inset -1px -1px 0 rgba(255, 255, 255, 0.16), inset 0 0 32px rgba(255, 255, 255, 0.08), 0 34px 80px -22px rgba(0, 0, 0, 0.85);
 }
 /* No blur, no glass: fall back to solid sheets rather than text on scenery. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root[data-glass][data-theme="light"] { --surface: #f3f6f5; }
-  :root[data-glass][data-theme="dark"] { --surface: #232e38; }
+  :root[data-glass][data-theme="light"] { --surface: #ededed; }
+  :root[data-glass][data-theme="dark"] { --surface: #262626; }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-glass] { --glass: none; }
-  :root[data-glass][data-theme="light"] { --surface: #f3f6f5; }
-  :root[data-glass][data-theme="dark"] { --surface: #232e38; }
+  :root[data-glass][data-theme="light"] { --surface: #ededed; }
+  :root[data-glass][data-theme="dark"] { --surface: #262626; }
 }

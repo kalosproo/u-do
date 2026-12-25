@@ -7,5 +7,5 @@ export const readSky = (now = new Date()) => {
   const night = hour < DAWN || hour >= DUSK;
   const along = night ? ((hour - DUSK + 24) % 24) / (24 - DUSK + DAWN) : (hour - DAWN) / (DUSK - DAWN);
   const phase = night ? "night" : hour < 8.5 ? "dawn" : hour >= 16.5 ? "dusk" : "day";
-  return { phase, x: 8 + along * 84, y: 58 - Math.sin(along * Math.PI) * 44 };
+  return { phase, x: 8 + along * 84, y: 72 - Math.sin(along * Math.PI) * 14 };
 };
