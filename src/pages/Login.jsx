@@ -11,7 +11,7 @@ import { auth, googleProvider } from "../services/firebase";
 import { recordConsent } from "../services/consent";
 import { authorizeAttempt } from "../services/authGuard";
 import { sendVerification } from "../services/verification";
-import { sendPasswordReset } from "../services/account";
+import { sendPasswordReset, withCode } from "../services/account";
 import AgreementReader from "../components/legal/AgreementReader";
 import "../styles/login.css";
 
@@ -49,6 +49,8 @@ const describeAuthError = (error) => {
     case "auth/wrong-password":
     case "auth/user-not-found":
       return "That email and password don't match an account.";
+    case "auth/invalid-verification-code":
+      return "That authenticator code isn't right. Try again with the newest one.";
     // A password signup cannot hide that an address is taken — the account
     // was not created, and that is the answer. What it can avoid is saying so
     // outright, and the attempt is rate-limited like a login, so the form is
@@ -148,7 +150,7 @@ function Login() {
         // app offers to send it again.
         await sendVerification(created.user).catch(() => {});
       } else {
-        await signInWithEmailAndPassword(auth, formattedEmail, password);
+        await withCode(signInWithEmailAndPassword(auth, formattedEmail, password));
       }
 
       navigate("/", { replace: true });
@@ -171,7 +173,7 @@ function Login() {
     try {
       await authorizeAttempt({ email: "", mode: "google" });
 
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await withCode(signInWithPopup(auth, googleProvider));
 
       // Google is a signup path as much as a login one, and there is no flag on
       // the result that reliably separates the two across providers. Recording

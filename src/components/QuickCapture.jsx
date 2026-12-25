@@ -4,6 +4,7 @@ import { getDocs, updateDoc } from "firebase/firestore";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../config/financeCategories";
 import { parseQuickCapture } from "../services/quickCapture";
 import { useAuthGuard } from "../hooks/useAuthGuard";
+import { requireRoom } from "../services/planLimits";
 import { buildExpense } from "../utils/financeReport";
 import { habitDoc, habitsCollection } from "../services/paths";
 import { createHabit } from "../services/habits";
@@ -15,6 +16,7 @@ const TYPE_OPTIONS = ["expense", "income", "task", "habit"];
 
 async function saveEntry(entry, user) {
   if (["expense", "income"].includes(entry.type)) {
+    requireRoom("financeEntriesPerMonth");
     const expense = buildExpense(entry);
     await saveExpense(user.uid, expense);
     writeCachedExpenses(user.uid, [...readCachedExpenses(user.uid), expense]);

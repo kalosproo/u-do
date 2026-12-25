@@ -1,9 +1,11 @@
 import {
   EmailAuthProvider,
+  getMultiFactorResolver,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
   sendPasswordResetEmail,
   signOut,
+  TotpMultiFactorGenerator,
 } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 
@@ -22,6 +24,19 @@ import { auth, functions, googleProvider } from "./firebase";
  * somebody's year of tasks.
  */
 
+/**
+ * Finishes a sign-in that also needs a code. Admins turn that on in the admin
+ * console and it covers the whole account; nobody else ever sees the question.
+ */
+export const withCode = (signingIn) =>
+  signingIn.catch((error) => {
+    if (error?.code !== "auth/multi-factor-auth-required") throw error;
+    const resolver = getMultiFactorResolver(auth, error);
+    const code = window.prompt("Type the 6-digit code from your authenticator app")?.trim();
+    if (!code) throw Object.assign(new Error("Sign-in needs the code."), { code: "auth/invalid-verification-code" });
+    return resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(resolver.hints[0].uid, code));
+  });
+
 /** True when the account signed in with a password rather than a provider. */
 export const usesPassword = (user) =>
   (user?.providerData || []).some((entry) => entry.providerId === "password");
@@ -39,19 +54,21 @@ export const reauthenticate = async ({ password } = {}) => {
   try {
     if (usesPassword(user)) {
       if (!password) throw new Error("Enter your password to confirm.");
-      await reauthenticateWithCredential(
+      await withCode(reauthenticateWithCredential(
         user,
         EmailAuthProvider.credential(user.email, password),
-      );
+      ));
       return;
     }
 
-    await reauthenticateWithPopup(user, googleProvider);
+    await withCode(reauthenticateWithPopup(user, googleProvider));
   } catch (error) {
     switch (error?.code) {
       case "auth/wrong-password":
       case "auth/invalid-credential":
         throw new Error("That password isn't right.");
+      case "auth/invalid-verification-code":
+        throw new Error("That authenticator code isn't right. Try the newest one.");
       case "auth/too-many-requests":
         throw new Error("Too many attempts. Wait a few minutes and try again.");
       case "auth/popup-closed-by-user":

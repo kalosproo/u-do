@@ -27,6 +27,7 @@ const Profile = lazy(pages["/profile"]);
 const Login = lazy(() => import("./pages/Login"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 const Landing = lazy(() => import("./pages/Landing"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PhoneApp = IN_APP ? lazy(() => import("./app/PhoneApp")) : null;
@@ -39,6 +40,7 @@ import UdoBackground from "./components/UdoBackground";
 import CommandPalette from "./components/CommandPalette";
 import ConsentGate from "./components/ConsentGate";
 import OfflineNotice from "./components/OfflineNotice";
+import LimitNotice from "./components/LimitNotice";
 import WelcomeTour from "./components/WelcomeTour";
 import FocusScreen from "./components/focus/FocusScreen";
 import FocusPill from "./components/focus/FocusPill";
@@ -72,6 +74,7 @@ function AppLayout() {
       <KeyboardShortcuts />
 
       <OfflineNotice />
+      <LimitNotice user={user} />
 
       <main className="main-content">
         <div className="main-page">
@@ -121,6 +124,7 @@ function AppRoutes() {
             someone deciding whether to accept has to be able to read it. */}
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/pricing" element={<Pricing />} />
 
         {/* Nothing to show a guest: every control on it needs an account. */}
         <Route

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { multiFactor, onAuthStateChanged, signOut } from "firebase/auth";
 
 import { auth } from "../services/firebase.js";
 import { getAdminIdentity } from "../services/adminApi.js";
@@ -15,7 +15,8 @@ const EMPTY = { user: null, role: null, status: "loading", error: null };
  * cached token happened to expire. Then getAdminIdentity asks the server what
  * it thinks, so the gate never rests on a token this app decoded for itself.
  *
- * Status is one of: loading, anonymous, denied, ready.
+ * Status is one of: loading, anonymous, denied, setup (an admin who has no
+ * authenticator app yet), ready.
  */
 export function AdminAuthProvider({ children }) {
   const [state, setState] = useState(EMPTY);
@@ -45,6 +46,13 @@ export function AdminAuthProvider({ children }) {
               error: "This account does not have admin access.",
             });
           }
+          return;
+        }
+
+        // Signed in without a code. The server refuses this token too.
+        if (token.signInSecondFactor !== "totp") {
+          if (multiFactor(user).enrolledFactors.length > 0) await signOut(auth);
+          else if (!cancelled) setState({ user, role: null, status: "setup", error: null });
           return;
         }
 

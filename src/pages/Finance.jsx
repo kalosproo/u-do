@@ -28,6 +28,7 @@ import {
   fetchExpenses,
   removeExpense as removeExpenseRecord,
 } from "../services/finance";
+import { requireRoom } from "../services/planLimits";
 import ClearDataButton from "../components/ClearDataButton";
 import PageMenu, { PageMenuLabel } from "../components/PageMenu";
 import "../styles/finance.css";
@@ -293,6 +294,7 @@ function Finance() {
     let expense;
 
     try {
+      requireRoom("financeEntriesPerMonth");
       expense = buildExpense({ title, amount, type, category, date });
     } catch (error) {
       say("add", error.message);

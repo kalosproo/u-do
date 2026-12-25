@@ -168,11 +168,17 @@ function Planner() {
     const dateKey = formatDateKey(date);
     const dayPlans = plans.filter((plan) => plan.date === dateKey && !plan.completed);
 
-    await createPlan(currentUser.uid, {
-      title: newTaskTitle.trim(),
-      date: dateKey,
-      order: dayPlans.length,
-    });
+    try {
+      await createPlan(currentUser.uid, {
+        title: newTaskTitle.trim(),
+        date: dateKey,
+        order: dayPlans.length,
+      });
+    } catch (error) {
+      // LimitNotice has already said why; what they typed stays put.
+      if (error.code === "plan/limit") return;
+      throw error;
+    }
 
     setNewTaskTitle("");
     setActiveInputDate(null);

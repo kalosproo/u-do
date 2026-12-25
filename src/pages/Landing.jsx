@@ -353,6 +353,7 @@ function Landing() {
           <div className="land-wrap">
             <p>© 2026 U.Do. Crafted by Rahul Muttukuru, designed by Haneesh Varma.</p>
             <nav aria-label="Legal">
+              <Link to="/pricing">Pricing, refunds and contact</Link>
               <Link to="/terms">Terms</Link>
               <Link to="/privacy">Privacy</Link>
             </nav>

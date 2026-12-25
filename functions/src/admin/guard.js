@@ -39,6 +39,12 @@ export const requireAdmin = (request, { minimumRole = ADMIN_ROLES.SUPPORT } = {}
     throw new HttpsError("permission-denied", "This account is not an admin.");
   }
 
+  // A password alone is never enough: Firebase puts this on the token only when
+  // the sign-in used an authenticator code. firestore.rules checks the same.
+  if (token.firebase?.sign_in_second_factor !== "totp") {
+    throw new HttpsError("permission-denied", "Sign in again with the code from your authenticator app.");
+  }
+
   const role = typeof token.adminRole === "string" ? token.adminRole : ADMIN_ROLES.SUPPORT;
   const rank = ROLE_RANK[role] || 0;
 

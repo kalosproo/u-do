@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 
 import { db } from "../services/firebase";
+import { isPro } from "../utils/planLimits";
 import { useAuth } from "./useAuth";
 
 const FREE = { planId: "free", label: "Free", adsEnabled: true };
@@ -40,7 +41,7 @@ export function usePlan() {
       doc(db, "billing", user.uid),
       (snapshot) => {
         const record = snapshot.exists() ? snapshot.data() : {};
-        setSettled({ uid: user.uid, planId: record.planId || "free", record });
+        setSettled({ uid: user.uid, planId: isPro(record) ? "pro" : "free", record });
       },
       () => setSettled({ uid: user.uid, planId: "free", record: {} }),
     );
@@ -64,6 +65,8 @@ export function usePlan() {
           periodEnd: record.currentPeriodEnd?.toDate?.() || null,
         }
       : null,
+    // Set only when Pro was given to them rather than paid for.
+    givenUntil: !loading && settled.planId === "pro" && record.planId !== "pro" ? record.grantedProUntil.toDate() : null,
     loading,
   };
 }

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
-  getRedirectResult,
-  signInWithPopup,
-  signInWithRedirect,
-  signOut,
+  getMultiFactorResolver,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  TotpMultiFactorGenerator,
 } from "firebase/auth";
 
-import { auth, googleProvider } from "../services/firebase.js";
+import CodeInput from "../components/CodeInput.jsx";
+import { auth } from "../services/firebase.js";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
+import { signInError } from "../utils/format.js";
 
 const ADMIN_EMAILS = new Set([
   "muttukururahul@gmail.com",
@@ -16,132 +18,93 @@ const ADMIN_EMAILS = new Set([
 ]);
 
 /**
- * Admin sign-in is a Google popup, with redirect only as a fallback.
+ * Admin sign-in: email, password, then the code from an authenticator app.
  *
- * The order matters and it is not a preference. signInWithRedirect hands the
- * credential back through the Firebase authDomain — u-do-0.firebaseapp.com —
- * which is a different site from wherever this console is deployed. Browsers
- * that partition third-party storage (Safari always, Chrome increasingly) drop
- * that handoff, so getRedirectResult resolves to null and the app returns to
- * this screen with nothing to show for the round trip. A popup keeps the
- * credential in a window this origin opened, so it survives that partitioning.
- * The consumer app signs in the same way, against the same project.
- *
- * Redirect is still kept for the one case a popup genuinely cannot serve: a
- * browser that blocks it, or an embedded webview with no popup support. There
- * it is the degraded path rather than the default.
- *
- * The email allowlist is an entry-point gate only. Authorization is the
- * Firebase custom admin claim plus the server-side rules and callables, and
- * this list changes neither. It runs on both paths below, because a check that
- * only covers one of them is not a check.
+ * The email list only keeps strangers from trying. Access itself is the admin
+ * claim plus the second factor, and firestore.rules and requireAdmin check both
+ * on the token, so skipping this page gets nobody in.
  */
 export default function SignIn() {
   const { status } = useAdminAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [resolver, setResolver] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
 
-  const enforceAllowlist = useCallback(async (user) => {
-    const email = user?.email?.trim().toLowerCase();
-    if (email && ADMIN_EMAILS.has(email)) return true;
+  if (status === "ready" || status === "setup") return <Navigate to="/" replace />;
 
-    await signOut(auth);
-    setError("This Google account is not authorized for U.Do admin access.");
-    return false;
-  }, []);
-
-  // Only ever resolves to a user on the redirect fallback. On the popup path it
-  // resolves to null, which is not an error and must not be treated as one.
-  useEffect(() => {
-    let cancelled = false;
-
-    getRedirectResult(auth)
-      .then((result) => {
-        if (cancelled || !result?.user) return;
-        return enforceAllowlist(result.user);
-      })
-      .catch((cause) => {
-        if (!cancelled) setError(readableError(cause));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [enforceAllowlist]);
-
-  if (status === "ready") return <Navigate to="/" replace />;
-
-  const signIn = async () => {
+  const run = async (work) => {
     setBusy(true);
-    setError(null);
-
+    setError("");
+    setNote("");
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      await enforceAllowlist(result.user);
-      setBusy(false);
+      if (!ADMIN_EMAILS.has(email.trim().toLowerCase())) throw new Error("This email isn't allowed into U.Do admin.");
+      await work();
     } catch (cause) {
-      if (needsRedirect(cause)) {
-        try {
-          // Leaves the page. Nothing after this runs on success, and the effect
-          // above is what picks the sign-in back up on return.
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirectCause) {
-          setBusy(false);
-          setError(readableError(redirectCause));
-          return;
-        }
-      }
-
+      if (cause?.code === "auth/multi-factor-auth-required") setResolver(getMultiFactorResolver(auth, cause));
+      else setError(signInError(cause));
+    } finally {
       setBusy(false);
-      if (!isDismissal(cause)) setError(readableError(cause));
     }
   };
 
+  const submitPassword = (event) => {
+    event.preventDefault();
+    run(() => signInWithEmailAndPassword(auth, email.trim(), password));
+  };
+
+  const submitCode = (event) => {
+    event.preventDefault();
+    const code = new FormData(event.currentTarget).get("code");
+    run(() => resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(resolver.hints[0].uid, code)));
+  };
+
+  // Also how an account made with Google gets its first password.
+  const reset = () =>
+    run(async () => {
+      await sendPasswordResetEmail(auth, email.trim());
+      setNote("Check your email for a link to set your password.");
+    });
+
   return (
     <div className="gate">
-      <div className="gate-card">
+      <form className="gate-card" onSubmit={resolver ? submitCode : submitPassword}>
         <h1>U.Do operations</h1>
-        <p>Authorized admin accounts only.</p>
+        <p>{resolver ? "Open Google Authenticator and type the code for U.Do admin." : "Authorized admin accounts only."}</p>
 
-        {error ? <p className="notice">{error}</p> : null}
+        {error ? <p className="notice" role="alert">{error}</p> : null}
+        {note ? <p role="status">{note}</p> : null}
 
-        <button
-          type="button"
-          className="button"
-          disabled={busy}
-          onClick={signIn}
-        >
-          {busy ? "Opening Google…" : "Continue with Google"}
+        {resolver ? (
+          <CodeInput key="code" />
+        ) : (
+          <>
+            <label>
+              Email
+              <input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+            </label>
+            <label>
+              Password
+              <input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            </label>
+          </>
+        )}
+
+        <button type="submit" className="button" disabled={busy}>
+          {busy ? "Checking…" : resolver ? "Sign in" : "Continue"}
         </button>
-      </div>
+        {resolver ? (
+          <button type="button" className="button" data-variant="quiet" onClick={() => { setResolver(null); setError(""); }}>
+            Start again
+          </button>
+        ) : (
+          <button type="button" className="button" data-variant="quiet" disabled={busy || !email} onClick={reset}>
+            Set or reset password
+          </button>
+        )}
+      </form>
     </div>
   );
-}
-
-/** A popup the browser refused, rather than one the person closed. */
-const needsRedirect = (cause) =>
-  cause?.code === "auth/popup-blocked" ||
-  cause?.code === "auth/operation-not-supported-in-this-environment";
-
-/** Closing the popup is a decision, not a failure — it gets no error message. */
-const isDismissal = (cause) =>
-  cause?.code === "auth/popup-closed-by-user" ||
-  cause?.code === "auth/cancelled-popup-request" ||
-  cause?.code === "auth/user-cancelled";
-
-function readableError(cause) {
-  switch (cause?.code) {
-    case "auth/unauthorized-domain":
-      return `${window.location.hostname} is not an authorized domain for this Firebase project. Add it in Firebase Console → Authentication → Settings → Authorized domains, then try again.`;
-    case "auth/invalid-api-key":
-    case "auth/api-key-not-valid-please-pass-a-valid-api-key":
-      return "This deployment's Firebase API key is wrong or missing. Check VITE_FIREBASE_API_KEY.";
-    case "auth/network-request-failed":
-      return "Could not reach Firebase. Check your connection and try again.";
-    case "auth/too-many-requests":
-      return "Too many attempts. Wait a few minutes and try again.";
-    default:
-      return cause?.message || "Sign-in failed.";
-  }
 }

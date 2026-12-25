@@ -6,12 +6,12 @@
  * would make "they agreed" permanently true no matter how much the policy
  * later changed, which is the failure mode worth designing out.
  */
-export const PRIVACY_POLICY_VERSION = 11;
-export const PRIVACY_POLICY_UPDATED = "22 October 2026";
+export const PRIVACY_POLICY_VERSION = 12;
+export const PRIVACY_POLICY_UPDATED = "25 December 2026";
 
 /** The Terms of Service, accepted alongside the policy and versioned the same way. */
-export const TERMS_VERSION = 1;
-export const TERMS_UPDATED = "18 October 2026";
+export const TERMS_VERSION = 2;
+export const TERMS_UPDATED = "25 December 2026";
 
 /**
  * Accepting is asked once: an account that has never accepted anything gets

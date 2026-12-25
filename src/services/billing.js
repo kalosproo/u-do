@@ -1,7 +1,7 @@
-import { doc, getDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 
-import { db, functions } from "./firebase";
+import { TERMS_VERSION } from "../utils/consent";
+import { functions } from "./firebase";
 
 /**
  * Upgrading to Pro through Razorpay Checkout.
@@ -31,28 +31,21 @@ const loadCheckout = () => {
   return loading;
 };
 
-/**
- * Pro's price, or null while Pro isn't on sale. Sale needs both a price and
- * a Razorpay plan id at planLimits/pro; until then the app offers nothing.
- */
-export const readProOffer = async () => {
-  const snapshot = await getDoc(doc(db, "planLimits", "pro"));
-  const pro = snapshot.exists() ? snapshot.data() : {};
-  const onSale = typeof pro.priceMinor === "number" && pro.priceMinor > 0 && Boolean(pro.razorpayPlanId);
-  return onSale ? { priceMinor: pro.priceMinor, currency: pro.currency || "INR", interval: pro.interval || "month" } : null;
-};
+/** Sale needs a price, the Razorpay plan behind it, and the seller's details for people to see. */
+export const isOnSale = (pro) => pro?.priceMinor > 0 && Boolean(pro.razorpayPlanId && pro.seller);
 
 const message = (error, fallback) => error?.message || fallback;
 
 /**
- * Opens Checkout. Resolves "paid" when Razorpay reports the payment went
+ * Opens Checkout, for someone who has just agreed to this price every month.
+ * The server records that and refuses if the price has changed since. Resolves "paid" when Razorpay reports the payment went
  * through (the plan follows once the webhook lands), "closed" if the person
  * backed out.
  */
-export const startPro = async (user) => {
+export const startPro = async (user, priceMinor) => {
   const [Razorpay, created] = await Promise.all([
     loadCheckout(),
-    httpsCallable(functions, "createProSubscription")().catch((error) => {
+    httpsCallable(functions, "createProSubscription")({ agreed: true, priceMinor, termsVersion: TERMS_VERSION }).catch((error) => {
       throw new Error(message(error, "Couldn't start checkout."));
     }),
   ]);

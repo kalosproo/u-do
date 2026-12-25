@@ -92,6 +92,13 @@ export default function Users() {
     setError(null);
   };
 
+  // Keeps the row's tags right after its account is changed on the right.
+  const sync = useCallback((change) => {
+    const apply = (list) => list?.map((row) => (row.uid === change.uid ? { ...row, ...change } : row));
+    setRows(apply);
+    setSearched((list) => apply(list) ?? null);
+  }, []);
+
   const visible = searched ?? rows;
 
   return (
@@ -190,7 +197,7 @@ export default function Users() {
           ) : null}
         </section>
 
-        <UserDetail uid={selected} />
+        <UserDetail uid={selected} onChanged={sync} />
       </div>
     </>
   );

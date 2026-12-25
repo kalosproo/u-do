@@ -6,7 +6,10 @@ a checkout — nothing can be charged by accident.
 
 ## How it works
 
-1. Profile → **Upgrade to Pro** calls `createProSubscription`. The server
+1. Profile → **Upgrade to Pro** shows the full price, that it repeats, and a box
+   to tick (18 or over, agrees to pay every month). Then it calls
+   `createProSubscription`, which refuses without that agreement or if the price
+   has changed, and keeps the agreement on `subscriptions/{id}`. The server
    creates a Razorpay subscription with the account's uid in `notes.uid`.
 2. Razorpay Checkout opens in the browser and collects the payment.
 3. Razorpay calls `razorpayWebhook`. The function checks the signature, then
@@ -22,17 +25,17 @@ only, never the payload), so Razorpay's retries are never applied twice.
 
 ## Switch it on
 
-1. **Razorpay dashboard → Subscriptions → Plans**: create a monthly plan at
-   the Pro price. Copy its id (`plan_…`).
-2. **Razorpay → Settings → API keys**: generate a key pair.
-3. **Razorpay → Settings → Webhooks**: add
+Do the list in [LEGAL.md](LEGAL.md) first.
+
+1. **Razorpay → Settings → API keys**: generate a key pair.
+2. **Razorpay → Settings → Webhooks**: add
    `https://<region>-<project>.cloudfunctions.net/razorpayWebhook`
    (the URL `firebase deploy` prints), with a long random secret
    (at least 16 characters) and these events:
    `subscription.activated`, `subscription.charged`, `subscription.halted`,
    `subscription.cancelled`, `subscription.completed`, `payment.failed`,
    `payment.captured`.
-4. Store the three secrets — they live in Secret Manager, never in the repo
+3. Store the three secrets — they live in Secret Manager, never in the repo
    or the app:
 
    ```sh
@@ -41,12 +44,33 @@ only, never the payload), so Razorpay's retries are never applied twice.
    firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
    ```
 
-5. In Firestore, on `planLimits/pro`, set:
-   - `priceMinor` — the price in **paise** (₹99 → `9900`)
-   - `razorpayPlanId` — the `plan_…` id from step 1
-6. `firebase deploy --only functions`
+4. `firebase deploy --only firestore:rules,functions`
+5. **Admin console → Plans**: fill in who sells Pro, type the price and save. Both
+   show on the public `/pricing` page, and the price is refused until the seller
+   details are complete. The server creates the
+   matching Razorpay plan itself, so what the app shows and what Razorpay
+   charges can't disagree. Don't create a plan by hand.
 
-The Plan card appears for Free accounts as soon as step 5 is saved.
+The Plan card appears for Free accounts as soon as step 5 is saved. Emptying
+the price takes Pro off sale; people already subscribed keep it. A new price
+applies to new customers only.
+
+## Free limits
+
+Also on **Admin console → Plans**. Limits are only counted until **Stop Free
+accounts at these limits** is on, which needs a Pro price. Then a Free account
+at a limit can't add more until it upgrades or, for monthly limits, until next
+month. Everything already there stays readable, editable and deletable. The
+rules in `firestore.rules` and the assistant function enforce it, not the app.
+The counts follow a change by a second or two, so a quick burst can end
+slightly over.
+
+## Managing one account
+
+**Admin console → Users → pick an account** (admin or owner; support can only
+look): give Pro free for 1 month, 3 months or a year, take it back, cancel a
+subscription, or block sign-in. Each is written to the audit log. Refunds are
+made in the Razorpay dashboard.
 
 ### Deploying before you sell Pro
 
@@ -57,9 +81,11 @@ shorter than 16 characters.
 
 ## Test mode first
 
-Use Razorpay **test** keys and a test plan for steps 1–5, buy Pro with a
-test card, and watch Profile flip to Pro once the webhook lands. Then cancel
-and check it says "Pro until …". Switch to live keys only after that works.
+Use Razorpay **test** keys for steps 1–5, buy Pro with a test card, and watch
+Profile flip to Pro once the webhook lands. Then cancel and check it says
+"Pro until …". Switch to live keys only after that works, deploy the functions
+again, then save the price once more on **Plans**: a Razorpay plan belongs to
+the keys that made it.
 
 ## Android app
 

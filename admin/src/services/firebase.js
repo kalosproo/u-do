@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, GoogleAuthProvider } from "firebase/auth";
+import { browserSessionPersistence, connectAuthEmulator, initializeAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 
@@ -42,8 +42,8 @@ const firebaseConfig = {
 
 const app = MISSING_ENV.length === 0 ? initializeApp(firebaseConfig) : null;
 
-export const auth = app ? getAuth(app) : null;
-export const googleProvider = new GoogleAuthProvider();
+// Closing the tab signs an admin out.
+export const auth = app ? initializeAuth(app, { persistence: browserSessionPersistence }) : null;
 export const db = app ? getFirestore(app) : null;
 export const functions = app ? getFunctions(app) : null;
 

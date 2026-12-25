@@ -14,6 +14,7 @@ import * as habits from "../habits";
 import * as planner from "../planner";
 import * as finance from "../finance";
 import * as friends from "../friends";
+import { requireRoom } from "../planLimits";
 import { buildExpense } from "../../utils/financeReport";
 
 /**
@@ -320,6 +321,7 @@ export const TOOLS = {
       const allowed = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
       const category = allowed.includes(str(args?.category)) ? str(args.category) : allowed[0];
 
+      requireRoom("financeEntriesPerMonth");
       // buildExpense decides what a valid amount is, here as everywhere else.
       const expense = buildExpense({
         title,

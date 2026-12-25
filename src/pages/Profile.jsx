@@ -22,6 +22,7 @@ import CalendarSync from "../components/CalendarSync";
 import AchievementsPanel from "../components/AchievementsPanel";
 import InstallCard from "../components/InstallCard";
 import SettingRow from "../components/SettingRow";
+import { readLimits } from "../services/planLimits";
 import "../styles/profile.css";
 
 const IMPORT_MODE_OPTIONS = [
@@ -155,7 +156,10 @@ function Profile() {
         : "";
       say("success", `Imported ${result.total} record${result.total === 1 ? "" : "s"}${kept}${refused}.`);
     } catch (error) {
-      say("error", error?.message || "Import failed. Nothing else was changed.");
+      const atLimit = error?.code === "permission-denied" && readLimits().some(({ used, cap }) => used >= cap);
+      say("error", atLimit
+        ? "You've reached a Free limit, so not everything was imported."
+        : error?.message || "Import failed. Nothing else was changed.");
     } finally {
       setBusyAction("");
     }

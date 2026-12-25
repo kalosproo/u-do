@@ -69,10 +69,10 @@ label.setting { cursor: pointer; }
 .settings > .page-error { margin-bottom: 18px; }
 
 /* On or off: a real checkbox, drawn as a switch. */
-.settings input[type="checkbox"] { appearance: none; flex-shrink: 0; width: 46px; height: 28px; padding: 3px; border-radius: var(--r-pill); background: var(--n-500); cursor: pointer; transition: background-color var(--speed) var(--ease); }
-.settings input[type="checkbox"]::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--n-0); transition: transform var(--speed) var(--ease-out); }
-.settings input[type="checkbox"]:checked { background: var(--accent); }
-.settings input[type="checkbox"]:checked::before { transform: translateX(18px); }
+.settings :not(.consent-check) > input[type="checkbox"] { appearance: none; flex-shrink: 0; width: 46px; height: 28px; padding: 3px; border-radius: var(--r-pill); background: var(--n-500); cursor: pointer; transition: background-color var(--speed) var(--ease); }
+.settings :not(.consent-check) > input[type="checkbox"]::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--n-0); transition: transform var(--speed) var(--ease-out); }
+.settings :not(.consent-check) > input[type="checkbox"]:checked { background: var(--accent); }
+.settings :not(.consent-check) > input[type="checkbox"]:checked::before { transform: translateX(18px); }
 
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-4) var(--s-6); padding: var(--s-3) 0 var(--s-5); }
 .facts dt { font-size: var(--t-xs); font-weight: 600; color: var(--text-subtle); }
@@ -132,3 +132,8 @@ label.setting { cursor: pointer; }
   .settings > .calendar-sync:has(> .btn) { display: flex; gap: var(--s-3); align-items: flex-start; }
   .setting .btn { min-height: var(--tap-target); }
 }
+
+/* The step before paying. */
+.plan-agree { display: grid; gap: var(--s-3); margin: var(--s-2) 0 var(--s-4); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
+.plan-agree a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.plan-agree-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }

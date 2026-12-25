@@ -1,5 +1,6 @@
 import { addDoc, deleteDoc, getDocs, updateDoc } from "firebase/firestore";
 import { plannerCollection, plannerDoc } from "./paths";
+import { requireRoom } from "./planLimits";
 import { clipTitle } from "../utils/labels.js";
 
 export const fetchPlans = async (uid) => {
@@ -7,8 +8,9 @@ export const fetchPlans = async (uid) => {
   return snapshot.docs.map((item) => ({ id: item.id, completed: false, order: 0, ...item.data() }));
 };
 
-export const createPlan = (uid, { title, date, priority = "medium", order = 0 }) =>
-  addDoc(plannerCollection(uid), {
+export const createPlan = async (uid, { title, date, priority = "medium", order = 0 }) => {
+  requireRoom("plannerEventsPerMonth");
+  return addDoc(plannerCollection(uid), {
     title: clipTitle(title),
     date,
     priority,
@@ -16,6 +18,7 @@ export const createPlan = (uid, { title, date, priority = "medium", order = 0 })
     order,
     createdAt: new Date(),
   });
+};
 
 export const renamePlan = (uid, planId, title) => updateDoc(plannerDoc(uid, planId), { title: clipTitle(title) });
 

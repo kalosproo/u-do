@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
+import TwoStepSetup from "./TwoStepSetup.jsx";
 
 /**
  * The client-side gate. It keeps someone without the claim from seeing the
@@ -22,6 +23,8 @@ export default function RequireAdmin({ children }) {
   if (status === "anonymous") {
     return <Navigate to="/sign-in" replace />;
   }
+
+  if (status === "setup") return <TwoStepSetup />;
 
   if (status === "denied") {
     return (
