@@ -4,6 +4,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { db } from "../firebaseAdmin.js";
 import { cancelAtPeriodEnd, cancelSubscriptionNow, KEY_ID, KEY_SECRET } from "../billing/razorpay.js";
+import { RESEND_API_KEY } from "../email/send.js";
 import { ADMIN_ROLES, requireAdmin } from "./guard.js";
 import { writeAuditLog } from "./audit.js";
 
@@ -45,7 +46,7 @@ export const setUserPlan = onCall(async (request) => {
 });
 
 /** Stops the next charge. They keep Pro for the time they have paid for. */
-export const cancelUserSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
+export const cancelUserSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET, RESEND_API_KEY] }, async (request) => {
   const { admin, uid } = await targetOf(request);
   await cancelAtPeriodEnd(uid);
   await writeAuditLog(db, { admin, action: "subscription.cancel", targetUid: uid });

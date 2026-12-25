@@ -42,12 +42,23 @@ export const subscriptionStatus = (raw) => STATUS[raw] || "pending";
  */
 export const planFor = (status) => (status === "active" ? "pro" : "free");
 
+/** Which email an event deserves. A first charge is the welcome to Pro and its receipt in one. */
+const MAIL = {
+  "subscription.pending": "retrying",
+  "subscription.halted": "stopped",
+  "subscription.cancelled": "ended",
+  "subscription.completed": "ended",
+};
+
+const mailFor = (type, sub) =>
+  type === "subscription.charged" ? (sub.paid_count === 1 ? "started" : "renewed") : MAIL[type] || null;
+
 const seconds = (value) => (Number.isFinite(value) && value > 0 ? value * 1000 : null);
 
 /**
  * What a webhook event changes, as plain data: the subscription record, the
- * account's plan, a payment row and an activity event. Null pieces mean
- * "leave alone". Events this app does not act on return null.
+ * account's plan, a payment row, an activity event and an email. Null pieces
+ * mean "leave alone". Events this app does not act on return null.
  */
 export const interpret = (event) => {
   const type = event?.event;
@@ -81,16 +92,26 @@ export const interpret = (event) => {
         planId: "pro",
         currentPeriodEndMs: seconds(sub.current_end),
       },
-      billing: uid ? { planId: planFor(status), subscriptionStatus: status, subscriptionId: sub.id } : null,
+      // Pending is a failed renewal Razorpay is still retrying: nothing is taken away until it gives up.
+      billing: uid && type !== "subscription.pending" ? { planId: planFor(status), subscriptionStatus: status, subscriptionId: sub.id } : null,
       payment,
       activity: status === "active" && type === "subscription.activated" ? "pro_started"
         : planFor(status) === "free" && ["subscription.halted", "subscription.cancelled", "subscription.completed"].includes(type) ? "pro_ended"
         : null,
+      mail: mailFor(type, sub),
+    };
+  }
+
+  const refund = event?.payload?.refund?.entity;
+  if (type === "refund.processed" && refund) {
+    return {
+      uid, subscription: null, billing: null, payment, activity: null, mail: "refunded",
+      refund: { amountMinor: refund.amount, currency: refund.currency || "INR", paymentId: refund.payment_id },
     };
   }
 
   if (type === "payment.failed" || type === "payment.captured") {
-    return { uid, subscription: null, billing: null, payment, activity: null };
+    return { uid, subscription: null, billing: null, payment, activity: null, mail: null };
   }
 
   return null;

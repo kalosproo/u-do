@@ -16,6 +16,12 @@ const ART = {
   reset: "Password dots fill in and a padlock opens and closes.",
   morning: "The sun rises over hills as three tasks are ticked off.",
   month: "A month of days fills in, then a row of bars rises.",
+  welcome: "The sun comes up over the hills and U.Do's logo draws itself inside, bar by bar.",
+  deleted: "The sun sets behind the hills and a few stars come out.",
+  pro: "An infinity sign draws itself in the sun and a ring of light opens.",
+  receipt: "A receipt slides up, its lines appear and a tick draws itself.",
+  failed: "A bank card goes into a slot, slips back a little and a small exclamation mark appears.",
+  ended: "A big switch slides from on to off and the sun's glow softens.",
 };
 
 export const escape = (value) =>
@@ -24,6 +30,12 @@ export const escape = (value) =>
 /** One table row of text. `html` is already escaped by whoever wrote it. */
 export const row = (html, style = "") =>
   `<tr><td style="font-family:${FONT};font-size:16px;line-height:1.6;color:#bababa;${style}">${html}</td></tr>`;
+
+/** Label over value, one pair a line. */
+export const factRows = (facts) => facts.map(([label, value], i) => row(
+  `<div style="font-size:14px;color:#8f8f8f">${escape(label)}</div><div style="font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.02em;color:#f4f4f4">${escape(value)}</div>`,
+  i ? "padding:14px 0;border-top:1px solid #262626;" : "padding:28px 0 14px;"
+)).join("\n");
 
 /**
  * `body` is ready-made table rows; everything else is plain text and escaped
@@ -40,7 +52,23 @@ export const layout = ({ art, preview, title, intro, body = "", button, footer }
 ${row(escape(title), "font-size:30px;line-height:1.15;font-weight:700;letter-spacing:-.03em;color:#f4f4f4;")}
 ${row(escape(intro), "padding-top:12px;")}
 ${body}
-<tr><td style="padding-top:28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#f4f4f4" style="background:#f4f4f4;border-radius:999px"><a href="${escape(button.url)}" style="display:inline-block;padding:16px 30px;font:600 16px/1 ${FONT};color:#000;text-decoration:none;border-radius:999px">${escape(button.label)}</a></td></tr></table></td></tr>
+${button ? `<tr><td style="padding-top:28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#f4f4f4" style="background:#f4f4f4;border-radius:999px;mso-padding-alt:16px 30px"><a href="${escape(button.url)}" style="display:inline-block;padding:16px 30px;font:600 16px/1 ${FONT};color:#000;text-decoration:none;border-radius:999px">${escape(button.label)}</a></td></tr></table></td></tr>` : ""}
 ${row(footer, "padding-top:36px;font-size:13px;color:#8f8f8f;")}
 </table></td></tr></table>
 </td></tr></table></body></html>`;
+
+/** A whole email, both versions, from plain words. `more` is one link after the footer. */
+export const message = ({ art, subject, title, intro, facts = [], button, footer, more }) => ({
+  subject,
+  text: [
+    title, "", intro, "",
+    ...(facts.length ? [...facts.map(([label, value]) => `${label}: ${value}`), ""] : []),
+    ...(button ? [`${button.label}: ${button.url}`, ""] : []),
+    footer, `${more.label}: ${more.url}`,
+  ].join("\n"),
+  html: layout({
+    art, preview: intro, title, intro, button,
+    body: factRows(facts),
+    footer: `${escape(footer)} <a href="${escape(more.url)}" style="color:#bababa">${escape(more.label)}</a>`,
+  }),
+});

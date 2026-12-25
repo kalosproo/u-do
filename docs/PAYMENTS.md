@@ -32,9 +32,9 @@ Do the list in [LEGAL.md](LEGAL.md) first.
    `https://<region>-<project>.cloudfunctions.net/razorpayWebhook`
    (the URL `firebase deploy` prints), with a long random secret
    (at least 16 characters) and these events:
-   `subscription.activated`, `subscription.charged`, `subscription.halted`,
-   `subscription.cancelled`, `subscription.completed`, `payment.failed`,
-   `payment.captured`.
+   `subscription.activated`, `subscription.charged`, `subscription.pending`,
+   `subscription.halted`, `subscription.cancelled`, `subscription.completed`,
+   `payment.failed`, `payment.captured`, `refund.processed`.
 3. Store the three secrets — they live in Secret Manager, never in the repo
    or the app:
 

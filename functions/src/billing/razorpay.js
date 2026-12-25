@@ -1,9 +1,12 @@
+import { getAuth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 
 import { db } from "../firebaseAdmin.js";
 import { logServerError } from "../errors/report.js";
+import { composeBillingEmail } from "../email/billingCore.js";
+import { notify, RESEND_API_KEY } from "../email/send.js";
 import { recordActivity } from "../usage/track.js";
 import { PLAN_IDS } from "../schema/plans.js";
 import { interpret, verifySignature } from "./razorpayCore.js";
@@ -130,6 +133,12 @@ export const createProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, a
   }
 });
 
+/** The account, or null once it has been deleted. */
+const accountOf = (uid) => getAuth().getUser(uid).catch((error) => {
+  if (error?.code === "auth/user-not-found") return null;
+  throw error;
+});
+
 /** Cancels at the end of the paid period: Pro until then, Free after. */
 export const cancelAtPeriodEnd = async (uid) => {
   const billing = (await db.collection("billing").doc(uid).get()).data() || {};
@@ -141,14 +150,18 @@ export const cancelAtPeriodEnd = async (uid) => {
       { cancelAtPeriodEnd: true, updatedAt: FieldValue.serverTimestamp() },
       { merge: true },
     );
-    return { ok: true };
   } catch (error) {
     await logServerError("cancelProSubscription", error);
     throw new HttpsError("unavailable", "Couldn't cancel right now. Try again in a moment.");
   }
+
+  const account = await accountOf(uid).catch(() => null);
+  const keepUntilMs = billing.planId === PLAN_IDS.PRO ? billing.currentPeriodEnd?.toMillis() : null;
+  await notify(account?.email, composeBillingEmail("cancelled", { keepUntilMs }));
+  return { ok: true };
 };
 
-export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, (request) => {
+export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET, RESEND_API_KEY] }, (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
   return cancelAtPeriodEnd(request.auth.uid);
 });
@@ -160,6 +173,13 @@ export const cancelProSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, (
 export const applyEvent = async (event) => {
   const change = interpret(event);
   if (!change) return "ignored";
+
+  // Razorpay doesn't always say whose payment it was, but the row from the first time it did still does.
+  const paymentId = change.payment?.id || change.refund?.paymentId;
+  const uid = change.uid || (paymentId && (await db.collection("payments").doc(paymentId).get()).data()?.uid) || null;
+  // Deleting an account cancels its subscription, and that news arrives once
+  // the account is gone. It must not bring a billing record back.
+  const account = uid ? await accountOf(uid) : null;
 
   const batch = db.batch();
 
@@ -178,16 +198,17 @@ export const applyEvent = async (event) => {
 
   // Someone who paid again can still get the end of an older subscription
   // afterwards. That must not take away the one they are paying for now.
-  const current = change.billing && change.uid ? (await db.collection("billing").doc(change.uid).get()).data() : null;
+  const current = account ? (await db.collection("billing").doc(uid).get()).data() : null;
   const stale =
     change.billing?.planId !== PLAN_IDS.PRO &&
     current?.subscriptionStatus === "active" &&
     current.subscriptionId !== change.billing?.subscriptionId;
 
-  if (change.billing && change.uid && !stale) {
+  // No record and nothing being paid for means a deletion is under way.
+  if (change.billing && account && !stale && (current || change.billing.planId === PLAN_IDS.PRO)) {
     const end = change.subscription?.currentPeriodEndMs;
     batch.set(
-      db.collection("billing").doc(change.uid),
+      db.collection("billing").doc(uid),
       {
         ...change.billing,
         provider: "razorpay",
@@ -204,7 +225,8 @@ export const applyEvent = async (event) => {
     batch.set(
       db.collection("payments").doc(id),
       {
-        ...rest,
+        // A blank must not wipe what an earlier event knew.
+        ...Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null)),
         createdAt: createdAtMs ? Timestamp.fromMillis(createdAtMs) : FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       },
@@ -213,7 +235,20 @@ export const applyEvent = async (event) => {
   }
 
   await batch.commit();
-  if (change.activity && change.uid && !stale) await recordActivity(change.activity, change.uid).catch(() => {});
+  if (change.activity && account && !stale) await recordActivity(change.activity, uid).catch(() => {});
+
+  // Trouble with a subscription is only news to someone who has Pro through that one.
+  const trouble = ["retrying", "stopped", "ended"].includes(change.mail);
+  const hasIt = current?.planId === PLAN_IDS.PRO && current.subscriptionId === change.subscription?.id;
+  if (change.mail && account && (hasIt || !trouble)) {
+    await notify(account.email, composeBillingEmail(change.mail, change.refund || {
+      amountMinor: change.payment?.amountMinor,
+      currency: change.payment?.currency,
+      paidAtMs: change.payment?.createdAtMs,
+      renewsAtMs: change.subscription?.currentPeriodEndMs,
+      paymentId: change.payment?.id,
+    }));
+  }
   return "applied";
 };
 
@@ -226,7 +261,7 @@ export const applyEvent = async (event) => {
  * twice. The receipt keeps the event's id, type and outcome — never the
  * payload.
  */
-export const razorpayWebhook = onRequest({ secrets: [WEBHOOK_SECRET] }, async (req, res) => {
+export const razorpayWebhook = onRequest({ secrets: [WEBHOOK_SECRET, RESEND_API_KEY] }, async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).send("Method not allowed");
     return;

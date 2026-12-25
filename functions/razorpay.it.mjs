@@ -1,8 +1,11 @@
 // Razorpay webhook against the Firestore emulator:  npm run test:functions
 process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_test_0123456789";
+process.env.RESEND_API_KEY = "test-key";
+process.env.EMAIL_FROM = "U.Do <hello@example.com>";
 import { createHmac } from "node:crypto";
+import { getAuth } from "firebase-admin/auth";
 import { db } from "./src/firebaseAdmin.js";
-import { cancelSubscriptionNow, razorpayWebhook } from "./src/billing/razorpay.js";
+import { cancelProSubscription, cancelSubscriptionNow, razorpayWebhook } from "./src/billing/razorpay.js";
 const out = []; const check = (n, ok, d = "") => out.push({ n, ok: !!ok, d });
 
 const call = async (event, { secret = "whsec_test_0123456789", id = "evt_" + Math.random().toString(36).slice(2), method = "POST" } = {}) => {
@@ -18,6 +21,16 @@ const call = async (event, { secret = "whsec_test_0123456789", id = "evt_" + Mat
 };
 const sub = (event, status, uid = "u1") => ({ event, created_at: 1, payload: { subscription: { entity: { id: "sub_it", status, current_end: 1900000000, notes: { uid } } } } });
 const billing = async () => (await db.collection("billing").doc("u1").get()).data() || {};
+
+// Stands in for Resend, and keeps what it was asked to send.
+const mail = []; let mailUp = true; const network = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (!String(url).startsWith("https://api.resend.com/")) return network(url, init);
+  if (!mailUp) return new Response("down", { status: 503 });
+  const { to, subject, text } = JSON.parse(init.body); mail.push({ to: to[0], subject, text });
+  return new Response("{}");
+};
+for (const uid of ["u1", "u2", "u3", "u4"]) await getAuth().createUser({ uid, email: `${uid}@example.com` }).catch((e) => { if (e.code !== "auth/uid-already-exists") throw e; });
 
 await db.collection("billing").doc("u1").set({ planId: "free" });
 
@@ -67,6 +80,50 @@ b = await u2();
 check("13a. an old subscription ending leaves the one being paid for alone", b.planId === "pro" && b.subscriptionId === "sub_new", JSON.stringify(b));
 await call(other("sub_new", "subscription.cancelled", "cancelled"));
 check("13b. ...and that one ending still ends Pro", (await u2()).planId === "free", JSON.stringify(await u2()));
+
+// The emails, over one subscription's life.
+const life = (event, status, extra = {}, more = {}) => ({ event, created_at: 4, payload: { subscription: { entity: { id: "sub_life", status, current_end: 1900000000, notes: { uid: "u3" }, ...extra } }, ...more } });
+const pay = (id) => ({ payment: { entity: { id, status: "captured", amount: 9900, currency: "INR", created_at: 1897000000 } } });
+const last = () => mail.at(-1) || {};
+await db.collection("billing").doc("u3").set({ planId: "free" });
+mail.length = 0;
+await call(life("subscription.activated", "active"));
+check("13c. being activated sends nothing by itself", mail.length === 0, JSON.stringify(mail));
+await call(life("subscription.charged", "active", { paid_count: 1 }, pay("pay_l1")), { id: "evt_l1" });
+check("13d. the first payment welcomes them to Pro, with the receipt", mail.length === 1 && last().to === "u3@example.com" && last().subject === "You're on U.Do Pro" && /₹99\.00/.test(last().text) && /pay_l1/.test(last().text), JSON.stringify(mail));
+await call(life("subscription.charged", "active", { paid_count: 1 }, pay("pay_l1")), { id: "evt_l1" });
+check("13e. ...once, however often Razorpay repeats itself", mail.length === 1, mail.length);
+await call(life("subscription.charged", "active", { paid_count: 2 }, pay("pay_l2")));
+check("13f. a renewal sends a receipt", mail.length === 2 && last().subject === "Your U.Do Pro receipt", JSON.stringify(last()));
+await call({ event: "payment.captured", created_at: 5, payload: { payment: { entity: { ...pay("pay_l2").payment.entity, notes: [] } } } });
+check("13g. a later event that doesn't say whose payment it was doesn't wipe the name", (await db.collection("payments").doc("pay_l2").get()).data()?.uid === "u3" && mail.length === 2);
+await call(life("subscription.pending", "pending"));
+const u3 = async () => (await db.collection("billing").doc("u3").get()).data() || {};
+check("13h. a failed renewal says so and leaves Pro on while it's retried", mail.length === 3 && /didn't go through/.test(last().subject) && (await u3()).planId === "pro", JSON.stringify(last()));
+await call({ event: "refund.processed", created_at: 6, payload: { refund: { entity: { id: "rfnd_1", payment_id: "pay_l2", amount: 9900, currency: "INR" } }, payment: { entity: { ...pay("pay_l2").payment.entity, status: "refunded" } } } });
+check("13i. a refund finds its owner through the payment, and marks it refunded", mail.length === 4 && /refund/.test(last().subject) && last().to === "u3@example.com" && (await db.collection("payments").doc("pay_l2").get()).data()?.status === "refunded", JSON.stringify(last()));
+
+const plain = globalThis.fetch;
+globalThis.fetch = async (url, init) => (String(url).startsWith("https://api.razorpay.com/") ? new Response("{}") : plain(url, init));
+await cancelProSubscription.run({ auth: { uid: "u3", token: {} }, data: {} });
+globalThis.fetch = plain;
+check("13j. cancelling says until when they keep Pro", mail.length === 5 && /cancelled/.test(last().subject) && /Pro until: 1[78] March 2030/.test(last().text), JSON.stringify(last()));
+mailUp = false;
+r = await call(life("subscription.halted", "halted"));
+check("13k. the sender being down never undoes what Razorpay said", r.status === 200 && (await u3()).planId === "free" && mail.length === 5, JSON.stringify(r));
+mailUp = true;
+await call(life("subscription.cancelled", "cancelled"));
+check("13l. someone already without Pro isn't told it ended", mail.length === 5, JSON.stringify(last()));
+await db.collection("billing").doc("u3").update({ planId: "pro", subscriptionStatus: "active" });
+await call(life("subscription.cancelled", "cancelled"));
+check("13m. ...and someone who still had it is", mail.length === 6 && /ended/.test(last().subject), JSON.stringify(last()));
+
+// Deleting an account cancels its subscription; Razorpay says so after, or during.
+await call({ ...life("subscription.cancelled", "cancelled", { id: "sub_gone", notes: { uid: "gone" } }) });
+await call({ ...life("subscription.cancelled", "cancelled", { id: "sub_going", notes: { uid: "u4" } }) });
+check("13n. news about a deleted account brings no billing record back, and no email", !(await db.collection("billing").doc("gone").get()).exists && !(await db.collection("billing").doc("u4").get()).exists && mail.length === 6);
+await call({ ...life("subscription.activated", "active", { id: "sub_u4", notes: { uid: "u4" } }) });
+check("13o. ...but someone paying without a record still gets Pro", (await db.collection("billing").doc("u4").get()).data()?.planId === "pro");
 
 process.env.RAZORPAY_WEBHOOK_SECRET = "none";
 r = await call(sub("subscription.activated", "active"), { secret: "none" });

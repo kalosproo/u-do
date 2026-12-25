@@ -1,4 +1,4 @@
-import { APP_URL, escape, layout, row } from "./layout.js";
+import { APP_URL, escape, factRows, layout } from "./layout.js";
 
 /**
  * The monthly report email, from plain data. The Firestore reads happen in
@@ -91,10 +91,7 @@ export const composeMonthly = ({ name, counts, label, unsubscribeUrl }) => {
     preview: `${c.tasksDone} tasks finished, ${minutesLabel(c.focusMinutes)} of focus.`,
     title: `Your ${label}.`,
     intro: first ? `Here's how it went, ${first}.` : "Here's how it went.",
-    body: rows.map(([k, v], i) => row(
-      `<div style="font-size:14px;color:#8f8f8f">${escape(k)}</div><div style="font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.02em;color:#f4f4f4">${escape(v)}</div>`,
-      i ? "padding:14px 0;border-top:1px solid #262626;" : "padding:28px 0 14px;"
-    )).join("\n"),
+    body: factRows(rows),
     button: { label: "Open U.Do", url: `${APP_URL}/` },
     footer: `You asked for this monthly report in U.Do. <a href="${escape(unsubscribeUrl)}" style="color:#bababa">Stop these emails</a> or change it in Profile → Reminders and email.`,
   });

@@ -11,6 +11,7 @@ const getLimitForKey = (key) => {
   if (key.startsWith("email:")) return EMAIL_POLICY.rateLimit.maxAttemptsPerEmail;
   if (key.startsWith("mail:")) return EMAIL_POLICY.rateLimit.maxEmailsPerAddress;
   if (key.startsWith("mail-ip:")) return EMAIL_POLICY.rateLimit.maxEmailsPerIp;
+  if (key === "mail-day") return EMAIL_POLICY.rateLimit.maxEmailsPerDay;
   return EMAIL_POLICY.rateLimit.maxAttemptsPerDevice;
 };
 
@@ -43,7 +44,6 @@ export const enforceEmailPolicy = (email) => {
 /** Counts one attempt against each key, and refuses once any of them is full. */
 export const enforceRateLimit = async (keys) => {
   const now = Date.now();
-  const windowMs = EMAIL_POLICY.rateLimit.windowSeconds * 1000;
 
   await db.runTransaction(async (transaction) => {
     const docs = await Promise.all(
@@ -54,6 +54,7 @@ export const enforceRateLimit = async (keys) => {
       const snap = docs[index];
       const key = keys[index];
       const limit = getLimitForKey(key);
+      const windowMs = (key === "mail-day" ? 86_400 : EMAIL_POLICY.rateLimit.windowSeconds) * 1000;
       const data = snap.exists ? snap.data() : {};
       const windowStart = data.windowStart || now;
       const count = windowStart + windowMs < now ? 0 : data.count || 0;

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 // Daily summary email.   node --test functions/email.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -128,17 +129,55 @@ test("exam nudge: says how much was studied, and counts the rest", () => {
   assert.equal(none.body, "No Biology focus time logged yet — start a session?");
 });
 
-import { composeAccountEmail } from "./src/email/accountCore.js";
+import { composeAccountEmail, composeDeleted, composeWelcome } from "./src/email/accountCore.js";
+import { BILLING_EMAILS, composeBillingEmail } from "./src/email/billingCore.js";
 
 test("account emails carry their own link, safely, in both versions", () => {
   const link = "https://u-do-0.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=a\"><script>";
-  for (const [kind, words] of [["confirm", /Confirm my email/], ["reset", /Choose a new password/]]) {
+  for (const [kind, words, art] of [["confirm", /Confirm my email/, "confirm"], ["reset", /Choose a new password/, "reset"], ["first", /Welcome to U\.Do\./, "welcome"]]) {
     const e = composeAccountEmail(kind, link);
     assert.ok(e.subject.includes("U.Do"));
     assert.match(e.html, words);
     assert.ok(e.text.includes(link));
     assert.ok(e.html.includes("mode=resetPassword&amp;oobCode=a&quot;&gt;&lt;script&gt;"));
     assert.ok(!e.html.includes("<script>"));
-    assert.match(e.html, new RegExp(`/email/${kind}\\.gif`));
+    assert.match(e.html, new RegExp(`/email/${art}\\.gif`));
+  }
+});
+
+test("welcome: a name can't smuggle anything in, and no name is fine", () => {
+  const e = composeWelcome("<b>Ana</b> Rao");
+  assert.ok(e.html.includes("Welcome, &lt;b&gt;Ana&lt;/b&gt;."));
+  assert.match(composeWelcome("").html, /Welcome to U\.Do\./);
+});
+
+test("deleted: mentions Pro and kept records only to someone who paid", () => {
+  const free = composeDeleted({ cancelled: false, paid: false });
+  assert.ok(!/Pro|tax law/.test(free.text));
+  assert.ok(!free.html.includes("border-radius:999px"), "no button: there's no account to open");
+  const paid = composeDeleted({ cancelled: true, paid: true });
+  assert.match(paid.text, /Pro: Cancelled, nothing more to pay/);
+  assert.match(paid.text, /Payment records: Kept, as tax law requires/);
+});
+
+test("Pro emails: exact money, dates in India's time, and a picture that exists", () => {
+  // 20:00 UTC on 24 January is already the 25th in India.
+  const paid = { amountMinor: 9950, paidAtMs: Date.UTC(2026, 11, 25, 6), renewsAtMs: Date.UTC(2027, 0, 24, 20), paymentId: "pay_1" };
+  for (const kind of ["started", "renewed"]) {
+    const { text } = composeBillingEmail(kind, paid);
+    assert.match(text, /Paid: ₹99\.50/);
+    assert.match(text, /Date: 25 December 2026/);
+    assert.match(text, /Renews: 25 January 2027/);
+    assert.match(text, /Payment ID: pay_1/);
+    assert.match(text, /until you cancel/);
+  }
+  assert.match(composeBillingEmail("cancelled", { keepUntilMs: paid.renewsAtMs }).text, /Pro until: 25 January 2027/);
+  assert.ok(!composeBillingEmail("cancelled", { keepUntilMs: null }).text.includes("Pro until"));
+  assert.match(composeBillingEmail("refunded", { amountMinor: 9950, paymentId: "pay_1" }).text, /Refund: ₹99\.50/);
+  for (const kind of BILLING_EMAILS) {
+    const { html, text } = composeBillingEmail(kind);
+    assert.ok(existsSync(`public/email/${/email\/(\w+)\.gif/.exec(html)[1]}.gif`), kind);
+    assert.ok(!/undefined|null|NaN|Invalid/.test(html + text), kind);
+    assert.match(text, /\/pricing/);
   }
 });

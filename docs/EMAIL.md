@@ -1,11 +1,20 @@
 # Email
 
-Four emails, one design, sent through [Resend](https://resend.com):
+One design for every email, sent through [Resend](https://resend.com):
 
 | Email | When | Until it's switched on |
 | --- | --- | --- |
-| Confirm your email | someone signs up, or asks for it again | Firebase sends its plain one |
+| Welcome | someone signs up. With Google it just says hello; with a password it also asks them to confirm the address, so they get one email, not two | Firebase sends its plain confirm email |
+| Confirm your email | someone asks for the link again | Firebase sends its plain one |
 | Reset your password | from the login page or Profile → Security | Firebase sends its plain one |
+| Account deleted | someone deletes their account | nothing is sent |
+| Pro started, with the receipt | the first payment | nothing is sent |
+| Receipt | every renewal | nothing is sent |
+| Payment didn't go through | a renewal fails and Razorpay will retry | nothing is sent |
+| Pro stopped | every retry failed | nothing is sent |
+| Pro cancelled | they, or an admin, cancel; says until when they keep Pro | nothing is sent |
+| Pro ended | the subscription is over | nothing is sent |
+| Refund on its way | a refund made in Razorpay goes through | nothing is sent |
 | Morning summary | each morning, if they opted in | nothing is sent, and the card is hidden |
 | Monthly report | on the 1st, if they opted in | nothing is sent, and the card is hidden |
 
@@ -14,9 +23,15 @@ The look is in `functions/src/email/layout.js`. The moving pictures are GIFs in
 They load from the live site, so **merge and let Vercel deploy before the
 functions**, or the first emails arrive with a gap at the top.
 
-If Resend is ever down or refuses, the app asks Firebase for its plain email
-instead, so nobody is locked out. At most five account emails go to one address
-in fifteen minutes. The admin console still uses Firebase's plain emails.
+If Resend is down or refuses, the app asks Firebase for its plain confirm or
+reset email instead. The same happens past five account emails to one address in
+fifteen minutes, past fifty in a day overall (`maxEmailsPerDay` in
+`functions/src/emailPolicy.js`; Resend's free plan stops at a hundred), and when
+someone asks a third time. The admin console still uses Firebase's plain emails.
+
+The emails about Pro follow Razorpay's webhook, so they need the events listed in
+[PAYMENTS.md](PAYMENTS.md). Razorpay sends customers its own notices as well. A
+failed send is logged and never undoes a payment, a cancellation or a deletion.
 
 ## While Firebase's plain emails are in use
 
@@ -25,7 +40,7 @@ console: Project settings → General → **Public-facing name** → `U.Do`.
 
 ## Rules the two summaries follow
 
-- Only to people who switched it on (Profile → Morning email).
+- Only to people who switched it on (Profile → Reminders and email).
 - Only to confirmed addresses (or Google sign-ins).
 - Only on days with something on. Never an empty email.
 - At most once a day, at the time each person picked, in their time zone.
@@ -53,11 +68,11 @@ console: Project settings → General → **Public-facing name** → `U.Do`.
 4. `firebase deploy --only firestore,functions`
    From here on, account emails use the design.
 5. In Firestore, create the document **`appConfig/email`** with
-   `enabled: true`. The Morning email card appears in Profile.
+   `enabled: true`. The two summaries appear in Profile → Reminders and email.
 
 Not selling email yet but want to deploy? When deploy asks for the two
-secrets, enter `none`. Nothing is sent while `EMAIL_FROM` is empty or the link
-secret is shorter than 16 characters.
+secrets, enter `none`. Nothing is sent while `EMAIL_FROM` is empty, and no
+summaries go out while the link secret is shorter than 16 characters.
 
 ## Not verified here
 

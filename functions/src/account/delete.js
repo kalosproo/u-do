@@ -5,6 +5,9 @@ import { db } from "../firebaseAdmin.js";
 import { recordActivity } from "../usage/track.js";
 import { logServerError } from "../errors/report.js";
 import { KEY_ID, KEY_SECRET, cancelSubscriptionNow } from "../billing/razorpay.js";
+import { enforceRateLimit } from "../authLimits.js";
+import { composeDeleted } from "../email/accountCore.js";
+import { notify, RESEND_API_KEY } from "../email/send.js";
 
 /**
  * Deleting an account, for real.
@@ -139,7 +142,7 @@ const releaseReservations = async (uid) => {
   return released;
 };
 
-export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
+export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, KEY_SECRET, RESEND_API_KEY] }, async (request) => {
   const auth = request.auth;
 
   if (!auth) {
@@ -162,12 +165,14 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, K
 
   const uid = auth.uid;
   const removed = {};
+  let paid = false;
 
   // Before anything is deleted: a Pro subscription is stopped at Razorpay, or
   // the deletion does not start. Deleting the billing record first would lose
   // the only pointer to a card that is still being charged.
   try {
     const billing = (await db.collection("billing").doc(uid).get()).data();
+    paid = Boolean(billing?.subscriptionId);
     removed.subscriptionCancelled = await cancelSubscriptionNow(billing);
   } catch (error) {
     await logServerError("deleteMyAccount", error);
@@ -218,6 +223,15 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 300, secrets: [KEY_ID, K
 
   // Counted, not identified: the event says an account went, not whose.
   await recordActivity("account_deleted", null).catch(() => {});
+
+  // Shares the account emails' limit, so making and deleting accounts can't flood an address.
+  const email = auth.token.email;
+  if (email) {
+    await enforceRateLimit([`mail:${email}`, "mail-day"]).then(
+      () => notify(email, composeDeleted({ cancelled: removed.subscriptionCancelled, paid })),
+      () => {},
+    );
+  }
 
   console.log(`deleteMyAccount: ${uid} deleted`, removed);
   return { ok: true };

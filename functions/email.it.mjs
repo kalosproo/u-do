@@ -2,7 +2,9 @@
 process.env.RESEND_API_KEY = "test-key";
 process.env.EMAIL_FROM = "U.Do <hello@example.com>";
 import { getAuth } from "firebase-admin/auth";
-import "./src/firebaseAdmin.js";
+import { db } from "./src/firebaseAdmin.js";
+import { deleteMyAccount } from "./src/account/delete.js";
+import { onUserCreated } from "./src/usage/track.js";
 import { sendAccountEmail } from "./src/email/accountEmail.js";
 
 const out = []; const check = (n, ok, d = "") => out.push({ n, ok: !!ok, d });
@@ -53,11 +55,35 @@ check("9. nor is a disabled account", (await ask({ kind: "reset", email: dan.ema
 
 for (let i = 0; i < 4; i += 1) await ask({ kind: "reset", email: ana.email }, null, `ip-${run}-${i}`);
 res = await ask({ kind: "reset", email: ana.email }, null, `ip-${run}-x`);
-check("10. a sixth email to one address in fifteen minutes is refused, from anywhere", res.policy === "RATE_LIMITED" && mail.length === 6, `${res.policy} ${mail.length}`);
+check("10. a sixth email to one address in fifteen minutes is left to Firebase, from anywhere", res.sent === false && mail.length === 6, `${JSON.stringify(res)} ${mail.length}`);
 
 up = false;
 res = await ask({ kind: "confirm" }, ben.uid);
 check("11. the sender being down hands over to Firebase", res.sent === false && mail.length === 6, JSON.stringify(res));
+
+up = true;
+
+check("12. a brand new account's confirm email is its welcome", mail[1].subject.startsWith("Welcome to U.Do"), mail[1].subject);
+
+const eva = await user("eva", { emailVerified: true, displayName: "Eva Rao" });
+await onUserCreated.run(eva, {});
+await onUserCreated.run(eva, {});
+check("13. an address Google has confirmed is welcomed by name, once", mail.length === 7 && mail[6].to[0] === eva.email && mail[6].html.includes("Welcome, Eva."), `${mail.length} ${mail.at(-1).subject}`);
+const fay = await user("fay", { displayName: "Buy now example.com" });
+await onUserCreated.run(fay, {});
+check("14. an address nobody has confirmed isn't", mail.length === 7);
+
+const leave = (who) => deleteMyAccount.run({ auth: { uid: who.uid, token: { auth_time: Math.floor(Date.now() / 1000), email: who.email } }, data: {} });
+up = false;
+res = await leave(fay);
+check("15. the sender being down doesn't stop a deletion", res.ok && (await getAuth().getUser(fay.uid).catch((e) => e.code)) === "auth/user-not-found");
+up = true;
+res = await leave(eva);
+check("16. a deleted account gets one last email, and nothing about Pro it never had", res.ok && mail.length === 8 && mail[7].to[0] === eva.email && /deleted/.test(mail[7].subject) && !/Pro/.test(mail[7].text), mail.at(-1).text);
+
+await db.collection("authRateLimits").doc("mail-day").set({ count: 50, windowStart: Date.now() });
+check("17. past the day's total, Firebase takes over", (await ask({ kind: "confirm" }, ben.uid, `ip-${run}-y`)).sent === false && mail.length === 8);
+await db.collection("authRateLimits").doc("mail-day").delete();
 
 for (const r of out) console.log(`${r.ok ? "  PASS" : "  FAIL"}  ${r.n}${!r.ok && r.d ? "\n        " + r.d : ""}`);
 console.log(`\n${out.filter((r) => r.ok).length} passed, ${out.filter((r) => !r.ok).length} failed`);
