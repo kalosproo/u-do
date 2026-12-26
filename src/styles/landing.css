@@ -187,6 +187,7 @@
 .land-footer .land-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-6); }
 .land-footer nav { display: flex; gap: var(--s-6); }
 .land-footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.land-footer p a { display: inline; padding-block: 12px; font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (hover: hover) and (pointer: fine) {
   .land-login:hover, .land-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }

@@ -359,7 +359,7 @@ function Landing() {
         <Hill />
         <div>
           <div className="land-wrap">
-            <p>© 2026 U.Do. Crafted by Rahul Muttukuru, designed by Haneesh Varma.</p>
+            <p>© 2026 U.Do. <a href="https://rahulmuttukuru.vercel.app/" target="_blank" rel="noreferrer noopener">Crafted by Rahul Muttukuru</a>, designed by Haneesh Varma.</p>
             <nav aria-label="Legal">
               <Link to="/pricing">Pricing, refunds and contact</Link>
               <Link to="/terms">Terms</Link>
