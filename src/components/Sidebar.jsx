@@ -184,7 +184,7 @@ function Sidebar({ user, preload }) {
           <ThemePick />
 
           <p className="nav-credits">
-            Crafted by Rahul Muttukuru
+            <a href="https://rahulmuttukuru.vercel.app/" target="_blank" rel="noreferrer noopener">Crafted by Rahul Muttukuru</a>
             <br />
             Designed by Haneesh Varma
           </p>
