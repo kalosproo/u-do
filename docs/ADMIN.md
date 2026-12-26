@@ -55,7 +55,12 @@ npm run deploy
 It needs one secret, `GOOGLE_SERVICE_ACCOUNT` (the JSON key of
 `udo-workers@u-do-0.iam.gserviceaccount.com`), stored once with
 `npx wrangler secret put GOOGLE_SERVICE_ACCOUNT`. Without it, reminders don't run and
-the admin site is read only.
+the admin site is read only. `npx wrangler secret list` shows whether it's there.
+
+After a deploy, check: the admin site opens and lists users, Profile → **Send a test**
+arrives, and the assistant answers. If something is wrong, check out the previous commit
+and deploy it the same way, rather than using Rollback in the dashboard, so the timers
+match the code.
 
 To let someone else see the server, its logs and settings: Cloudflare → Workers &
 Pages → `udo-admin-api` → **Invite**, access level **Editor**. `wrangler login` doesn't

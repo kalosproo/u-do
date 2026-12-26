@@ -45,7 +45,12 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     const path = new URL(request.url).pathname;
     if (path === "/calendarFeed" && request.method === "GET") return handleCalendar(request, env, null);
     if (path === "/emailUnsubscribe" && ["GET", "POST"].includes(request.method)) return handleMail(request, env, null, ctx);
-    if (path === "/razorpayWebhook" && request.method === "POST") return handlePayment(request, env, null);
+    if (path === "/razorpayWebhook" && request.method === "POST") {
+      // Razorpay hangs up after five seconds. The work still finishes.
+      const done = handlePayment(request, env, null);
+      ctx?.waitUntil(done);
+      return done;
+    }
     const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
       "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
       "/createProSubscription", "/cancelProSubscription"].includes(path);

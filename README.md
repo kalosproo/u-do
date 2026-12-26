@@ -166,7 +166,8 @@ configured rather than showing a toggle that does nothing.
 **2. Deploy the Worker**
 
 Reminders are sent by the Cloudflare Worker in `worker/`, which works through
-everyone once per half hour, four people a minute. How to deploy it is in
+everyone once per half hour, four people a minute and forty at most (past that they
+take turns, so the free database quota lasts the day). How to deploy it is in
 [docs/ADMIN.md](docs/ADMIN.md#the-server).
 
 ### How it decides when to send

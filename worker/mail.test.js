@@ -101,7 +101,7 @@ test("verified opt-in at the chosen time claims a daily digest and sends an unsu
   let claimed = false;
   let sent = false;
   const service = mailService(env, async (_, url, init) => {
-    if (init.method === "PATCH") { claimed = true; return Response.json({}); }
+    if (url.endsWith(":commit")) { claimed = true; return Response.json({}); }
     if (url.endsWith(":lookup")) return Response.json({ users: [{ emailVerified: true, email: "own@example.org" }] });
     const name = JSON.parse(init.body).structuredQuery.from[0].collectionId;
     if (name === "emailPrefs") return Response.json([{ document: { name: "emailPrefs/alex", updateTime: "test",

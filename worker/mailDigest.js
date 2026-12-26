@@ -47,9 +47,8 @@ export async function digests({ api, lookup, deliver, reserve, fs, secret }, tim
       // exact version of the preferences, so an opt-out wins over a stale scan.
       const fields = { ...(daily && { lastSentDay: { stringValue: dayKey } }),
         ...(monthly && { lastMonthlySent: { stringValue: month.monthKey } }) };
-      const params = new URLSearchParams({ "currentDocument.updateTime": doc.updateTime });
-      for (const name of Object.keys(fields)) params.append("updateMask.fieldPaths", name);
-      await api(fs + "/emailPrefs/" + uid + "?" + params, { fields }, "PATCH");
+      await api(fs + ":commit", { writes: [{ update: { name: doc.name, fields },
+        updateMask: { fieldPaths: Object.keys(fields) }, currentDocument: { updateTime: doc.updateTime } }] });
       const read = async (name, filters = []) => {
         const rows = await query("/users/" + uid, name, filters, 501);
         if (rows.length > 500) throw new Error("Digest scan limit exceeded");
@@ -58,7 +57,7 @@ export async function digests({ api, lookup, deliver, reserve, fs, secret }, tim
       const habits = await read("habits");
       const out = [];
       if (daily) {
-        // Newest first, or fifty finished tasks from long ago would hide today's.
+        // Newest first, or finished tasks from long ago would hide today's.
         const tasks = (await query("/users/" + uid, "tasks", [filter("dueDate", "GREATER_THAN", { stringValue: "" }),
           filter("dueDate", "LESS_THAN_OR_EQUAL", { stringValue: dayKey })], 50, "AND",
         [{ field: { fieldPath: "dueDate" }, direction: "DESCENDING" }])).map(row => unpack(row.fields));

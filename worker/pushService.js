@@ -6,7 +6,7 @@ const base = "https://firestore.googleapis.com/v1/" + root;
 const fcm = "https://fcm.googleapis.com/v1/projects/u-do-0/messages:send";
 const interval = RUN_MINUTES * 60000;
 const valid = uid => typeof uid === "string" && /^[\w-]{1,128}$/.test(uid);
-const encode = (data, method = "POST") => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+const encode = data => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 const unpack = fields => Object.fromEntries(Object.entries(fields ?? {}).map(([k,v]) => [k, value(v)]));
 function value(v) {
   if (v.mapValue) return unpack(v.mapValue.fields);
@@ -40,10 +40,10 @@ export function pushService(send) {
     return rows.flatMap(row => row.document ? [{ id: row.document.name.split("/").at(-1), ...row.document }] : []);
   }
   // Server-only documents. Precondition prevents overlapping cron runs and concurrent test sends.
-  async function claim(path, previous, fields) {
-    const pre = previous ? "updateTime=" + encodeURIComponent(previous.updateTime) : "exists=false";
-    await fetchGoogle(base + path + "?currentDocument." + pre, encode({ fields }, "PATCH"));
-  }
+  const write = (path, fields, currentDocument, updateMask) => fetchGoogle(base + ":commit",
+    encode({ writes: [{ update: { name: root + path, fields }, updateMask, currentDocument }] }));
+  const claim = (path, previous, fields) =>
+    write(path, fields, previous ? { updateTime: previous.updateTime } : { exists: false });
   async function deliver(uid, doc, messages, cap) {
     const tokens = Object.entries(unpack(doc?.fields).tokens ?? {}).filter(([, on]) => on === true).map(([token]) => token);
     const dead = new Set();
@@ -65,9 +65,8 @@ export function pushService(send) {
       }
     }
     if (dead.size) {
-      const params = new URLSearchParams({ "currentDocument.updateTime": doc.updateTime });
-      for (const token of dead) params.append("updateMask.fieldPaths", "tokens.`" + token + "`");
-      await fetchGoogle(base + "/pushSubscriptions/" + uid + "?" + params, encode({ fields: {} }, "PATCH"));
+      await write("/pushSubscriptions/" + uid, {}, { updateTime: doc.updateTime },
+        { fieldPaths: [...dead].map(token => "tokens.`" + token + "`") });
     }
     if (failed && !sent) throw new Error("Push delivery failed");
     return { devices: tokens.length, sent, pruned: dead.size };
@@ -121,8 +120,8 @@ export function pushService(send) {
     const first = offset < RUN_MINUTES;
     const tasks = types.tasks === false ? [] : await read("tasks", [
       filter("dueDate", "GREATER_THAN", ""), filter("dueDate", "LESS_THAN_OR_EQUAL", dayKey),
-      // Newest first, or fifty finished tasks from long ago would hide today's.
-    ], 50, { orderBy: [{ field: { fieldPath: "dueDate" }, direction: "DESCENDING" }] });
+      // Newest first, or finished tasks from long ago would hide today's.
+    ], 20, { orderBy: [{ field: { fieldPath: "dueDate" }, direction: "DESCENDING" }] });
     const habits = types.habits === false || offset % 60 >= RUN_MINUTES ? [] : await read("habits", []);
     const plans = !first || types.planner === false ? [] : await read("planner", [filter("date", "EQUAL", dayKey)]);
     messages.push(...composeMessages({
@@ -143,21 +142,24 @@ export function pushService(send) {
   }
 
   // Woken every minute, four accounts at a time, until everyone has had this half hour's turn.
-  // shortcut: 120 accounts per half hour, move to a queue when more people have reminders on.
+  // shortcut: 40 accounts per half hour, the rest take turns. Each one costs 500 to 1,000
+  // database reads a day, and past 50,000 the free plan stops the whole app. Raise it on a paid plan.
   async function run(time) {
     const now = new Date(Math.floor(time / interval) * interval);
     const path = "/workerPushState/schedule";
     const state = await fetchGoogle(base + path);
-    const { slot, cursor } = unpack(state?.fields);
+    const { slot, cursor, pagesLeft = 0 } = unpack(state?.fields);
     const started = slot === now.getTime();
-    if (slot > now.getTime() || (started && !cursor)) return;
+    if (slot > now.getTime() || (started && !pagesLeft)) return;
     const page = async after => query("", "pushSubscriptions", [filter("enabled", "EQUAL", { booleanValue: true })], 4, {
       orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
       ...(after && { startAt: { before: false, values: [{ referenceValue: root + "/pushSubscriptions/" + after }] } }),
     });
-    const docs = await page(started ? cursor : "");
+    const docs = await page(cursor);
+    const more = docs.length === 4;
     await claim(path, state, {
-      slot: { integerValue: String(now.getTime()) }, cursor: { stringValue: docs.length === 4 ? docs.at(-1).id : "" },
+      slot: { integerValue: String(now.getTime()) }, cursor: { stringValue: more ? docs.at(-1).id : "" },
+      pagesLeft: { integerValue: String(more ? (started ? pagesLeft : 10) - 1 : 0) },
     });
     for (const doc of docs) {
       const sub = unpack(doc.fields);
