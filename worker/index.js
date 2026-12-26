@@ -56,8 +56,9 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
       "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
       "/createProSubscription", "/cancelProSubscription"].includes(path);
-    // The app and the admin site both read and write here, once the database is switched on.
-    const database = path === "/database" && databaseOn(env);
+    // The app and the admin site both read and write here, once the database is switched on. Until then
+    // they ask here whether it is (src/services/databaseSwitch.js).
+    const database = path === "/database";
     const allowed = database ? env.APP_ORIGINS + "," + env.ADMIN_ORIGINS : consumer ? env.APP_ORIGINS : env.ADMIN_ORIGINS;
     if (!origin || !allowed?.split(",").map(s => s.trim()).includes(origin))
       return reply(403, { error: "Origin denied." });
@@ -83,6 +84,7 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     if (path === "/authorizeAuthAttempt") return serve(() => authorizeAttempt(request, env));
     if (path === "/sendAccountEmail" && !request.headers.has("Authorization"))
       return serve(() => handleMail(request, env, null, ctx));
+    if (database && !databaseOn(env)) return reply(404, { error: "This database isn't in use." });
     if (database && !request.headers.has("Authorization")) return serve(() => askFromApp(request, env));
     const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     let claims;

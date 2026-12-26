@@ -82,8 +82,8 @@ test("the switch decides where the server reads, and who may use the address", a
   assert.equal(await from(), 403);
   assert.equal(await from("bad"), 401);
   assert.equal(await from("ann", "https://evil.example.org"), 403);
-  assert.notEqual(await from("ann", undefined, "false"), 200);
-});
+  assert.equal(await from("ann", undefined, "false"), 404);
+  });
 
 test("nothing outside can claim to be the server, or copy over a live database", async () => {
   const { ask } = testDatabase({ DATABASE_ENABLED: "true" });

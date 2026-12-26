@@ -19,16 +19,16 @@ const withoutAds = {
   transformIndexHtml: (html) => html.replace(/<script async src="https:\/\/pagead2[^>]*><\/script>/, ''),
 }
 
-// Builds made with VITE_DATABASE=cloudflare use U.Do's own database. See docs/DATABASE.md.
+// Builds made with VITE_DATABASE=auto can use U.Do's own database once it is live. See docs/DATABASE.md.
 const ownDatabase = {
   find: /^firebase\/firestore$/,
-  replacement: fileURLToPath(new URL('src/services/cloudStore.js', import.meta.url)),
+  replacement: fileURLToPath(new URL('src/services/store.js', import.meta.url)),
 }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [react(), mode === 'app' && withoutAds],
-  resolve: { alias: loadEnv(mode, process.cwd()).VITE_DATABASE === 'cloudflare' ? [ownDatabase] : [] },
+  resolve: { alias: loadEnv(mode, process.cwd()).VITE_DATABASE === 'auto' ? [ownDatabase] : [] },
   build: {
     // `--mode app` is the Android app: the same pages, plus src/app.
     outDir: mode === 'app' ? 'dist-app' : 'dist',

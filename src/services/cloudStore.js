@@ -1,17 +1,15 @@
-// Stands in for "firebase/firestore" in builds made with VITE_DATABASE=cloudflare (see vite.config.js), so
-// every page reads and writes U.Do's own database without knowing. Firebase's light library still turns
-// calls into requests; they go to our server instead of Google's. Sign-in stays with Firebase.
+// The same functions as "firebase/firestore", on U.Do's own database, so no page has to know. Firebase's light
+// library still turns calls into requests; they go to our server instead of Google's. Sign-in stays with Firebase.
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import * as lite from "firebase/firestore/lite";
 
 import { locate, pathOf } from "../../worker/documents.js";
+import { ADDRESS, changeDatabase } from "./databaseSwitch.js";
 import { offlineCopy, onlyOnce, unreachable } from "./offline.js";
 
 export * from "firebase/firestore/lite";
 
-const ADDRESS = import.meta.env.MODE === "app"
-  ? "https://udo-admin-api.udo-admin-worker.workers.dev/database" : "/api/database";
 // Firestore pushed changes at once. This looks again when something here changes, when the tab is
 // opened, and this often in between.
 const EVERY = 1000 * (import.meta.env.VITE_LIVE_SECONDS || 300);
@@ -46,7 +44,13 @@ async function send(uid, path, action, request) {
       headers: { "Content-Type": "application/json", ...(user && { Authorization: "Bearer " + await user.getIdToken() }) },
       body: JSON.stringify({ path, action, request }),
     });
-    return { status: response.status, data: await response.json() };
+    const data = await response.json();
+    // The server itself says this, not the database behind it: we are back on Firebase.
+    if (response.status === 404 && typeof data.error === "string") {
+      changeDatabase(false);
+      return null;
+    }
+    return { status: response.status, data };
   } catch (error) {
     return error.code?.startsWith("auth/") && error.code !== "auth/network-request-failed"
       ? { status: 401, data: { error: { message: "Sign in again." } } } : null;

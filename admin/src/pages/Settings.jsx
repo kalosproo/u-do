@@ -69,7 +69,7 @@ export default function Settings() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p className="page-sub">{readOnly ? "Your access and project details." : "Your access, and two jobs for an owner."}</p>
+          <p className="page-sub">{readOnly ? "Your access and project details." : "Your access, and jobs for an owner."}</p>
         </div>
       </div>
 

@@ -9,15 +9,15 @@ import react from "@vitejs/plugin-react";
 // directory in the Build Step" on, which is its default.
 export default defineConfig(({ mode }) => {
   // The same switch as the main site's: docs/DATABASE.md.
-  const ownDatabase = loadEnv(mode, process.cwd()).VITE_DATABASE === "cloudflare";
+  const ownDatabase = loadEnv(mode, process.cwd()).VITE_DATABASE === "auto";
   return {
     plugins: [react()],
     // Files from ../src must use this app's packages, the only ones Vercel installs.
     resolve: {
-      dedupe: ["react", "react-dom", "react-icons", "firebase"],
+      dedupe: ["react", "react-dom", "react-icons", "firebase", "@firebase/firestore"],
       alias: ownDatabase ? [{
         find: /^firebase\/firestore$/,
-        replacement: fileURLToPath(new URL("../src/services/cloudStore.js", import.meta.url)),
+        replacement: fileURLToPath(new URL("../src/services/store.js", import.meta.url)),
       }] : [],
     },
     // The admin watches numbers move, so it looks again every 30 seconds.

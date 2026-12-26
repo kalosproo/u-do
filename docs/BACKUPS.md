@@ -75,3 +75,5 @@ would be brought back.
 Billed per GB stored for backups and PITR. At U.Do's current size this is a
 few rupees a month. Check **Billing** in the Google Cloud console after the
 first week.
+
+This is about Firestore. For the database on Cloudflare, see [DATABASE.md](DATABASE.md).
