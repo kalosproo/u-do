@@ -67,6 +67,17 @@ export async function backfillBilling() {
   } while (pageToken);
   return total;
 }
+const wholeDatabase = check => async () => {
+  let total = { read: 0, different: 0 };
+  do {
+    const part = await workerRead("copyDatabase", { check, cursor: total.cursor ?? null });
+    if (part.cursor && part.cursor === total.cursor) throw new Error("The copy stopped moving. Run it again.");
+    total = { ...part, read: total.read + part.read, different: total.different + part.different };
+  } while (total.cursor);
+  return total;
+};
+export const copyDatabase = wholeDatabase(false);
+export const checkDatabase = wholeDatabase(true);
 export const updatePlans = call("updatePlans");
 export const setUserPlan = call("setUserPlan");
 export const cancelUserSubscription = call("cancelUserSubscription");

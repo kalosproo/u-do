@@ -66,6 +66,8 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     headers["Access-Control-Allow-Methods"] = "POST";
     if (!consumer && !database && !managedRoutes.has(path) && !["/getAdminIdentity", "/getAdminOverview", "/listErrors"].includes(path))
       return reply(404, { error: "Unknown operation." });
+    // The Android app asks before each kind of request. Remembering the answer saves it half of them.
+    headers["Access-Control-Max-Age"] = "86400";
     if (request.method === "OPTIONS") return new Response(null, { headers, status: 204 });
     if (request.method !== "POST") return reply(405, { error: "POST required." });
     async function serve(run) {

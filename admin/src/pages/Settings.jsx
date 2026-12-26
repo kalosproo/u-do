@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 
 import SettingRow from "../../../src/components/SettingRow.jsx";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
-import { backfillBilling, seedPlanLimits } from "../services/adminApi.js";
+import { backfillBilling, checkDatabase, copyDatabase, seedPlanLimits } from "../services/adminApi.js";
 import { readableError, words } from "../utils/format.js";
 
 const ACTIONS = [
@@ -20,6 +20,23 @@ const ACTIONS = [
     describe:
       "Adds accounts made before the admin existed, so they show up in the counts. Changes nothing that's already there.",
     done: (result) => `Scanned ${result?.scanned ?? 0} accounts, created ${result?.created ?? 0} records.`,
+  },
+  {
+    id: "copy-database",
+    label: "Copy to the new database",
+    run: copyDatabase,
+    describe:
+      "Copies everything from Firebase to U.Do's own database and replaces any earlier copy. Firebase isn't changed, and the app keeps using it until the switch.",
+    done: (result) => `Copied ${result.read} records.`,
+  },
+  {
+    id: "check-database",
+    label: "Check the copy",
+    run: checkDatabase,
+    describe: "Compares every record in Firebase with the copy. Changes nothing.",
+    done: ({ read, stored, different }) => different || read !== stored
+      ? `Not the same: ${different} records differ, and there are ${read} in Firebase and ${stored} in the copy. Copy again.`
+      : `All ${read} records match.`,
   },
 ];
 
