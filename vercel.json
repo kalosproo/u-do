@@ -19,6 +19,7 @@
     { "source": "/api/signOutEverywhere", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/signOutEverywhere" },
     { "source": "/api/sendTestPush", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/sendTestPush" },
     { "source": "/api/syncUsage", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/syncUsage" },
+    { "source": "/api/database", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/database" },
     { "source": "/api/emailUnsubscribe", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/emailUnsubscribe" },
     { "source": "/api/createProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/createProSubscription" },
     { "source": "/api/cancelProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/cancelProSubscription" },

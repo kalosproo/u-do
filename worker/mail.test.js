@@ -54,7 +54,11 @@ test("password reset response is independent of registration", async () => {
 test("unsubscribe verifies the signature and clears both preference flags", async () => {
   let update;
   const service = mailService(env, async (_, url, init) => {
-    update = JSON.parse(init.body);
+    assert.match(url, /:commit$/);
+    [update] = JSON.parse(init.body).writes;
+    assert.deepEqual(update.currentDocument, { exists: true });
+    assert.deepEqual(update.updateMask.fieldPaths, ["daily", "monthly"]);
+    update = update.update;
     return Response.json({});
   }, assert.fail);
   const link = "https://example.org/emailUnsubscribe?u=alex&s=";

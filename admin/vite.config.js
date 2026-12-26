@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -7,7 +8,16 @@ import react from "@vitejs/plugin-react";
 // directory in the Build Step" on, which is its default.
 export default defineConfig({
   plugins: [react()],
-  // Files from ../src must use this app's React, the only one Vercel installs.
-  resolve: { dedupe: ["react", "react-dom", "react-icons"] },
+  resolve: {
+    // Files from ../src must use this app's packages, the only ones Vercel installs.
+    dedupe: ["react", "react-dom", "react-icons", "firebase", "@firebase/firestore"],
+    // As in the main site: docs/DATABASE.md.
+    alias: [{
+      find: /^firebase\/firestore$/,
+      replacement: fileURLToPath(new URL("../src/services/store.js", import.meta.url)),
+    }],
+  },
+  // The admin watches numbers move, so on our own database it looks again every 30 seconds.
+  define: { "import.meta.env.VITE_LIVE_SECONDS": "30" },
   server: { fs: { allow: [".."] } },
 });

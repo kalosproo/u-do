@@ -67,6 +67,22 @@ export async function backfillBilling() {
   } while (pageToken);
   return total;
 }
+export const moveDatabase = (how) => async () => {
+  let part = { cursor: null };
+  do {
+    const { cursor } = part;
+    part = await workerRead("moveDatabase", { how, cursor });
+    if (part.cursor && part.cursor === cursor) throw new Error("It stopped moving. Run it again.");
+  } while (part.cursor);
+  return part;
+};
+/** To a date and time, or back again with the code a restore gave. */
+export const restoreDatabase = async (answer) => {
+  const code = /^[\w-]{40,200}$/.test(answer.trim());
+  const time = new Date(answer);
+  if (!code && Number.isNaN(time.getTime())) throw new Error("Write it like 2026-12-31 21:30.");
+  return workerRead("restoreDatabase", { at: code ? answer.trim() : time.toISOString() });
+};
 export const updatePlans = call("updatePlans");
 export const setUserPlan = call("setUserPlan");
 export const cancelUserSubscription = call("cancelUserSubscription");

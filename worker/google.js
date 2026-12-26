@@ -1,4 +1,5 @@
 import { importPKCS8, SignJWT } from "jose";
+import { askFromServer, databaseOn, refuse, savingPaused } from "./database.js";
 import { project } from "./firestore.js";
 
 const endpoint = "https://oauth2.googleapis.com/token";
@@ -30,6 +31,8 @@ export async function googleFetch(env, url, init = {}) {
   if (!["firestore.googleapis.com", "identitytoolkit.googleapis.com", "fcm.googleapis.com"].includes(target.host)
       || target.protocol !== "https:" || !target.pathname.startsWith("/v1/projects/" + project + "/"))
     throw new Error("Invalid Google API destination");
+  if (target.host === "firestore.googleapis.com" && databaseOn(env)) return askFromServer(env, target, init);
+  if (target.pathname.endsWith(":commit") && savingPaused(env)) return refuse(503, "Saving is paused for a few minutes.");
   if (!env.GOOGLE_SERVICE_ACCOUNT) throw new Error("Google integration unavailable");
   if (!pending || expires <= Date.now()) {
     expires = Infinity;

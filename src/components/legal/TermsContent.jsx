@@ -73,7 +73,7 @@ function TermsContent() {
         <li>Your tasks, habits, planner, transactions, profile and friends are removed. We can&apos;t bring them back.</li>
         <li>A Pro subscription is cancelled first, so nothing more is charged. The rest of a paid period isn&apos;t refunded.</li>
         <li>Your username becomes free for someone else to take.</li>
-        <li>Copies in our daily backups expire within 7 days and are never restored on purpose.</li>
+        <li>Backup copies expire within 30 days. If we ever have to restore one, your account is removed from it again.</li>
         <li>Payment records are kept as tax and accounting law requires.</li>
       </ul>
       <p>

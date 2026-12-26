@@ -55,8 +55,8 @@ export function mailService(env, google = googleFetch, send = fetch) {
       method: "POST", body: JSON.stringify(keys),
     })).ok;
   }
-  async function api(url, data, method = "POST") {
-    const res = await google(env, url, { method, body: JSON.stringify(data) });
+  async function api(url, data) {
+    const res = await google(env, url, { method: "POST", body: JSON.stringify(data) });
     if (!res.ok) throw new Error("Mail data unavailable");
     return res.json();
   }
@@ -107,8 +107,9 @@ export function mailService(env, google = googleFetch, send = fetch) {
       if (!valid(uid) || !(env.EMAIL_LINK_SECRET?.length >= 16) ||
         !verifyUnsubscribe(uid, url.searchParams.get("s"), env.EMAIL_LINK_SECRET))
         return new Response("Invalid unsubscribe link.", { status: 400 });
-      await api(fs + "/emailPrefs/" + uid + "?updateMask.fieldPaths=daily&updateMask.fieldPaths=monthly&currentDocument.exists=true",
-        { fields: { daily: { booleanValue: false }, monthly: { booleanValue: false } } }, "PATCH");
+      await api(fs + ":commit", { writes: [{ update: { name: fs.split("/v1/")[1] + "/emailPrefs/" + uid,
+        fields: { daily: { booleanValue: false }, monthly: { booleanValue: false } } },
+      updateMask: { fieldPaths: ["daily", "monthly"] }, currentDocument: { exists: true } }] });
       return new Response("Daily and monthly U.Do emails are off. You can turn them back on in your Profile.", { headers: { "Cache-Control": "no-store" } });
     }
     if (!enabled(env) || url.pathname !== "/sendAccountEmail" || request.method !== "POST") return result(false);

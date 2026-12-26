@@ -14,6 +14,9 @@
     { "source": "/api/setUserPlan", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/setUserPlan" },
     { "source": "/api/cancelUserSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/cancelUserSubscription" },
     { "source": "/api/setUserDisabled", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/setUserDisabled" },
+    { "source": "/api/moveDatabase", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/moveDatabase" },
+    { "source": "/api/restoreDatabase", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/restoreDatabase" },
+    { "source": "/api/database", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/database" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

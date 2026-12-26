@@ -41,5 +41,14 @@ class_name = "MailMeter"
 tag = "v2"
 new_sqlite_classes = ["CalendarStore", "MailMeter"]
 
+# The database, empty and unused until DATABASE_ENABLED is "true". See docs/DATABASE.md.
+[[durable_objects.bindings]]
+name = "DATABASE"
+class_name = "Database"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Database"]
+
 [triggers]
 crons = ["* * * * *", "*/10 * * * *", "15 0 * * *"]
