@@ -1,30 +1,28 @@
 import { useEffect, useState } from "react";
 import { FiDownload, FiX } from "react-icons/fi";
 
-import { canPromptInstall, isInstalled, isIOS, promptInstall, subscribeInstall } from "../services/install";
+import {
+  canPromptInstall,
+  dismissedRecently,
+  isAndroid,
+  isInstalled,
+  isIOS,
+  promptInstall,
+  rememberDismissal,
+  subscribeInstall,
+} from "../services/install";
 import InstallGuide from "./InstallGuide";
 import SettingRow from "./SettingRow";
 import "../styles/install.css";
 
-const DISMISS_KEY = "u_do_install_dismissed";
-const QUIET_DAYS = 14;
 const HELP = "Opens full screen like an app, and lets reminders reach you.";
-
-const dismissedRecently = () => {
-  try {
-    const at = Number(localStorage.getItem(DISMISS_KEY) || 0);
-    return Date.now() - at < QUIET_DAYS * 86_400_000;
-  } catch {
-    return false;
-  }
-};
 
 const onPhone = () => typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
 /**
- * "Install U.Do", on Home, on phones that haven't installed it. Android gets
- * the browser's own install dialog; iPhone gets the three-step guide. Closing
- * it keeps it away for two weeks. Profile shows it whenever installing is
+ * "Install U.Do", on Home, on phones that haven't installed it. iPhone gets the
+ * three-step guide; Android gets the app instead (AndroidPop). Closing it keeps
+ * it away for two weeks. Profile shows it whenever installing is
  * possible: `inline` is just the button, inside Reminders on iPhone, where push
  * needs the install; `row` is a setting of its own everywhere else.
  */
@@ -38,7 +36,7 @@ function InstallCard({ inline = false, row = false }) {
 
   const ios = isIOS();
   const promptable = canPromptInstall();
-  if (isInstalled() || hidden || (!ios && !promptable) || (!settled && !onPhone()) || (row && ios)) return null;
+  if (isInstalled() || isAndroid() || hidden || (!ios && !promptable) || (!settled && !onPhone()) || (row && ios)) return null;
 
   const install = async () => {
     if (ios) setGuide(true);
@@ -46,11 +44,7 @@ function InstallCard({ inline = false, row = false }) {
   };
 
   const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      /* Hidden for this visit anyway. */
-    }
+    rememberDismissal();
     setHidden(true);
   };
 

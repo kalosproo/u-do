@@ -44,6 +44,10 @@ Store, `./gradlew bundleRelease` makes the `.aab` it asks for.
 To release an update, raise `versionCode` and `versionName` in
 `android/app/build.gradle` first. A website deploy does not change the app.
 
+Then publish a GitHub release tagged `v<version>` with the file named
+`U.Do-<version>.apk`, and set `APK_VERSION` in `src/services/install.js` to match.
+The website's download buttons point at that file.
+
 ### The signing key
 
 Android only installs an update signed with the same key as the app it replaces.

@@ -39,6 +39,7 @@ import QuickCapture from "./components/QuickCapture";
 import UdoBackground from "./components/UdoBackground";
 import Drift from "./components/Drift";
 import CommandPalette from "./components/CommandPalette";
+import AndroidPop from "./components/AndroidPop";
 import ConsentGate from "./components/ConsentGate";
 import OfflineNotice from "./components/OfflineNotice";
 import LimitNotice from "./components/LimitNotice";
@@ -209,6 +210,8 @@ function App() {
 
           {/* The full-screen focus timer, over whichever page started it. */}
           <FocusScreen />
+
+          {IN_APP ? null : <AndroidPop />}
 
           {/* Before the consent prompt, so the prompt renders above it. */}
           <WelcomeTour />

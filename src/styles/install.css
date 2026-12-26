@@ -15,3 +15,10 @@
 .install-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .install-step-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700; }
 .install-step-icon svg { font-size: 19px; }
+
+/* "Get the U.Do app" on Android. It waits behind anything else asking for a tap. */
+.android-pop { z-index: 60; flex-wrap: wrap; width: calc(100vw - 20px); padding: 14px; }
+.android-pop-icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--r-md); }
+.android-pop .btn-primary { flex: 1 0 100%; text-decoration: none; }
+.android-pop .btn-icon { width: var(--tap-target); flex-shrink: 0; margin: -8px -8px 0 0; align-self: flex-start; }
+body:has(.modal-overlay, .coach-mark, .focus-pill, .focus-screen, .policy-notice) .android-pop { display: none; }
