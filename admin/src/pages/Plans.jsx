@@ -5,7 +5,7 @@ import SettingRow from "../../../src/components/SettingRow.jsx";
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
 import { describe } from "../utils/errors.js";
 import { db } from "../services/firebase.js";
-import { updatePlans } from "../services/adminApi.js";
+import { updatePlans, workerOrigin } from "../services/adminApi.js";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { useCounts } from "../hooks/useCounts.js";
 import { useLiveCollection } from "../hooks/useLiveCollection.js";
@@ -45,7 +45,9 @@ export default function Plans() {
       <div className="page-head">
         <div>
           <h1>Plans</h1>
-          <p className="page-sub">What Pro costs, what Free includes, and whether Free stops at its limits.</p>
+          <p className="page-sub">{workerOrigin
+            ? "Read-only mode. You can view published prices and limits here."
+            : "What Pro costs, what Free includes, and whether Free stops at its limits."}</p>
         </div>
         <div className="head-tools">
           <ConnectionBadge state={plans.status} />
@@ -59,7 +61,9 @@ export default function Plans() {
         <PlanForm key={saved} free={free} pro={pro} owner={role === "owner"} result={result} onResult={setResult} />
       ) : plans.status !== "loading" && !plans.error ? (
         <section className="panel">
-          <p className="empty">Plans not published yet. An owner can run Seed plan limits in Settings.</p>
+          <p className="empty">{workerOrigin
+            ? "The plan list is incomplete. Publishing plans is unavailable in read-only mode."
+            : "Plans not published yet. An owner can run Seed plan limits in Settings."}</p>
         </section>
       ) : null}
     </>
@@ -93,6 +97,7 @@ function PlanForm({ free, pro, owner, result, onResult }) {
 
   const save = async (event) => {
     event.preventDefault();
+    if (workerOrigin || !owner || busy) return;
 
     const warnings = [
       priceMinor !== pro.priceMinor && (priceMinor === null
@@ -121,7 +126,7 @@ function PlanForm({ free, pro, owner, result, onResult }) {
 
   return (
     <form onSubmit={save}>
-      <fieldset className="plain-fieldset" disabled={!owner || busy}>
+      <fieldset className="plain-fieldset" disabled={Boolean(workerOrigin) || !owner || busy}>
         <section className="panel settings">
           <header className="panel-head">
             <h2 className="panel-title">Pro</h2>
@@ -204,10 +209,10 @@ function PlanForm({ free, pro, owner, result, onResult }) {
             <input id="enforce-limits" type="checkbox" checked={enforced} onChange={(event) => setEnforced(event.target.checked)} />
           </SettingRow>
         </section>
-        <button type="submit" className="btn btn-primary">{busy ? "Saving…" : "Save"}</button>
+        {workerOrigin ? null : <button type="submit" className="btn btn-primary">{busy ? "Saving…" : "Save"}</button>}
         {result ? <p className={result.ok ? "panel-note" : "page-error"} role="status">{result.text}</p> : null}
       </fieldset>
-      {owner ? null : <p className="panel-note">Only an owner can change plans.</p>}
+      {owner || workerOrigin ? null : <p className="panel-note">Only an owner can change plans.</p>}
     </form>
   );
 }

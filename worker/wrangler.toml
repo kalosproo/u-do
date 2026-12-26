@@ -1,0 +1,6 @@
+name = "udo-admin-api"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+[vars]
+ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-cloudflare-admin-kalospros-projects.vercel.app"

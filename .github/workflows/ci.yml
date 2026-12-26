@@ -50,6 +50,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Verify Cloudflare admin worker
+        run: npm ci --prefix worker && npm test --prefix worker && npm run check --prefix worker
+
       - name: Build (consumer)
         run: npm run build
 

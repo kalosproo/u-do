@@ -1,8 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import UserDetail from "../components/UserDetail.jsx";
-import { findAdminUser, listAdminUsers } from "../services/adminApi.js";
+import { findAdminUser, listAdminUsers, workerOrigin } from "../services/adminApi.js";
 import { formatDate, readableError, shortId, timeAgo } from "../utils/format.js";
+
+export default function Users() {
+  if (!workerOrigin) return <UserDirectory />;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Users</h1>
+          <p className="page-sub">The user directory, account search and account changes are unavailable in read-only mode.</p>
+        </div>
+      </div>
+      <section className="panel">
+        <p className="panel-note">
+          See <Link to="/">Overview</Link> for recent signups or <Link to="/usage">Usage</Link> for account activity counts.
+        </p>
+      </section>
+    </>
+  );
+}
 
 /**
  * The account list.
@@ -12,7 +32,7 @@ import { formatDate, readableError, shortId, timeAgo } from "../utils/format.js"
  * straight to Auth by email or UID, because a substring search across every
  * account is a scan, and a scan is the thing this console is built to avoid.
  */
-export default function Users() {
+function UserDirectory() {
   const [rows, setRows] = useState([]);
   const [cursor, setCursor] = useState(null);
   const [loading, setLoading] = useState(true);
