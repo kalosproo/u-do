@@ -4,6 +4,16 @@
     { "source": "/api/listErrors", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/listErrors" },
     { "source": "/api/getAdminIdentity", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getAdminIdentity" },
     { "source": "/api/getAdminOverview", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getAdminOverview" },
+    { "source": "/api/listAdminUsers", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/listAdminUsers" },
+    { "source": "/api/findAdminUser", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/findAdminUser" },
+    { "source": "/api/getAdminUserDetail", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getAdminUserDetail" },
+    { "source": "/api/setAdminClaim", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/setAdminClaim" },
+    { "source": "/api/seedPlanLimits", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/seedPlanLimits" },
+    { "source": "/api/backfillBilling", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/backfillBilling" },
+    { "source": "/api/updatePlans", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/updatePlans" },
+    { "source": "/api/setUserPlan", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/setUserPlan" },
+    { "source": "/api/cancelUserSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/cancelUserSubscription" },
+    { "source": "/api/setUserDisabled", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/setUserDisabled" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

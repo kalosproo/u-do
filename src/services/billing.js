@@ -1,7 +1,26 @@
 import { httpsCallable } from "firebase/functions";
 
 import { TERMS_VERSION } from "../utils/consent";
-import { functions } from "./firebase";
+import { auth, functions } from "./firebase";
+
+async function payment(name, payload = {}) {
+  if (import.meta.env.VITE_USE_EMULATORS === "true") return httpsCallable(functions, name)(payload);
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in again.");
+  const token = await user.getIdToken();
+  if (auth.currentUser !== user) throw new Error("Session changed.");
+  const endpoint = import.meta.env.MODE === "app"
+    ? "https://udo-admin-api.udo-admin-worker.workers.dev/" : "/api/";
+  const response = await fetch(endpoint + name, {
+    method: "POST", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(45000),
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Payment operation unavailable.");
+  if (auth.currentUser !== user) throw new Error("Session changed.");
+  return { data };
+}
 
 /**
  * Upgrading to Pro through Razorpay Checkout.
@@ -43,12 +62,10 @@ const message = (error, fallback) => error?.message || fallback;
  * backed out.
  */
 export const startPro = async (user, priceMinor) => {
-  const [Razorpay, created] = await Promise.all([
-    loadCheckout(),
-    httpsCallable(functions, "createProSubscription")({ agreed: true, priceMinor, termsVersion: TERMS_VERSION }).catch((error) => {
-      throw new Error(message(error, "Couldn't start checkout."));
-    }),
-  ]);
+  if (!user || user.uid !== auth.currentUser?.uid) throw new Error("Sign in again.");
+  const created = await payment("createProSubscription", { agreed: true, priceMinor, termsVersion: TERMS_VERSION });
+  const Razorpay = await loadCheckout();
+  if (user.uid !== auth.currentUser?.uid) throw new Error("Session changed.");
   const { subscriptionId, keyId } = created.data;
 
   // A failed attempt stays inside Checkout, which shows why and lets them retry.
@@ -70,7 +87,7 @@ export const startPro = async (user, priceMinor) => {
 /** Pro until the end of the period already paid for, then Free. */
 export const cancelPro = async () => {
   try {
-    await httpsCallable(functions, "cancelProSubscription")();
+    await payment("cancelProSubscription");
   } catch (error) {
     throw new Error(message(error, "Couldn't cancel right now."));
   }

@@ -1,12 +1,14 @@
+import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import UserDetail from "../components/UserDetail.jsx";
-import { findAdminUser, listAdminUsers, workerOrigin } from "../services/adminApi.js";
+import { findAdminUser, listAdminUsers } from "../services/adminApi.js";
 import { auth } from "../services/firebase.js";
 import { formatDate, readableError, shortId, timeAgo } from "../utils/format.js";
 
 export default function Users() {
-  return workerOrigin ? <BillingRecords /> : <UserDirectory />;
+  const { readOnly } = useAdminAuth();
+  return readOnly ? <BillingRecords /> : <UserDirectory />;
 }
 
 const PAGE_SIZE = 25;

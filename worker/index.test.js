@@ -23,7 +23,8 @@ test("restricts origins, methods and routes before any database call", async () 
   assert.equal((await invoke("", undefined, undefined, "OPTIONS")).status, 204);
   assert.equal((await invoke("", undefined, undefined, "POST", origin + ".invalid")).status, 403);
   assert.equal((await invoke("", undefined, undefined, "GET")).status, 405);
-  assert.equal((await invoke("", "setAdminClaim")).status, 404);
+  assert.equal((await invoke("", "unknown")).status, 404);
+  assert.equal((await invoke("", "setAdminClaim")).status, 401);
 });
 
 test("requires the correct project, signature, time, admin role and TOTP", async () => {

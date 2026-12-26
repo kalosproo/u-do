@@ -1,3 +1,4 @@
+import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
@@ -5,7 +6,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
 import Figure from "../components/Figure.jsx";
 import { db } from "../services/firebase.js";
-import { getAdminOverview, workerOrigin } from "../services/adminApi.js";
+import { getAdminOverview } from "../services/adminApi.js";
 import { useConnectionState } from "../hooks/useConnectionState.js";
 import { useLiveCollection } from "../hooks/useLiveCollection.js";
 import { describe } from "../utils/errors.js";
@@ -36,6 +37,7 @@ const formatDay = (day) => DAY.format(new Date(day));
  * server could not run costs one tile rather than the page.
  */
 export default function Overview() {
+  const { readOnly } = useAdminAuth();
   const [metrics, setMetrics] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [refreshing, setRefreshing] = useState(true);
@@ -107,7 +109,7 @@ export default function Overview() {
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p className="page-sub">{workerOrigin
+          <p className="page-sub">{readOnly
             ? "Read-only. User counts and signups include only accounts with billing records. Activity may be incomplete."
             : "How U.Do is doing right now."}</p>
         </div>

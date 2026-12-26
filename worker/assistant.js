@@ -96,6 +96,10 @@ export class AssistantMeter {
   }
 
   async fetch(request) {
+    if (request.method === "DELETE" && new URL(request.url).pathname === "/erase") {
+      this.sql.exec("DELETE FROM meter");
+      return new Response(null, { status: 204 });
+    }
     const { cap } = await request.json();
     if (cap !== null && (!Number.isSafeInteger(cap) || cap < 0)) return new Response(null, { status: 400 });
     return this.storage.transactionSync(() => {

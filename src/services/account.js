@@ -7,10 +7,38 @@ import {
   signOut,
   TotpMultiFactorGenerator,
 } from "firebase/auth";
-import { httpsCallable } from "firebase/functions";
 
 import { sendAccountEmail } from "./accountEmail";
-import { auth, functions, googleProvider } from "./firebase";
+import { auth, googleProvider } from "./firebase";
+
+let confirmedUser;
+
+async function accountAction(name, user) {
+  if (!user || auth.currentUser !== user) throw new Error("Sign in again.");
+  const emulator = import.meta.env.VITE_USE_EMULATORS === "true";
+  const web = import.meta.env.MODE !== "app" && window.location.hostname === "u-do-sigma.vercel.app";
+  const base = emulator ? "http://127.0.0.1:5001/u-do-0/us-central1/"
+    : web ? "/api/" : "https://udo-admin-api.udo-admin-worker.workers.dev/";
+  const deleting = name === "deleteMyAccount";
+  const token = await user.getIdToken(deleting);
+  const signal = AbortSignal.timeout(300_000);
+  for (let batch = 0; batch < 100; batch++) {
+    if (auth.currentUser !== user) throw new Error("Account changed. Please sign in again.");
+    const response = await fetch(base + name, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      credentials: "omit",
+      redirect: "error",
+      signal,
+      body: JSON.stringify(emulator ? { data: {} } : deleting ? { confirm: "DELETE" } : {}),
+    });
+    const data = await response.json();
+    if (deleting && response.status === 202 && data?.pending === true) continue;
+    if (response.ok && (emulator ? data?.result : data)?.ok === true) return;
+    throw new Error((emulator ? data?.error?.message : data?.error) || "Account request failed. Try again.");
+  }
+  throw new Error("Deletion is incomplete. Please confirm again to resume.");
+}
 
 /**
  * Deleting the account, from the browser's side.
@@ -49,6 +77,7 @@ export const usesPassword = (user) =>
  * account needs its password; a Google account needs the popup again.
  */
 export const reauthenticate = async ({ password } = {}) => {
+  confirmedUser = null;
   const user = auth.currentUser;
   if (!user) throw new Error("You're not signed in.");
 
@@ -59,10 +88,11 @@ export const reauthenticate = async ({ password } = {}) => {
         user,
         EmailAuthProvider.credential(user.email, password),
       ));
-      return;
+    } else {
+      await withCode(reauthenticateWithPopup(user, googleProvider));
     }
-
-    await withCode(reauthenticateWithPopup(user, googleProvider));
+    if (user !== auth.currentUser) throw new Error("Account changed. Confirm again.");
+    confirmedUser = user;
   } catch (error) {
     switch (error?.code) {
       case "auth/wrong-password":
@@ -94,10 +124,11 @@ export const reauthMethod = () => (usesPassword(auth.currentUser) ? "password" :
  * that looks like a bug rather than like a deletion.
  */
 export const deleteAccount = async () => {
-  const call = httpsCallable(functions, "deleteMyAccount", { timeout: 300_000 });
+  const user = confirmedUser;
+  confirmedUser = null;
 
   try {
-    await call({});
+    await accountAction("deleteMyAccount", user);
   } catch (error) {
     if (error?.code === "functions/failed-precondition") {
       throw new Error("Please confirm it's you again — that took too long.");
@@ -107,7 +138,7 @@ export const deleteAccount = async () => {
     );
   }
 
-  await signOut(auth).catch(() => {});
+  if (user === auth.currentUser) await signOut(auth).catch(() => {});
 };
 
 /**
@@ -133,10 +164,11 @@ export const sendPasswordReset = async (email) => {
  * access within the hour, when their current token runs out.
  */
 export const signOutEverywhere = async () => {
+  const user = auth.currentUser;
   try {
-    await httpsCallable(functions, "signOutEverywhere")({});
+    await accountAction("signOutEverywhere", user);
   } catch (error) {
     throw new Error(error?.message || "Couldn't sign out other devices.");
   }
-  await signOut(auth).catch(() => {});
+  if (user === auth.currentUser) await signOut(auth).catch(() => {});
 };

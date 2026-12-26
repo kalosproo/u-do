@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { multiFactor, onAuthStateChanged, signOut } from "firebase/auth";
 
 import { auth } from "../services/firebase.js";
-import { getAdminIdentity } from "../services/adminApi.js";
+import { getAdminIdentity, workerOrigin } from "../services/adminApi.js";
 import { AdminAuthContext } from "./adminAuthContext.js";
 
 const EMPTY = { user: null, role: null, status: "loading", error: null };
@@ -59,7 +59,10 @@ export function AdminAuthProvider({ children }) {
         const identity = await getAdminIdentity();
         if (cancelled) return;
 
-        setState({ user, role: identity.role, status: "ready", error: null });
+        setState({
+          user, role: identity.role, status: "ready", error: null,
+          readOnly: Boolean(workerOrigin) && identity.managed !== true,
+        });
       } catch (error) {
         if (cancelled) return;
         setState({
