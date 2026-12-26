@@ -3,4 +3,24 @@ main = "index.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
 [vars]
-ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-cloudflare-admin-kalospros-projects.vercel.app"
+ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-free-worker-services-kalospros-projects.vercel.app"
+APP_ORIGINS = "https://u-do-sigma.vercel.app,https://u-do-git-free-worker-services-kalospros-projects.vercel.app,https://localhost,capacitor://localhost"
+
+[[durable_objects.bindings]]
+name = "AUTH_LIMITER"
+class_name = "AuthLimiter"
+
+[[durable_objects.bindings]]
+name = "ERROR_STORE"
+class_name = "ErrorStore"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "AI_METER"
+class_name = "AssistantMeter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AuthLimiter", "ErrorStore", "AssistantMeter"]

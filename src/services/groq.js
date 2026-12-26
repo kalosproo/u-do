@@ -1,69 +1,94 @@
-import { httpsCallable } from "firebase/functions";
+const WORKER = "https://udo-admin-api.udo-admin-worker.workers.dev/askAssistant";
+const EMULATOR = "http://127.0.0.1:5001/u-do-0/us-central1/askAssistant";
+const SIGN_IN = "Sign in to use the assistant.";
 
-import { functions } from "./firebase";
-import { announceLimit } from "./planLimits";
-
-/**
- * The assistant's model call, now made by the server.
- *
- * This file used to hold the Groq API key and talk to api.groq.com straight
- * from the browser. Vite inlines `import.meta.env.VITE_*` into the bundle, so
- * that key shipped to every visitor and anyone could read it out of the
- * JavaScript and spend the quota. It also meant a signed-out visitor could
- * drive the model for free.
- *
- * The key lives in a Firebase secret now and the browser never sees it. The
- * signature is unchanged on purpose — aiAssistant, ai/assistant, quickCapture
- * and autoPlanner all call askGroq(prompt) and none of them had to change.
- */
-/**
- * Built on first use, not at import time.
- *
- * Four modules import askGroq, and several pages import those. Constructing
- * the callable at module scope would mean a bad Functions instance takes the
- * whole Planner down on load rather than failing the one button that needed
- * it.
- */
-let callAssistant;
-
-const assistant = () => {
-  if (!callAssistant) {
-    callAssistant = httpsCallable(functions, "askAssistant", { timeout: 120_000 });
-  }
-  return callAssistant;
+const messages = {
+  "functions/unauthenticated": SIGN_IN,
+  "functions/resource-exhausted": "The assistant is busy or you've used it a lot recently. Try again shortly.",
+  "functions/failed-precondition": "The assistant isn't set up on this deployment yet.",
+  "functions/invalid-argument": "That request was too large for the assistant.",
 };
 
-/** Callable errors arrive with a code; turn the ones worth explaining into words. */
-const readableError = (error) => {
-  // Free's monthly limit, in the server's own words.
-  if (error?.details?.limit) {
-    announceLimit(error.message);
-    return error.message;
-  }
-  switch (error?.code) {
-    case "functions/unauthenticated":
-      return "Sign in to use the assistant.";
-    case "functions/resource-exhausted":
-      return "The assistant is busy or you've used it a lot recently. Try again shortly.";
-    case "functions/failed-precondition":
-      return "The assistant isn't set up on this deployment yet.";
-    case "functions/invalid-argument":
-      return "That request was too large for the assistant.";
-    default:
-      return "The assistant could not be reached. Try again in a moment.";
-  }
-};
+function failure(message) {
+  return Object.assign(new Error(message), { assistant: true });
+}
 
+// This grant lives only in memory and applies to one Firebase sign-in. It
+// covers follow-up reads in the same session, including multi-step requests.
+export function createAssistant({ auth, announceLimit, emulator, app, origin }) {
+  const endpoint = emulator ? EMULATOR : app ? WORKER
+    : origin === "https://u-do-sigma.vercel.app" ? "/api/askAssistant" : null;
+  const provider = emulator ? "Groq via the local Firebase emulator" : "Cloudflare Workers AI";
+  let approvedUser;
+
+  return async function ask(prompt) {
+    const user = auth.currentUser;
+    if (!user) {
+      approvedUser = null;
+      throw failure(SIGN_IN);
+    }
+    if (!endpoint) throw failure(messages["functions/failed-precondition"]);
+    if (user !== approvedUser) {
+      approvedUser = null;
+      const accepted = window.confirm(
+        "Allow " + provider + " to process AI requests for this account until reload or sign-out?\n\n" +
+        "The assistant, quick capture and planner can send your prompts and workspace data, " +
+        "including tasks, notes, schedules and financial records. Follow-up requests may include more data.\n\n" +
+        "Choose OK to allow this or Cancel to send nothing."
+      );
+      if (!accepted) throw failure("Cancelled. No assistant data was sent.");
+      approvedUser = user;
+    }
+
+    try {
+      const token = await user.getIdToken();
+      if (auth.currentUser !== user) throw failure(SIGN_IN);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify(emulator ? { data: { prompt } } : { prompt, consent: true }),
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(120_000),
+      });
+      const data = await response.json();
+      if (auth.currentUser !== user) throw failure(SIGN_IN);
+      if (!response.ok || data?.error) {
+        const error = emulator ? data?.error : data;
+        const limit = emulator ? error?.details?.limit : error?.limit;
+        const message = emulator ? error?.message : error?.error;
+        if (limit && typeof message === "string" && message) {
+          announceLimit(message);
+          throw failure(message);
+        }
+        const code = emulator
+          ? "functions/" + String(error?.status).toLowerCase().replaceAll("_", "-")
+          : error?.code;
+        if (Object.hasOwn(messages, code)) throw failure(messages[code]);
+        throw new Error();
+      }
+      const text = emulator ? data?.result?.text : data?.text;
+      if (typeof text !== "string") throw new Error();
+      return text;
+    } catch (error) {
+      if (error?.assistant) throw error;
+      throw failure("The assistant could not be reached. Try again in a moment.");
+    }
+  };
+}
+
+// Preserve the existing entry point for all four features. No model key is
+// present in the client. Configure local dependencies only on first use.
+let assistant;
 export async function askGroq(prompt) {
-  try {
-    const result = await assistant()({ prompt });
-    return result?.data?.text ?? "";
-  } catch (error) {
-    // Tagged so each feature can pass this straight through while keeping its
-    // own wording for the failures it raises itself — a reply it could not
-    // parse is not the same as the assistant being unreachable.
-    const readable = new Error(readableError(error));
-    readable.assistant = true;
-    throw readable;
+  if (!assistant) {
+    const [{ auth }, { announceLimit }] = await Promise.all([import("./firebase"), import("./planLimits")]);
+    assistant ??= createAssistant({
+      auth, announceLimit,
+      emulator: import.meta.env.VITE_USE_EMULATORS === "true",
+      app: import.meta.env.MODE === "app",
+      origin: window.location.origin,
+    });
   }
+  return assistant(prompt);
 }

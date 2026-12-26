@@ -50,6 +50,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Verify sign-in policy transport
+        run: node --test src/services/authGuard.test.mjs src/services/groq.test.mjs
+
       - name: Verify Cloudflare admin worker
         run: npm ci --prefix worker && npm test --prefix worker && npm run check --prefix worker
 

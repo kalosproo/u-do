@@ -2,12 +2,12 @@ import { httpsCallable } from "firebase/functions";
 
 import { auth, functions } from "./firebase.js";
 
-const hosted = ["u-do-admin.vercel.app", "admin-git-cloudflare-admin-kalospros-projects.vercel.app"]
+const hosted = ["u-do-admin.vercel.app", "admin-git-free-worker-services-kalospros-projects.vercel.app"]
   .includes(window.location.hostname);
 export const workerOrigin = import.meta.env.VITE_ADMIN_WORKER_ORIGIN?.trim() ||
   (hosted ? window.location.origin : "");
 
-async function workerRead(name) {
+export async function workerRead(name) {
   const url = new URL(workerOrigin);
   if (url.origin !== workerOrigin || (url.protocol !== "https:" &&
     !(import.meta.env.DEV && ["127.0.0.1", "localhost"].includes(url.hostname)))) {

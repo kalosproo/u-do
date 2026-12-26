@@ -123,3 +123,21 @@ test("signup counts use contiguous half-open IST days and reject a missing count
     previousEnd = to;
   }
 });
+
+test("consumer and admin origins and privileges stay separate", async () => {
+  const app = "https://app.example.org";
+  const config = { ...env, APP_ORIGINS: app };
+  const invokeAs = (path, site, jwt = "") => api(publicKey)(new Request("https://worker.example.org/" + path, {
+    method: "POST", headers: { Origin: site, Authorization: "Bearer " + jwt },
+    body: JSON.stringify({ mode: "signup", email: "bad" }),
+  }), config);
+  const user = await token({ admin: false, firebase: {} });
+  assert.equal((await invokeAs("listErrors", app, user)).status, 403);
+  assert.equal((await invokeAs("listErrors", origin, user)).status, 403);
+  assert.equal((await invokeAs("reportClientError", origin, user)).status, 403);
+  assert.equal((await invokeAs("reportClientError", app)).status, 401);
+  assert.equal((await invokeAs("askAssistant", app)).status, 401);
+  const invalid = await invokeAs("authorizeAuthAttempt", app);
+  assert.equal(invalid.headers.get("Access-Control-Allow-Origin"), app);
+  assert.equal((await invalid.json()).policyCode, "INVALID_EMAIL");
+});
