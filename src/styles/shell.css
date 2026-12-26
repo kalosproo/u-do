@@ -415,6 +415,8 @@ kbd { min-width: 28px; padding: 4px 8px; border-radius: 7px; background: var(--s
 .adsense-container { width: 100%; max-width: 1160px; margin: 0 auto; overflow: hidden; text-align: center; }
 .adsense-container:has([data-ad-status="filled"]) { margin-top: var(--s-6); padding: var(--s-3) var(--s-4) var(--s-4); border-radius: var(--r-md); background: var(--surface); }
 .adsense-container:has([data-ad-status="filled"])::before { content: "Advertisement"; display: block; margin-bottom: var(--s-2); text-align: left; color: var(--text-subtle); font-size: var(--t-xs); }
+/* Google's empty frame is white until it answers. Not display: none, it needs the width. */
+.adsense-container:not(:has([data-ad-status="filled"])) { opacity: 0; pointer-events: none; }
 .adsense-container:has([data-ad-status="unfilled"]) { display: none; }
 
 @media print {
