@@ -2,10 +2,13 @@ name = "udo-admin-api"
 main = "index.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
-compatibility_flags = ["nodejs_compat"]
+# Or the next deploy would delete switches set in the dashboard, such as PAYMENTS_ENABLED.
+keep_vars = true
+# fetch_redirect_error: without it every fetch with redirect: "error" throws, which is every call to Google.
+compatibility_flags = ["nodejs_compat", "fetch_redirect_error"]
 [vars]
-ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-complete-worker-migration-kalospros-projects.vercel.app"
-APP_ORIGINS = "https://u-do-sigma.vercel.app,https://u-do-git-complete-worker-migration-kalospros-projects.vercel.app,https://localhost,capacitor://localhost"
+ADMIN_ORIGINS = "https://u-do-admin.vercel.app"
+APP_ORIGINS = "https://u-do-sigma.vercel.app,https://localhost,capacitor://localhost"
 
 [[durable_objects.bindings]]
 name = "AUTH_LIMITER"
@@ -39,4 +42,4 @@ tag = "v2"
 new_sqlite_classes = ["CalendarStore", "MailMeter"]
 
 [triggers]
-crons = ["0,30 * * * *", "5,35 * * * *", "15 0 * * *"]
+crons = ["* * * * *", "*/10 * * * *", "15 0 * * *"]

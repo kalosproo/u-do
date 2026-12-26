@@ -15,7 +15,7 @@ function check(value) {
   if (!value) throw new Error("Account operation incomplete");
 }
 
-export async function runAccount(request, claims, send, erase) {
+export async function runAccount(request, claims, send, { erase, cancel, farewell }) {
   const uid = claims?.sub;
   const operation = new URL(request.url).pathname;
   const deleting = operation === "/deleteMyAccount";
@@ -67,16 +67,13 @@ export async function runAccount(request, claims, send, erase) {
     if (custom.admin || custom.adminRole || claims.admin || claims.adminRole)
       return fail(403, "An owner must remove your admin access before deletion.", "permission-denied");
 
-    // Subscription cancellation is unavailable on this deployment. Never
-    // remove payment pointers or begin erasure if cancellation might be needed.
+    // Before anything is deleted, everything that could still charge them stops, or nothing is.
+    try { await cancel(uid); }
+    catch { return fail(503, "Couldn't cancel your Pro subscription, so nothing was deleted. Try again in a moment."); }
     const billing = await send(fs + "/billing/" + encodeURIComponent(uid), { method: "GET" });
     check(billing.ok || billing.status === 404);
     const bill = billing.ok ? await billing.json() : null;
     if (bill) check(bill.updateTime);
-    const fields = bill?.fields || {};
-    if (fields.planId?.stringValue === "pro" || fields.subscriptionId?.stringValue || fields.subscriptionStatus?.stringValue ||
-        (await query("subscriptions", { field: "uid", limit: 1 })).length)
-      return fail(409, "Subscription cancellation is unavailable. Please contact support before deleting this account.", "payment-blocked");
 
     // Each confirmed POST drains one bounded batch. The next call re-queries
     // remaining records instead of trusting a client-supplied document path.
@@ -141,6 +138,8 @@ export async function runAccount(request, claims, send, erase) {
     }
     if (writes.size) return commit();
 
+    // Payment records stay, as tax law requires, and the goodbye email says so.
+    const paid = (await query("payments", { field: "uid", limit: 1 })).length > 0;
     await erase(uid);
     for (const name of owned) {
       if (name !== "billing") remove(name + "/" + uid);
@@ -148,6 +147,7 @@ export async function runAccount(request, claims, send, erase) {
     }
     await commit();
     await post(accounts + "delete", { localId: uid });
+    await farewell(paid);
     return reply(200, { ok: true });
   } catch {
     return fail(503, deleting ? "Account deletion is incomplete. Confirm again to resume or contact support."

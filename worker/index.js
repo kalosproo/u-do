@@ -44,8 +44,13 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     const reply = (status, data) => Response.json(data, { headers, status });
     const path = new URL(request.url).pathname;
     if (path === "/calendarFeed" && request.method === "GET") return handleCalendar(request, env, null);
-    if (path === "/emailUnsubscribe" && request.method === "GET") return handleMail(request, env, null, ctx);
-    if (path === "/razorpayWebhook" && request.method === "POST") return handlePayment(request, env, null);
+    if (path === "/emailUnsubscribe" && ["GET", "POST"].includes(request.method)) return handleMail(request, env, null, ctx);
+    if (path === "/razorpayWebhook" && request.method === "POST") {
+      // Razorpay hangs up after five seconds. The work still finishes.
+      const done = handlePayment(request, env, null);
+      ctx?.waitUntil(done);
+      return done;
+    }
     const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
       "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
       "/createProSubscription", "/cancelProSubscription"].includes(path);
@@ -132,8 +137,8 @@ export default {
   fetch: api(),
   async scheduled(event, env) {
     if (!env.GOOGLE_SERVICE_ACCOUNT) return;
-    if (event.cron === "0,30 * * * *") await scheduledPush(env, event);
-    if (event.cron === "5,35 * * * *") await scheduledMail(env, event);
+    if (event.cron === "* * * * *") await scheduledPush(env, event);
+    if (event.cron === "*/10 * * * *") await scheduledMail(env, event);
     if (event.cron === "15 0 * * *") await checkOverdue(env);
   },
 };

@@ -5,7 +5,9 @@ migration, or one mistaken delete in the console would have destroyed every
 person's tasks, habits, plans and money records permanently.
 
 Firestore has managed backups built in, so this needs no code: two commands,
-run once, by someone with Owner on the `u-do-0` project.
+run once, by someone with Owner on the `u-do-0` project. They need the paid Blaze
+plan. While U.Do stays on the free Spark plan it has **no backups**, so take care
+with anything that deletes or rewrites data.
 
 ## Turn it on
 

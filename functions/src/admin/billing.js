@@ -7,7 +7,7 @@ import { db } from "../firebaseAdmin.js";
 import { ADMIN_ROLES, requireAdmin } from "./guard.js";
 import { writeAuditLog } from "./audit.js";
 import { createRazorpayPlan, hasRazorpayKeys, KEY_ID, KEY_SECRET } from "../billing/razorpay.js";
-import { DEFAULT_USAGE, LIMIT_FIELDS, PLANS, PLAN_IDS } from "../schema/plans.js";
+import { cleanSeller, DEFAULT_USAGE, LIMIT_FIELDS, MAX_LIMIT, MAX_PRICE, MIN_PRICE, PLANS, PLAN_IDS, wholeNumber } from "../schema/plans.js";
 import { logServerError } from "../errors/report.js";
 
 
@@ -45,28 +45,6 @@ export const seedPlanLimits = onCall(async (request) => {
 
   return { ok: true, planIds: Object.keys(PLANS) };
 });
-
-const MIN_PRICE = 100; // ₹1, the least Razorpay charges.
-const MAX_PRICE = 1_000_000; // ₹10,000: a slipped extra zero stops here.
-const MAX_LIMIT = 100_000;
-
-/**
- * Who sells Pro. Indian e-commerce rules want this in front of every customer,
- * so Pro can't go on sale while any of it is missing. auditedOn is the day an
- * owner last checked the app for dark patterns: see docs/LEGAL.md.
- */
-const SELLER_FIELDS = ["legalName", "address", "phone", "email", "grievanceOfficer", "auditedOn"];
-
-const cleanSeller = (seller) => {
-  const clean = Object.fromEntries([...SELLER_FIELDS, "gstin"].map((field) => [field, String(seller?.[field] ?? "").trim().slice(0, 300)]));
-  const complete = SELLER_FIELDS.every((field) => clean[field])
-    && /^\S+@\S+\.\S+$/.test(clean.email)
-    && clean.phone.replace(/\D/g, "").length >= 10
-    && /^\d{4}-\d{2}-\d{2}$/.test(clean.auditedOn);
-  return { clean, complete };
-};
-
-const wholeNumber = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 /**
  * Sets the Pro price, the Free limits, and whether those limits hold.

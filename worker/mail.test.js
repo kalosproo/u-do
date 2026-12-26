@@ -63,6 +63,25 @@ test("unsubscribe verifies the signature and clears both preference flags", asyn
   await service.handle(new Request(link + unsubscribeSignature("alex", env.EMAIL_LINK_SECRET)));
   assert.equal(update.fields.daily.booleanValue, false);
   assert.equal(update.fields.monthly.booleanValue, false);
+  update = undefined;
+  const button = new Request(link + unsubscribeSignature("alex", env.EMAIL_LINK_SECRET), { method: "POST", body: "List-Unsubscribe=One-Click" });
+  assert.equal((await service.handle(button)).status, 200);
+  assert.equal(update.fields.daily.booleanValue, false);
+});
+
+test("emails about paying go only to a confirmed address, and never break what caused them", async () => {
+  const sent = [];
+  for (const user of [{ emailVerified: true }, { emailVerified: false }, { emailVerified: true, disabled: true }]) {
+    const service = mailService(env, async () => Response.json({ users: [{ email: "own@example.org", ...user }] }),
+      async (_, init) => { sent.push(JSON.parse(init.body)); return new Response(); });
+    await service.billing("alex", "started", { amountMinor: 9900, currency: "INR", paidAtMs: 1e12, renewsAtMs: 2e12, paymentId: "pay_1" });
+  }
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].text, /99/);
+  const broken = mailService(env, () => { throw new Error("offline"); }, assert.fail);
+  await broken.billing("alex", "ended", {});
+  assert.equal(await broken.news("own@example.org", null, "key"), false);
+  assert.equal(await mailService({}, assert.fail, assert.fail).news("own@example.org", {}, "key"), false);
 });
 
 test("mail meter rejects requests at the account cap", async t => {
@@ -82,7 +101,7 @@ test("verified opt-in at the chosen time claims a daily digest and sends an unsu
   let claimed = false;
   let sent = false;
   const service = mailService(env, async (_, url, init) => {
-    if (init.method === "PATCH") { claimed = true; return Response.json({}); }
+    if (url.endsWith(":commit")) { claimed = true; return Response.json({}); }
     if (url.endsWith(":lookup")) return Response.json({ users: [{ emailVerified: true, email: "own@example.org" }] });
     const name = JSON.parse(init.body).structuredQuery.from[0].collectionId;
     if (name === "emailPrefs") return Response.json([{ document: { name: "emailPrefs/alex", updateTime: "test",
@@ -90,7 +109,8 @@ test("verified opt-in at the chosen time claims a daily digest and sends an unsu
     if (name === "habits") return Response.json([{ document: { fields: { title: { stringValue: "Study" } } } }]);
     return Response.json([]);
   }, async (_, init) => {
-    sent = claimed && JSON.parse(init.body).headers["List-Unsubscribe"].includes("emailUnsubscribe");
+    sent = claimed && JSON.parse(init.body).headers["List-Unsubscribe"].includes("emailUnsubscribe") &&
+      JSON.parse(init.body).headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click";
     return new Response();
   });
   await service.run(Date.UTC(2026, 0, 4, 7, 35));

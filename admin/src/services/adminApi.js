@@ -2,8 +2,7 @@ import { httpsCallable } from "firebase/functions";
 
 import { auth, functions } from "./firebase.js";
 
-const hosted = ["u-do-admin.vercel.app", "admin-git-complete-worker-migration-kalospros-projects.vercel.app"]
-  .includes(window.location.hostname);
+const hosted = window.location.hostname === "u-do-admin.vercel.app";
 export const workerOrigin = import.meta.env.VITE_ADMIN_WORKER_ORIGIN?.trim() ||
   (hosted ? window.location.origin : "");
 

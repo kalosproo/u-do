@@ -7,7 +7,7 @@ const root = "projects/u-do-0/databases/(default)/documents/";
 const owner = { sub: "boss", admin: true, adminRole: "owner", firebase: { sign_in_second_factor: "totp" } };
 const bill = { planId: { stringValue: "free" }, createdAt: { timestampValue: "2026-01-01T00:00:00Z" } };
 const doc = (path, fields) => ({ name: root + path, updateTime: "2026-01-01T00:00:00Z", fields });
-function fixture({ user = {}, stored = { "billing/me": bill }, history = false, failAudit = false } = {}) {
+function fixture({ user = {}, stored = { "billing/me": bill }, history = false, failAudit = false, env = {}, pay = assert.fail } = {}) {
   const calls = [];
   const writes = [];
   async function send(env, url, init) {
@@ -27,9 +27,10 @@ function fixture({ user = {}, stored = { "billing/me": bill }, history = false, 
     if (url.endsWith(":runQuery")) {
       const id = body.structuredQuery.from[0].collectionId;
       if (id === "billing") return Response.json(["me", "you"].map(uid => ({ document: doc("billing/" + uid, bill) })));
-      if (history) return Response.json([{ document: doc(id + "/one", { secret: { stringValue: "hidden" } }) }]);
+      if (history) return Response.json([{ document: doc(id + "/sub_one", { secret: { stringValue: "hidden" }, status: { stringValue: "active" } }) }]);
       return Response.json([{ readTime: "now" }]);
     }
+    if (url.endsWith("/billing/me")) return Response.json(doc("billing/me", stored["billing/me"]));
     if (url.endsWith(":commit")) {
       if (failAudit) return new Response(null, { status: 403 });
       writes.push(...body.writes);
@@ -39,7 +40,7 @@ function fixture({ user = {}, stored = { "billing/me": bill }, history = false, 
   }
   const invoke = (method, body = {}, claims = {}) => handleAdmin(
     new Request("https://example.org/" + method, { method: "POST", body: JSON.stringify(body) }),
-    {}, { ...owner, ...claims }, send,
+    env, { ...owner, ...claims }, send, pay,
   );
   return { invoke, calls, writes };
 }
@@ -86,14 +87,19 @@ test("role changes retain other custom claims and fail closed on missing audit",
   assert.ok(!failed.calls.some(call => call.url.endsWith("accounts:update")));
 });
 
-test("paid accounts and subscription mirrors cannot be changed", async () => {
-  for (const options of [{ history: true }, { stored: { "billing/me": { planId: { stringValue: "pro" } } } }]) {
-    const { invoke, writes, calls } = fixture(options);
-    assert.equal((await invoke("setUserDisabled", { uid: "me", disabled: true })).status, 409);
-    assert.equal((await invoke("setUserPlan", { uid: "me", months: 3 })).status, 409);
-    assert.equal(writes.length, 0);
-    assert.ok(!calls.some(call => call.url.endsWith("accounts:update")));
-  }
+const env = { PAYMENTS_ENABLED: "true", RAZORPAY_KEY_ID: "rzp_test_fixture",
+  RAZORPAY_KEY_SECRET: "local-example-only", RAZORPAY_WEBHOOK_SECRET: "local-webhook-fixture" };
+
+test("blocking someone who pays cancels their subscription first, or doesn't block them", async () => {
+  const body = { uid: "me", disabled: true };
+  const failed = fixture({ history: true, env, pay: async () => new Response(null, { status: 500 }) });
+  assert.equal((await failed.invoke("setUserDisabled", body)).status, 503);
+  assert.ok(!failed.calls.some(call => call.url.endsWith("accounts:update")));
+  const asked = [];
+  const { invoke, calls } = fixture({ history: true, env, pay: async url => { asked.push(url); return Response.json({}); } });
+  assert.equal((await invoke("setUserDisabled", body)).status, 200);
+  assert.deepEqual(asked, ["https://api.razorpay.com/v1/subscriptions/sub_one/cancel"]);
+  assert.equal(calls.find(call => call.url.endsWith("accounts:update")).body.disableUser, true);
 });
 
 test("free grants only update the gift date and an admin cannot block another admin", async () => {
@@ -113,12 +119,34 @@ test("backfill creates missing records without overwriting existing billing or u
   assert.ok(writes.every(w => w.currentDocument.exists === false));
 });
 
-test("seeding preserves current limits and publishing prices or enforcing limits is blocked", async () => {
+test("seeding preserves current limits, and limits can't be enforced", async () => {
   const stored = { "planLimits/free": { limits: { mapValue: { fields: { habits: { integerValue: "42" } } } } } };
   const { invoke, writes } = fixture({ stored });
   assert.equal((await invoke("seedPlanLimits")).status, 200);
   assert.equal(writes[0].update.fields.limits.mapValue.fields.habits.integerValue, "42");
-  assert.equal((await invoke("updatePlans", { priceMinor: 9900 })).status, 409);
-  assert.equal((await invoke("updatePlans", { enforced: true })).status, 409);
+  assert.equal((await invoke("updatePlans", { enforced: true, limits: PLANS.free.limits })).status, 409);
   assert.equal((await invoke("updatePlans", { limits: PLANS.free.limits })).status, 200);
+});
+
+test("a price needs the seller's details and Razorpay, and makes the matching plan once", async () => {
+  const seller = { legalName: "Asha Rao", address: "12 Lake Road, Pune", phone: "+91 98765 43210",
+    email: "asha@example.org", grievanceOfficer: "Asha Rao", auditedOn: "2026-01-01" };
+  const body = { priceMinor: 9900, seller, limits: PLANS.free.limits };
+  const made = [];
+  const pay = async (url, init) => { made.push([url, JSON.parse(init.body)]); return Response.json({ id: "plan_new" }); };
+  assert.equal((await fixture().invoke("updatePlans", body)).status, 409);
+  const { invoke, writes } = fixture({ env, pay });
+  assert.equal((await invoke("updatePlans", { ...body, seller: { ...seller, address: "" } })).status, 409);
+  assert.equal((await invoke("updatePlans", { ...body, priceMinor: 99 })).status, 400);
+  assert.equal(made.length + writes.length, 0);
+  assert.deepEqual(await (await invoke("updatePlans", body)).json(), { ok: true, testMode: true });
+  assert.equal(made[0][0], "https://api.razorpay.com/v1/plans");
+  assert.equal(made[0][1].item.amount, 9900);
+  const { fields } = writes.find(write => write.update.name.endsWith("planLimits/pro")).update;
+  assert.equal(fields.priceMinor.integerValue, "9900");
+  assert.equal(fields.razorpayPlanId.stringValue, "plan_new");
+  assert.equal((await fixture({ env, pay: assert.fail, stored: { "planLimits/pro": fields } }).invoke("updatePlans", body)).status, 200);
+  const down = fixture({ env, pay: async () => new Response(null, { status: 500 }) });
+  assert.equal((await down.invoke("updatePlans", body)).status, 503);
+  assert.equal(down.writes.length, 0);
 });
