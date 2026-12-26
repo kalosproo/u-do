@@ -30,17 +30,6 @@
     }
   ],
   "headers": [
-    { "source": "/api/getCalendarFeedUrl", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getCalendarFeedUrl" },
-    { "source": "/api/calendarFeed", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/calendarFeed" },
-    { "source": "/api/deleteMyAccount", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/deleteMyAccount" },
-    { "source": "/api/signOutEverywhere", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/signOutEverywhere" },
-    { "source": "/api/sendTestPush", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/sendTestPush" },
-    { "source": "/api/syncUsage", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/syncUsage" },
-    { "source": "/api/sendAccountEmail", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/sendAccountEmail" },
-    { "source": "/api/emailUnsubscribe", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/emailUnsubscribe" },
-    { "source": "/api/createProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/createProSubscription" },
-    { "source": "/api/cancelProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/cancelProSubscription" },
-    { "source": "/api/razorpayWebhook", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/razorpayWebhook" },
     {
       "source": "/(.*)",
       "headers": [
