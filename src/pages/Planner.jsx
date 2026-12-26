@@ -603,7 +603,20 @@ function Planner() {
       </section>
 
       {autoPlanOpen ? (
-        <PlannerSheet title="Auto-plan your week" onClose={closeAutoPlanner}>
+        <PlannerSheet
+          title="Auto-plan your week"
+          onClose={closeAutoPlanner}
+          actions={
+            !autoPlanLoading && autoPlanItems.length ? (
+              <>
+                <button type="button" className="btn" onClick={closeAutoPlanner} disabled={autoPlanApplying}>Cancel</button>
+                <button type="button" className="btn btn-primary" onClick={applyAutoPlan} disabled={autoPlanApplying}>
+                  {autoPlanApplying ? "Adding…" : `Add ${autoPlanItems.length} to planner`}
+                </button>
+              </>
+            ) : null
+          }
+        >
           {autoPlanLoading ? (
             <div className="autoplan-wait" role="status">
               <p>Reading your tasks and the week so far</p>
@@ -635,14 +648,6 @@ function Planner() {
                 </ul>
               ) : !autoPlanStatus && !autoPlanSummary ? (
                 <p className="autoplan-muted">Nothing new to schedule right now.</p>
-              ) : null}
-              {autoPlanItems.length ? (
-                <div className="autoplan-actions">
-                  <button type="button" className="btn" onClick={closeAutoPlanner} disabled={autoPlanApplying}>Cancel</button>
-                  <button type="button" className="btn btn-primary" onClick={applyAutoPlan} disabled={autoPlanApplying}>
-                    {autoPlanApplying ? "Adding…" : `Add ${autoPlanItems.length} to planner`}
-                  </button>
-                </div>
               ) : null}
             </>
           )}

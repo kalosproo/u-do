@@ -145,9 +145,10 @@ input.planner-input { flex: 1 1 100%; min-width: 0; min-height: 40px; padding: 0
    rows (when, what, remove), same actions pinned to the foot.
    ========================================================================= */
 .autoplan-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: var(--s-4); background: var(--overlay); }
-.autoplan-popup { --edge: 26px; display: flex; flex-direction: column; gap: var(--s-5); width: 100%; max-width: 520px; max-height: min(88dvh, 740px); padding: 0 var(--edge); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
-.autoplan-popup > :last-child { margin-bottom: var(--edge); }
-.autoplan-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -10px -6px 0; padding: 18px 0 8px; background: var(--surface); }
+.autoplan-popup { --edge: 26px; display: flex; flex-direction: column; gap: 0; width: 100%; max-width: 520px; max-height: min(88dvh, 740px); padding: 0; overflow: hidden; border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-lg); }
+.autoplan-popup > :last-child { padding-bottom: var(--edge); }
+.autoplan-header { display: flex; align-items: center; justify-content: space-between; padding: 18px calc(var(--edge) - 10px) 8px var(--edge); }
+.autoplan-body { display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; padding: 6px var(--edge) var(--s-3); overflow-y: auto; overscroll-behavior: contain; }
 .autoplan-popup h3 { margin-bottom: 2px; font-size: 15px; }
 .autoplan-popup textarea { min-height: 120px; }
 .autoplan-muted { font-size: 14px; color: var(--text-muted); }
@@ -164,8 +165,7 @@ input.planner-input { flex: 1 1 100%; min-width: 0; min-height: 40px; padding: 0
 .autoplan-check { display: flex; justify-content: flex-start; gap: var(--s-3); width: auto; height: auto; min-height: 40px; font-size: 14px; }
 .autoplan-form { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-3); }
 .autoplan-form .is-wide { grid-column: 1 / -1; }
-.autoplan-actions { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s-2); margin-top: calc(-1 * var(--s-2)); padding: var(--s-3) 0 var(--edge); background: var(--surface); }
-.autoplan-popup > .autoplan-actions:last-child { margin-bottom: 0; }
+.autoplan-actions { display: grid; grid-template-columns: auto 1fr; gap: var(--s-2); padding: var(--s-3) var(--edge) 0; }
 
 /* Waiting on the AI: the week's line again, with the marker travelling it. */
 .autoplan-wait { display: grid; gap: var(--s-5); padding: var(--s-2) 7px var(--s-3) 0; color: var(--text-muted); }
@@ -176,6 +176,5 @@ input.planner-input { flex: 1 1 100%; min-width: 0; min-height: 40px; padding: 0
 @media (max-width: 640px) {
   .autoplan-overlay { place-items: end stretch; padding: 0; }
   .autoplan-popup { --edge: 20px; max-width: none; max-height: 90dvh; border-radius: var(--r-lg) var(--r-lg) 0 0; }
-  .autoplan-popup > :last-child { margin-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
-  .autoplan-actions { padding-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
+  .autoplan-popup > :last-child { padding-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); }
 }

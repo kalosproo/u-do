@@ -69,7 +69,20 @@ function RevisionPlanner({ onClose, onAdded }) {
   };
 
   return (
-    <PlannerSheet title="Plan revision" onClose={onClose}>
+    <PlannerSheet
+      title="Plan revision"
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" onClick={add} disabled={busy || !plan.items.length}>
+            {busy ? "Adding…" : plan.items.length ? `Add ${plan.items.length} to planner` : "Add to planner"}
+          </button>
+        </>
+      }
+    >
       <label className="field">
         <span>Exam</span>
         {exams === null ? (
@@ -125,15 +138,6 @@ function RevisionPlanner({ onClose, onAdded }) {
       ) : null}
 
       {status ? <p className="autoplan-status" role="alert">{status}</p> : null}
-
-      <div className="autoplan-actions">
-        <button type="button" className="btn" onClick={onClose} disabled={busy}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-primary" onClick={add} disabled={busy || !plan.items.length}>
-          {busy ? "Adding…" : plan.items.length ? `Add ${plan.items.length} to planner` : "Add to planner"}
-        </button>
-      </div>
     </PlannerSheet>
   );
 }
