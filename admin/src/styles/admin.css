@@ -70,7 +70,7 @@
 .user-row-meta { font-size: var(--t-sm); color: var(--text-muted); }
 .user-row-tags { display: flex; align-items: center; gap: var(--s-2); flex-shrink: 0; }
 /* The account stays beside a long list, and scrolls on its own. */
-@media (min-width: 981px) { .split > .account { position: sticky; top: var(--s-6); max-height: calc(100dvh - 165px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; } }
+@media (min-width: 981px) { .split > .account { position: sticky; top: var(--s-6); max-height: calc(100dvh - 165px); overflow-y: auto; } }
 
 .facts { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .facts > .wide { grid-column: 1 / -1; }
