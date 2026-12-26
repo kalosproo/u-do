@@ -264,8 +264,8 @@ function UserDirectory() {
           </header>
 
           <div>
-            {visible.length === 0 && !loading ? (
-              <p className="empty">No accounts here.</p>
+            {visible.length === 0 && !loading && (searched || !error) ? (
+              <p className="empty">{searched ? "No accounts here." : "Nobody here yet. People appear the next time they open U.Do. To add everyone now, an owner can run Backfill billing in Settings."}</p>
             ) : (
               visible.map((row) => (
                 <button

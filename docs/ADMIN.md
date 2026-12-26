@@ -76,7 +76,29 @@ Account → **Account API Tokens**, limited to `udo-admin-api` with the Editor r
 3. Sign in again with the new code. Do this straight after getting the role: until then,
    whoever knows the password could set up their own phone.
 
-The code belongs to the whole account, so the U.Do app asks for it at login too.
+The code belongs to the whole account, so the U.Do app asks for it at login too. Use a
+separate admin account to avoid that.
+
+## A separate admin account
+
+`name+admin@gmail.com` is a new account to Firebase, but its mail still arrives in
+`name@gmail.com`. Only this one gets the admin role and the code. One admin at a time,
+and in this order, so nobody is locked out:
+
+1. In a private window, sign up on U.Do as `name+admin@gmail.com` with a new password,
+   and open the link in the confirmation email.
+2. `node scripts/bootstrap-admin.mjs name+admin@gmail.com` (add `--role=admin` if they
+   aren't an owner).
+3. Sign in to the admin site as `name+admin@gmail.com`, set up the authenticator, sign in
+   again and check that Users and Settings open.
+4. Only then take the role and the code off the everyday account:
+
+   ```sh
+   node scripts/bootstrap-admin.mjs name@gmail.com --revoke
+   node scripts/admin-2fa.mjs reset name@gmail.com
+   ```
+
+5. Sign in to U.Do as `name@gmail.com`: no code. The admin site now refuses that address.
 
 ## Lost phone
 
