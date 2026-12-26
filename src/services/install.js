@@ -11,7 +11,7 @@ import { IN_APP } from "../app/inApp";
  */
 
 // shortcut: names one GitHub release, change it once a newer one is published.
-export const APK_VERSION = "1.2";
+export const APK_VERSION = "1.1";
 export const APK_URL = `https://github.com/kalosproo/u-do/releases/download/v${APK_VERSION}/U.Do-${APK_VERSION}.apk`;
 
 const DISMISS_KEY = "u_do_install_dismissed";
