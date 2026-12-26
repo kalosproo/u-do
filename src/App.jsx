@@ -55,12 +55,23 @@ import CoachMarks from "./components/CoachMarks";
 /** Fetches a page's code the moment someone reaches for its link. */
 const preload = (path) => pages[path]?.().catch(() => {});
 
+// This page's code downloads while Firebase restores the session, not after it.
+// "/" waits: it is Home or the landing page, and only the session says which.
+if (window.location.pathname !== "/") preload(window.location.pathname);
+
 /** The signed-in chrome. Login sits outside it, on its own full-page canvas. */
 function AppLayout() {
   const { user } = useAuth();
   const { adsEnabled: showAds } = usePlan();
   const { pathname } = useLocation();
   const arrival = useNavigationType();
+
+  // Once this page has settled, fetch the others so the first tap doesn't wait.
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    const timer = setTimeout(() => Object.keys(pages).forEach(preload), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // A new page starts at its top; Back returns to where it was.
   useLayoutEffect(() => {
@@ -100,7 +111,7 @@ function AppRoutes() {
   const { user } = useAuth();
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<span className="route-wait" />}>
       <Routes>
       {/* Already signed in? The login form has nothing to offer. */}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />

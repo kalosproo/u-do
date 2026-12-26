@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FiChevronDown, FiPlus, FiRepeat, FiTrash2, FiX } from "react-icons/fi";
 import { useAuth } from "../hooks/useAuth";
@@ -75,13 +75,16 @@ function formatDueTime(value) {
   return at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+// One formatter for the whole list: making a new one per row is slow.
+const DUE_DATE = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
+
 function formatDueDate(value) {
   if (!value) return "";
 
   const parsed = fromDateKey(value);
   if (Number.isNaN(parsed.getTime())) return value;
 
-  return parsed.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  return DUE_DATE.format(parsed);
 }
 
 /** The check: its edge fills as the steps get done, then the tick closes it. */
@@ -123,7 +126,9 @@ function Tasks() {
   const requireUser = useAuthGuard();
 
   const [tasks, setTasks] = useState([]);
-  const [title, setTitle] = useState("");
+  // The field keeps its own text, so a keystroke doesn't redraw the whole list.
+  const titleRef = useRef(null);
+  const [hasTitle, setHasTitle] = useState(false);
   const [dueDate, setDueDate] = useState("");
   const [dueTime, setDueTime] = useState("");
   const [priority, setPriority] = useState("medium");
@@ -175,11 +180,13 @@ function Tasks() {
 
   const addTask = async () => {
     const currentUser = requireUser();
-    if (!currentUser || !title.trim()) return;
+    const title = titleRef.current.value.trim();
+    if (!currentUser || !title) return;
 
     try {
-      const created = await createTask(currentUser.uid, { title: title.trim(), dueDate, dueTime, priority, repeat });
-      setTitle("");
+      const created = await createTask(currentUser.uid, { title, dueDate, dueTime, priority, repeat });
+      if (titleRef.current) titleRef.current.value = "";
+      setHasTitle(false);
       setDueDate("");
       setDueTime("");
       setPriority("medium");
@@ -340,7 +347,7 @@ function Tasks() {
   };
 
   const unread = Boolean(user) && !loaded;
-  const drafting = Boolean(title || dueDate || dueTime || priority !== "medium" || repeat.kind !== "none");
+  const drafting = Boolean(hasTitle || dueDate || dueTime || priority !== "medium" || repeat.kind !== "none");
   const draftGroup = groupOf({ dueDate });
 
   const renderTask = (task, group) => {
@@ -521,8 +528,8 @@ function Tasks() {
             <input
               placeholder="What needs doing?"
               aria-label="What needs doing?"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              ref={titleRef}
+              onChange={(e) => setHasTitle(Boolean(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key === "Enter") addTask();
               }}
