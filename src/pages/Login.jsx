@@ -45,6 +45,15 @@ const validate = (email, password) => {
 /** Firebase error codes are not for reading aloud. */
 const describeAuthError = (error) => {
   switch (error?.code) {
+    case "auth/popup-blocked":
+    case "auth/operation-not-supported-in-this-environment":
+      return "Google sign-in couldn't open a popup. Open U.Do in your regular browser, allow popups for this site, and try again.";
+    case "auth/unauthorized-domain":
+    case "auth/operation-not-allowed":
+      return "Google sign-in is unavailable on this site. Use your email and password or reset your password.";
+    case "auth/account-exists-with-different-credential":
+    case "auth/credential-already-in-use":
+      return "This email already uses another sign-in method. Use your existing email and password or reset your password.";
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
