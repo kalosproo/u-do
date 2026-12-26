@@ -69,9 +69,12 @@ function PlanCard() {
     }
   };
 
+  // The paid month is over and the renewal hasn't come through yet.
+  const overdue = isPro && sub?.periodEnd < new Date();
+
   const cancel = async () => {
-    const until = dateLabel(sub?.periodEnd);
-    if (!window.confirm(`Cancel Pro? You keep it${until ? ` until ${until}` : " until the end of this period"}, then move to Free.`)) return;
+    const until = dateLabel(sub?.periodEnd) || "the end of this period";
+    if (!window.confirm(overdue ? "Cancel Pro? Your latest payment hasn't come through, so it ends now." : `Cancel Pro? You keep it until ${until}, then move to Free.`)) return;
     setBusy("cancel");
     try {
       await cancelPro();
@@ -86,6 +89,7 @@ function PlanCard() {
   let summary;
   if (plan.givenUntil) summary = `Pro until ${dateLabel(plan.givenUntil)}, on us.`;
   else if (isPro && sub?.cancelAtPeriodEnd) summary = `Pro until ${dateLabel(sub.periodEnd) || "the end of this period"}, then Free.`;
+  else if (overdue) summary = "Pro. Waiting for your latest payment.";
   else if (isPro) summary = sub?.periodEnd ? `Pro. Renews ${dateLabel(sub.periodEnd)}.` : "Pro.";
   else if (sub?.status === "halted") summary = "Free. Your last Pro payment didn't go through.";
   else summary = "Free.";

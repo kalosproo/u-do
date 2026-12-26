@@ -3,7 +3,8 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { db } from "../firebaseAdmin.js";
-import { cancelAtPeriodEnd, cancelSubscriptionNow, KEY_ID, KEY_SECRET } from "../billing/razorpay.js";
+import { cancelAllNow, cancelAtPeriodEnd, KEY_ID, KEY_SECRET } from "../billing/razorpay.js";
+import { RESEND_API_KEY } from "../email/send.js";
 import { ADMIN_ROLES, requireAdmin } from "./guard.js";
 import { writeAuditLog } from "./audit.js";
 
@@ -18,9 +19,8 @@ const targetOf = async (request) => {
   if (!uid) throw new HttpsError("invalid-argument", "uid is required.");
 
   const ref = db.collection("billing").doc(uid);
-  const billing = (await ref.get()).data();
-  if (!billing) throw new HttpsError("not-found", "No billing record for that account. Run Backfill billing in Settings first.");
-  return { admin, uid, ref, billing };
+  if (!(await ref.get()).exists) throw new HttpsError("not-found", "No billing record for that account. Run Backfill billing in Settings first.");
+  return { admin, uid, ref };
 };
 
 const GRANT_MONTHS = [0, 1, 3, 12];
@@ -45,7 +45,7 @@ export const setUserPlan = onCall(async (request) => {
 });
 
 /** Stops the next charge. They keep Pro for the time they have paid for. */
-export const cancelUserSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
+export const cancelUserSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET, RESEND_API_KEY] }, async (request) => {
   const { admin, uid } = await targetOf(request);
   await cancelAtPeriodEnd(uid);
   await writeAuditLog(db, { admin, action: "subscription.cancel", targetUid: uid });
@@ -59,7 +59,7 @@ export const cancelUserSubscription = onCall({ secrets: [KEY_ID, KEY_SECRET] }, 
  * being charged, and if Razorpay can't be reached the block doesn't happen.
  */
 export const setUserDisabled = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (request) => {
-  const { admin, uid, ref, billing } = await targetOf(request);
+  const { admin, uid, ref } = await targetOf(request);
   const disabled = request.data.disabled === true;
 
   if (uid === admin.uid) throw new HttpsError("failed-precondition", "You can't block your own account.");
@@ -72,7 +72,7 @@ export const setUserDisabled = onCall({ secrets: [KEY_ID, KEY_SECRET] }, async (
   }
 
   if (disabled) {
-    await cancelSubscriptionNow(billing).catch(() => {
+    await cancelAllNow(uid).catch(() => {
       throw new HttpsError("unavailable", "Couldn't cancel their subscription, so the account wasn't blocked. Try again in a moment.");
     });
   }

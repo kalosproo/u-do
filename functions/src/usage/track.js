@@ -6,6 +6,8 @@ import { db } from "../firebaseAdmin.js";
 import { DEFAULT_USAGE, PLAN_IDS } from "../schema/plans.js";
 import { COUNTER_FOR, eventTypeFor, monthKeyFor, monthRange } from "./counters.js";
 import { logServerError } from "../errors/report.js";
+import { composeWelcome } from "../email/accountCore.js";
+import { notify, RESEND_API_KEY } from "../email/send.js";
 
 /**
  * Keeps the numbers the admin console shows real.
@@ -146,13 +148,13 @@ export const onFriendsChanged = onDocumentWritten(
  * function, which needs Identity Platform and can stop a signup if it fails;
  * this one runs after the account exists and cannot.
  */
-export const onUserCreated = functionsV1.auth.user().onCreate(async (user) => {
+export const onUserCreated = functionsV1.runWith({ secrets: [RESEND_API_KEY] }).auth.user().onCreate(async (user) => {
   const billing = db.collection("billing").doc(user.uid);
 
   try {
-    await db.runTransaction(async (transaction) => {
+    const isNew = await db.runTransaction(async (transaction) => {
       const existing = await transaction.get(billing);
-      if (existing.exists) return;
+      if (existing.exists) return false;
 
       const createdAt = user.metadata?.creationTime
         ? Timestamp.fromDate(new Date(user.metadata.creationTime))
@@ -184,9 +186,14 @@ export const onUserCreated = functionsV1.auth.user().onCreate(async (user) => {
         },
         { merge: true },
       );
+      return true;
     });
 
     await recordActivity("signup", user.uid);
+
+    // Google has already confirmed its addresses. Anyone else is welcomed by the
+    // confirm email instead, so a stranger's address typed in here gets no extra.
+    if (isNew && user.emailVerified) await notify(user.email, composeWelcome(user.displayName));
   } catch (error) {
     console.error("onUserCreated failed", { uid: user.uid, error });
     await logServerError("onUserCreated", error);

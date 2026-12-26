@@ -37,13 +37,14 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import QuickCapture from "./components/QuickCapture";
 import UdoBackground from "./components/UdoBackground";
+import Drift from "./components/Drift";
 import CommandPalette from "./components/CommandPalette";
+import AndroidPop from "./components/AndroidPop";
 import ConsentGate from "./components/ConsentGate";
 import OfflineNotice from "./components/OfflineNotice";
 import LimitNotice from "./components/LimitNotice";
 import WelcomeTour from "./components/WelcomeTour";
 import FocusScreen from "./components/focus/FocusScreen";
-import FocusPill from "./components/focus/FocusPill";
 import VerifyEmailBanner from "./components/VerifyEmailBanner";
 import AdSlot from "./components/AdSlot";
 import IndexingPolicy from "./components/IndexingPolicy";
@@ -54,12 +55,23 @@ import CoachMarks from "./components/CoachMarks";
 /** Fetches a page's code the moment someone reaches for its link. */
 const preload = (path) => pages[path]?.().catch(() => {});
 
+// This page's code downloads while Firebase restores the session, not after it.
+// "/" waits: it is Home or the landing page, and only the session says which.
+if (window.location.pathname !== "/") preload(window.location.pathname);
+
 /** The signed-in chrome. Login sits outside it, on its own full-page canvas. */
 function AppLayout() {
   const { user } = useAuth();
   const { adsEnabled: showAds } = usePlan();
   const { pathname } = useLocation();
   const arrival = useNavigationType();
+
+  // Once this page has settled, fetch the others so the first tap doesn't wait.
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    const timer = setTimeout(() => Object.keys(pages).forEach(preload), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // A new page starts at its top; Back returns to where it was.
   useLayoutEffect(() => {
@@ -99,7 +111,7 @@ function AppRoutes() {
   const { user } = useAuth();
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<span className="route-wait" />}>
       <Routes>
       {/* Already signed in? The login form has nothing to offer. */}
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
@@ -184,7 +196,7 @@ function App() {
     <>
       {/* Mounted once, outside the routes and there from the first paint, so
           nothing restarts it or leaves a second one behind. */}
-      <UdoBackground />
+      <UdoBackground><Drift /></UdoBackground>
 
       {/* Hold the whole app until Firebase has restored any existing session,
           otherwise a protected route redirects a signed-in user on every
@@ -207,10 +219,10 @@ function App() {
             <AppRoutes />
           </div>
 
-          {/* The focus timer follows the person around the app: full screen or
-              the small pill. */}
-          <FocusPill />
+          {/* The full-screen focus timer, over whichever page started it. */}
           <FocusScreen />
+
+          {IN_APP ? null : <AndroidPop />}
 
           {/* Before the consent prompt, so the prompt renders above it. */}
           <WelcomeTour />

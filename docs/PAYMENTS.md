@@ -16,9 +16,16 @@ a checkout — nothing can be charged by accident.
    writes `subscriptions/{id}`, `billing/{uid}` and `payments/{id}`.
    **Only the webhook makes an account Pro** — never the browser.
 4. Profile → **Cancel Pro** calls `cancelProSubscription`: Pro until the end
-   of the paid period, then Free.
-5. Deleting an account cancels a live subscription immediately, before any
+   of the paid period, then Free. The same goes for someone who cancels from
+   their bank or UPI app. While a failed renewal is being retried, cancelling
+   ends Pro at once, so the retry can't charge them.
+5. Deleting an account cancels every subscription it has immediately, before any
    data is deleted. If Razorpay can't be reached, the deletion doesn't start.
+
+Once a day `checkOverduePro` asks Razorpay about anyone on Pro whose paid time
+ended more than four days ago, in case a webhook never arrived. A payment from a
+deleted account, or two subscriptions charging one account, shows up in the
+admin console under Errors: check those for a refund.
 
 Each webhook event id is recorded once in `webhookEvents` (type and outcome
 only, never the payload), so Razorpay's retries are never applied twice.
@@ -32,9 +39,9 @@ Do the list in [LEGAL.md](LEGAL.md) first.
    `https://<region>-<project>.cloudfunctions.net/razorpayWebhook`
    (the URL `firebase deploy` prints), with a long random secret
    (at least 16 characters) and these events:
-   `subscription.activated`, `subscription.charged`, `subscription.halted`,
-   `subscription.cancelled`, `subscription.completed`, `payment.failed`,
-   `payment.captured`.
+   `subscription.activated`, `subscription.charged`, `subscription.pending`,
+   `subscription.halted`, `subscription.cancelled`, `subscription.completed`,
+   `payment.failed`, `payment.captured`, `refund.processed`.
 3. Store the three secrets — they live in Secret Manager, never in the repo
    or the app:
 
@@ -44,7 +51,7 @@ Do the list in [LEGAL.md](LEGAL.md) first.
    firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET
    ```
 
-4. `firebase deploy --only firestore:rules,functions`
+4. `firebase deploy --only firestore,functions`
 5. **Admin console → Plans**: fill in who sells Pro, type the price and save. Both
    show on the public `/pricing` page, and the price is refused until the seller
    details are complete. The server creates the

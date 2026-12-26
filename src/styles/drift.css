@@ -1,0 +1,45 @@
+/* The tiles that float up behind the app (components/Drift.jsx). Only place and
+   opacity move, and both belong to the graphics chip. */
+.drift { position: absolute; inset: 0; container-type: inline-size; color: var(--text); }
+.drift-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  overflow: visible;
+  opacity: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: drift-up var(--trip) linear var(--from) infinite;
+}
+.drift-sheet { fill: var(--sky-low); }
+.drift-day { fill: currentColor; stroke: none; opacity: 0.25; }
+.drift-draw { stroke-dasharray: 1 2; stroke-dashoffset: 1.01; }
+.drift-hour, .drift-minute { transform-origin: 75px 75px; }
+.drift-hour { transform: rotate(60deg); }
+/* Gone before it reaches the page's title. */
+@keyframes drift-up {
+  from { transform: translate3d(calc(var(--x) - 50%), 102vh, 0) rotate(var(--tilt)); opacity: var(--ink); }
+  60% { opacity: var(--ink); }
+  82% { opacity: 0; }
+  to { transform: translate3d(calc(var(--x) - 50%), -110%, 0) rotate(calc(var(--tilt) * -1)); opacity: 0; }
+}
+
+@media (max-width: 700px) {
+  .drift-tile { width: calc(var(--w) * 0.74); }
+  .drift-tile:nth-child(n + 7) { display: none; }
+}
+/* Glass re-blurs whatever moves behind it, which a phone can't spare. */
+@media (max-width: 1024px) { :root[data-glass] .drift-tile { animation-play-state: paused; } }
+/* Less motion: just the hills. */
+@media (prefers-reduced-motion: reduce) { .drift { display: none; } }
+/* Never behind the menu or the welcome page's paragraph: both are words set
+   straight on the view. */
+@media (min-width: 1025px) { .view:has(~ .app-layer .sidebar) .drift { left: var(--sidebar-w); } }
+.view:has(~ .app-layer .landing) .drift { left: 54%; }
+@media (max-width: 700px) { .view:has(~ .app-layer .landing) .drift { top: 46%; left: 0; } }
+/* The focus timer has the screen to itself. */
+.view:has(~ .app-layer .focus-page) .drift { display: none; }

@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 
 import CodeInput from "../components/CodeInput.jsx";
+import Gate from "../components/Gate.jsx";
 import { auth } from "../services/firebase.js";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
 import { signInError } from "../utils/format.js";
@@ -33,9 +34,14 @@ export default function SignIn() {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
-  if (status === "ready" || status === "setup") return <Navigate to="/" replace />;
+  // Signed in, whatever came of it: the console, the set-up, or why it said no.
+  if (["ready", "setup", "denied"].includes(status)) return <Navigate to="/" replace />;
+
+  // The code is accepted a moment before the role is known; it can't be sent twice.
+  const waiting = busy || status === "loading";
 
   const run = async (work) => {
+    if (waiting) return;
     setBusy(true);
     setError("");
     setNote("");
@@ -57,8 +63,9 @@ export default function SignIn() {
 
   const submitCode = (event) => {
     event.preventDefault();
-    const code = new FormData(event.currentTarget).get("code");
-    run(() => resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(resolver.hints[0].uid, code)));
+    const { code } = event.currentTarget.elements;
+    // A refused code stays selected, so the next one types over it.
+    run(() => resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(resolver.hints[0].uid, code.value))).then(() => { code.focus(); code.select(); });
   };
 
   // Also how an account made with Google gets its first password.
@@ -69,42 +76,36 @@ export default function SignIn() {
     });
 
   return (
-    <div className="gate">
-      <form className="gate-card" onSubmit={resolver ? submitCode : submitPassword}>
-        <h1>U.Do operations</h1>
-        <p>{resolver ? "Open Google Authenticator and type the code for U.Do admin." : "Authorized admin accounts only."}</p>
+    <Gate title={resolver ? "Now the code from your phone." : "U.Do admin."} onSubmit={resolver ? submitCode : submitPassword}>
+      <p className="login-intro">{resolver ? "Open Google Authenticator and type the code for U.Do admin." : "Only for the people who run U.Do."}</p>
 
-        {error ? <p className="notice" role="alert">{error}</p> : null}
-        {note ? <p role="status">{note}</p> : null}
-
-        {resolver ? (
-          <CodeInput key="code" />
-        ) : (
-          <>
-            <label>
-              Email
-              <input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label>
-              Password
+      {resolver ? (
+        <CodeInput key="code" />
+      ) : (
+        <>
+          <label className="field">
+            <span>Email</span>
+            <input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <div className="login-password">
+            <label className="field">
+              <span>Password</span>
               <input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
             </label>
-          </>
-        )}
+            <button type="button" className="login-link" disabled={busy || !email} onClick={reset}>Set or reset password</button>
+          </div>
+        </>
+      )}
 
-        <button type="submit" className="button" disabled={busy}>
-          {busy ? "Checking…" : resolver ? "Sign in" : "Continue"}
-        </button>
-        {resolver ? (
-          <button type="button" className="button" data-variant="quiet" onClick={() => { setResolver(null); setError(""); }}>
-            Start again
-          </button>
-        ) : (
-          <button type="button" className="button" data-variant="quiet" disabled={busy || !email} onClick={reset}>
-            Set or reset password
-          </button>
-        )}
-      </form>
-    </div>
+      {error ? <p className="page-error" role="alert">{error}</p> : null}
+      {note ? <p className="login-note" role="status">{note}</p> : null}
+
+      <button type="submit" className="btn btn-primary login-submit" aria-disabled={waiting}>
+        {waiting && email ? "Checking…" : resolver ? "Sign in" : "Continue"}
+      </button>
+      {resolver ? (
+        <button type="button" className="login-link" disabled={waiting} onClick={() => { setResolver(null); setError(""); }}>Start again</button>
+      ) : null}
+    </Gate>
   );
 }

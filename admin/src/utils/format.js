@@ -21,9 +21,9 @@ export const timeAgo = (value) => {
 
   const seconds = Math.round((Date.now() - millis) / 1000);
   if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
-  return `${Math.floor(seconds / 86400)}d`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
 };
 
 const DATE = new Intl.DateTimeFormat("en-IN", {
@@ -47,6 +47,12 @@ export const formatMoney = (value) => {
 };
 
 export const shortId = (uid) => (uid ? `${uid.slice(0, 6)}…` : "unknown");
+
+/** "task_created" and "plan.grant", as something to read. */
+export const words = (key) => {
+  const text = String(key ?? "").replace(/[._]/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 /** A callable's HttpsError, reduced to the sentence worth showing. */
 /** Firebase's sign-in codes, in words. */

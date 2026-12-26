@@ -37,9 +37,7 @@ export default function Usage() {
       <div className="page-head">
         <div>
           <h1>Usage</h1>
-          <p className="page-note">
-            The {TOP} heaviest accounts for one counter, kept live by the server. Counts only — never what anyone wrote.
-          </p>
+          <p className="page-sub">The {TOP} accounts using the most. Counts only, never what anyone wrote.</p>
         </div>
         <div className="head-tools">
           <ConnectionBadge state={top.status} />
@@ -51,19 +49,16 @@ export default function Usage() {
         </div>
       </div>
 
-      {top.error ? <p className="notice">{describe(top.error)}</p> : null}
+      {top.error ? <p className="page-error">{describe(top.error)}</p> : null}
 
       <section className="panel">
         <header className="panel-head">
-          <h2>{spec.label}</h2>
+          <h2 className="panel-title">{spec.label}</h2>
           <span className="panel-count">{rows.length}</span>
         </header>
-        <div className="panel-body">
+        <div>
           {rows.length === 0 && top.status !== "loading" && !top.error ? (
-            <div className="empty">
-              <strong>Nothing counted yet</strong>
-              Counters fill in as people use the app, once the usage functions are deployed and the backfill has run.
-            </div>
+            <p className="empty">Nothing counted yet.</p>
           ) : (
             rows.map((entry) => (
               <div className="row" key={entry.id}>

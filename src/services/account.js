@@ -9,6 +9,7 @@ import {
 } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 
+import { sendAccountEmail } from "./accountEmail";
 import { auth, functions, googleProvider } from "./firebase";
 
 /**
@@ -116,6 +117,7 @@ export const deleteAccount = async () => {
  * Firebase's own confirmation page rather than failing the reset.
  */
 export const sendPasswordReset = async (email) => {
+  if (await sendAccountEmail("reset", email)) return;
   try {
     await sendPasswordResetEmail(auth, email, { url: `${window.location.origin}/login` });
   } catch (error) {

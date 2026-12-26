@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from "react";
+import { FiDownload } from "react-icons/fi";
 import { IN_APP } from "../app/inApp";
+import { APK_URL, APK_VERSION, isIOS } from "../services/install";
 import { useAuth } from "../hooks/useAuth";
 import { useAuthGuard } from "../hooks/useAuthGuard";
 import { useFocus } from "../hooks/useFocus";
@@ -250,6 +252,16 @@ function Profile() {
           </Group>
 
           <Group id="devices" title="App and devices">
+            {IN_APP || isIOS() ? null : (
+              <SettingRow
+                label={`Android app ${APK_VERSION}`}
+                help="Reminders pop up on time, even with U.Do closed. Download it on your phone, then open the file."
+              >
+                <a className="btn" href={APK_URL}>
+                  <FiDownload /> Download APK
+                </a>
+              </SettingRow>
+            )}
             <InstallCard row />
             <CalendarSync />
           </Group>

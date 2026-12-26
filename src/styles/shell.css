@@ -141,6 +141,8 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-a
 
 /* ---- Small screens: a bar, and the nav as the sheet behind "More" -------- */
 @media (max-width: 1024px) {
+  /* Tabbing to a field never leaves it behind the bar. */
+  :root { scroll-padding-bottom: 90px; }
   :root { --dock: calc(80px + env(safe-area-inset-bottom)); }
   .main-content, :root[data-sidebar="collapsed"] .main-content { margin-left: 0; padding: var(--s-6) var(--s-6) calc(var(--dock) + var(--s-6)); }
 
@@ -382,7 +384,10 @@ kbd { min-width: 28px; padding: 4px 8px; border-radius: 7px; background: var(--s
 
 /* The real sun waits behind the hills, and comes up as the app opens. */
 .view-sun { transition: translate 1.5s var(--ease-out); }
-.view:has(+ .app-loading) .view-sun { translate: 0 70vh; }
+/* Each page puts them somewhere else, so they wait until the first one is here. */
+.view:is(:has(+ .app-loading), :has(~ .app-layer .route-wait)) .view-sun { translate: 0 70vh; }
+.drift { transition: opacity 0.8s var(--ease-out); }
+.view:is(:has(+ .app-loading), :has(~ .app-layer .route-wait)) .drift { opacity: 0; transition: none; }
 
 .sun-ridge { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; overflow: visible; }
 .sun-ridge circle { fill: var(--accent); stroke: none; transform: translateY(calc((1 - var(--rise)) * 40px)); transition: transform 0.9s var(--ease-out); }

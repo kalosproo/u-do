@@ -92,3 +92,25 @@ test("a non-integer amount is never stored as money", () => {
   const c = interpret({ event: "payment.captured", payload: { payment: { entity: { id: "p", status: "captured", amount: 99.5 } } } });
   assert.equal(c.payment.amountMinor, null);
 });
+
+test("each event earns the right email", () => {
+  const charged = (paid_count) => interpret(subEvent("subscription.charged", "active", { paid_count })).mail;
+  assert.equal(charged(1), "started");
+  assert.equal(charged(2), "renewed");
+  assert.equal(charged(undefined), "renewed"); // "payment received" is true either way
+  assert.equal(interpret(subEvent("subscription.activated", "active")).mail, null); // the first charge says it
+  assert.equal(interpret(subEvent("subscription.halted", "halted")).mail, "stopped");
+  assert.equal(interpret(subEvent("subscription.cancelled", "cancelled")).mail, "ended");
+});
+
+test("a renewal still being retried takes nothing away", () => {
+  const c = interpret(subEvent("subscription.pending", "pending"));
+  assert.equal(c.billing, null);
+  assert.equal(c.mail, "retrying");
+});
+
+test("a refund names its payment, even when Razorpay leaves the payment out", () => {
+  const c = interpret({ event: "refund.processed", payload: { refund: { entity: { id: "rfnd_1", payment_id: "pay_1", amount: 5000, currency: "INR" } } } });
+  assert.deepEqual(c.refund, { amountMinor: 5000, currency: "INR", paymentId: "pay_1" });
+  assert.equal(c.payment, null);
+});

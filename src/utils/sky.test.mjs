@@ -18,8 +18,8 @@ test("the sun crosses by day, the moon by night, and both stay in the sky", () =
   }
 });
 
-test("index.html picks the same light or dark for Glass as the sky does", () => {
-  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+for (const page of ["index.html", "admin/index.html"]) test(`${page} picks the same light or dark for Glass as the sky does`, () => {
+  const html = readFileSync(new URL(`../../${page}`, import.meta.url), "utf8");
   const script = html.match(/<script id="first-theme">([\s\S]*?)<\/script>/)[1];
   const first = (saved, now, palette = null) => {
     const root = { dataset: {}, toggleAttribute: (name, on) => { root[name] = on; } };

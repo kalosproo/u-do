@@ -1,15 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { APP_URL, escape, layout, row } from "./layout.js";
+
 /**
  * The daily summary email, as plain data: who it's for, what's due, and the
  * subject, HTML and text that say it. No network, so it can be tested.
  */
 
-export const APP_URL = "https://u-do-sigma.vercel.app";
 const SHOWN = 6;
-
-const escape = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** Unsubscribe links are signed per account, so nobody can unsubscribe someone else. */
 export const unsubscribeSignature = (uid, secret) =>
@@ -81,24 +79,28 @@ export const composeDigest = ({ name, tasks = [], habits = [], plans = [], dayKe
     unsubscribeUrl,
   ].join("\n");
 
+  // An empty ring in front of each line, like the list it came from.
   const block = ([title, items, render]) => {
     const { shown, more } = list(items, render);
-    return `
-      <tr><td style="padding:18px 0 6px;font:600 11px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.08em;color:#8a8a8a;text-transform:uppercase">${escape(title)}</td></tr>
-      ${shown.map((line) => `<tr><td style="padding:7px 0;border-top:1px solid #232323;font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2">${escape(line)}</td></tr>`).join("")}
-      ${more ? `<tr><td style="padding:6px 0;font:13px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#8a8a8a">and ${more} more</td></tr>` : ""}`;
+    return [
+      row(escape(title), "padding:26px 0 8px;font-size:13px;font-weight:600;color:#8f8f8f;"),
+      ...shown.map((line) => row(
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="32" valign="top" style="padding-top:3px"><div style="width:16px;height:16px;border:1.5px solid #6c6c6c;border-radius:50%"></div></td><td style="font:inherit;color:#f4f4f4">${escape(line)}</td></tr></table>`,
+        "padding:12px 0;border-top:1px solid #262626;"
+      )),
+      more ? row(`and ${more} more`, "padding:8px 0 0 32px;font-size:14px;color:#8f8f8f;") : "",
+    ].join("\n");
   };
 
-  const html = `<!doctype html><html><body style="margin:0;background:#000">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-  <tr><td style="font:700 18px/1 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2;padding-bottom:28px">U.Do</td></tr>
-  <tr><td style="font:700 26px/1.2 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2;letter-spacing:-.02em">${escape(greeting)}</td></tr>
-  <tr><td style="font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#9a9a9a;padding-top:6px">Here's what today holds.</td></tr>
-  ${sections.map(block).join("")}
-  <tr><td style="padding-top:28px"><a href="${APP_URL}/" style="display:inline-block;background:#f2f2f2;color:#000;text-decoration:none;font:600 15px/1 -apple-system,Segoe UI,Roboto,sans-serif;padding:14px 22px;border-radius:10px">Open U.Do</a></td></tr>
-  <tr><td style="padding-top:36px;font:12px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;color:#6f6f6f">You asked for this daily summary in U.Do. <a href="${escape(unsubscribeUrl)}" style="color:#9a9a9a">Stop these emails</a> or change the time in Profile → Reminders.</td></tr>
-</table></td></tr></table></body></html>`;
+  const html = layout({
+    art: "morning",
+    preview: subject,
+    title: greeting,
+    intro: "Here's what today holds.",
+    body: sections.map(block).join("\n"),
+    button: { label: "Open U.Do", url: `${APP_URL}/` },
+    footer: `You asked for this daily summary in U.Do. <a href="${escape(unsubscribeUrl)}" style="color:#bababa">Stop these emails</a> or change the time in Profile → Reminders and email.`,
+  });
 
   return { subject, text, html };
 };

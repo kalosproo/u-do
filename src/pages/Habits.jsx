@@ -238,11 +238,17 @@ function Habits() {
       celebrate();
     }
 
+    // Tick it on screen first so it feels immediate, then persist.
+    const showLogs = (logs) =>
+      setHabits((current) => current.map((item) => (item.id === habit.id ? { ...item, logs } : item)));
+    showLogs(nextLogs);
+
     try {
       await setHabitLogs(currentUser.uid, habit.id, nextLogs);
       setError("");
       loadHabits();
     } catch (toggleError) {
+      showLogs(habit.logs);
       setTickedId("");
       setError(toggleError?.message || "Couldn't save that. Check your connection.");
     }

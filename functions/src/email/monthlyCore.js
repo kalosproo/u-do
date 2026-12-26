@@ -1,12 +1,9 @@
-import { APP_URL } from "./emailCore.js";
+import { APP_URL, escape, factRows, layout } from "./layout.js";
 
 /**
  * The monthly report email, from plain data. The Firestore reads happen in
  * email.js; this only counts and writes, so it can be tested.
  */
-
-const escape = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const minutesLabel = (m) => {
   const total = Math.round(m || 0);
@@ -89,16 +86,15 @@ export const composeMonthly = ({ name, counts, label, unsubscribeUrl }) => {
     unsubscribeUrl,
   ].join("\n");
 
-  const html = `<!doctype html><html><body style="margin:0;background:#000">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-  <tr><td style="font:700 18px/1 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2;padding-bottom:28px">U.Do</td></tr>
-  <tr><td style="font:600 11px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.08em;color:#8a8a8a;text-transform:uppercase">Monthly report</td></tr>
-  <tr><td style="font:700 26px/1.2 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2;letter-spacing:-.02em;padding:6px 0 18px">Your ${escape(label)}.</td></tr>
-  ${rows.map(([k, v]) => `<tr><td style="padding:12px 0;border-top:1px solid #232323"><div style="font:12px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#8a8a8a">${escape(k)}</div><div style="font:600 18px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;color:#f2f2f2">${escape(v)}</div></td></tr>`).join("")}
-  <tr><td style="padding-top:28px"><a href="${APP_URL}/" style="display:inline-block;background:#f2f2f2;color:#000;text-decoration:none;font:600 15px/1 -apple-system,Segoe UI,Roboto,sans-serif;padding:14px 22px;border-radius:10px">Open U.Do</a></td></tr>
-  <tr><td style="padding-top:36px;font:12px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;color:#6f6f6f">You asked for this monthly report in U.Do. <a href="${escape(unsubscribeUrl)}" style="color:#9a9a9a">Stop these emails</a> or change it in Profile → Morning email.</td></tr>
-</table></td></tr></table></body></html>`;
+  const html = layout({
+    art: "month",
+    preview: `${c.tasksDone} tasks finished, ${minutesLabel(c.focusMinutes)} of focus.`,
+    title: `Your ${label}.`,
+    intro: first ? `Here's how it went, ${first}.` : "Here's how it went.",
+    body: factRows(rows),
+    button: { label: "Open U.Do", url: `${APP_URL}/` },
+    footer: `You asked for this monthly report in U.Do. <a href="${escape(unsubscribeUrl)}" style="color:#bababa">Stop these emails</a> or change it in Profile → Reminders and email.`,
+  });
 
   return { subject, text, html };
 };

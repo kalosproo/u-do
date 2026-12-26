@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { collection, limit, orderBy, query } from "firebase/firestore";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
+import { collection, limit, orderBy, query, where } from "firebase/firestore";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
 import Figure from "../components/Figure.jsx";
@@ -8,12 +8,19 @@ import { db } from "../services/firebase.js";
 import { getAdminOverview } from "../services/adminApi.js";
 import { useConnectionState } from "../hooks/useConnectionState.js";
 import { useLiveCollection } from "../hooks/useLiveCollection.js";
+import { describe } from "../utils/errors.js";
 import {
+  formatCount,
   formatMoney,
   readableError,
   shortId,
   timeAgo,
+  words,
 } from "../utils/format.js";
+
+/** "2026-12-25" as "25 Dec". */
+const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const formatDay = (day) => DAY.format(new Date(day));
 
 /**
  * Two kinds of data meet here.
@@ -44,7 +51,7 @@ export default function Overview() {
     [],
   );
   const alertsQuery = useMemo(
-    () => query(collection(db, "errorLogs"), orderBy("createdAt", "desc"), limit(6)),
+    () => query(collection(db, "errorLogs"), where("severity", "==", "critical"), orderBy("createdAt", "desc"), limit(6)),
     [],
   );
 
@@ -68,6 +75,7 @@ export default function Overview() {
 
   // Click handler, so setting state up front is fine here.
   const refresh = () => {
+    if (refreshing) return;
     setRefreshing(true);
     settle(getAdminOverview());
   };
@@ -94,34 +102,28 @@ export default function Overview() {
     };
   }, []);
 
-  const critical = alerts.docs.filter((entry) => entry.severity === "critical");
-
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p className="page-note">
-            Figures are computed on the server. The streams below are live Firestore
-            listeners, not polling.
-          </p>
+          <p className="page-sub">How U.Do is doing right now.</p>
         </div>
 
         <div className="head-tools">
           <ConnectionBadge state={connection} />
           <button
             type="button"
-            className="button"
-            data-variant="quiet"
+            className="btn"
             onClick={refresh}
-            disabled={refreshing}
+            aria-disabled={refreshing}
           >
-            {refreshing ? "Refreshing…" : "Refresh figures"}
+            {refreshing ? "Refreshing…" : "Refresh"}
           </button>
         </div>
       </div>
 
-      {loadError ? <p className="notice">{loadError}</p> : null}
+      {loadError ? <p className="page-error">{loadError}</p> : null}
 
       <div className="figures">
         <Figure label="Total users" metric={metrics?.users.total} loading={refreshing} />
@@ -129,59 +131,55 @@ export default function Overview() {
           label="Active, last 7 days"
           metric={metrics?.users.activeLast7Days}
           loading={refreshing}
-          meta="Counted from usage activity"
         />
         <Figure label="New today" metric={metrics?.users.newToday} loading={refreshing} />
-        <Figure label="On Free" metric={metrics?.users.free} loading={refreshing} />
-        <Figure label="On Pro" metric={metrics?.users.pro} loading={refreshing} />
+        <Figure
+          label="On Pro"
+          metric={metrics?.users.pro}
+          loading={refreshing}
+          meta={metrics?.users.free.supported ? `${formatCount(metrics.users.free.value)} on Free` : null}
+        />
+        <Figure
+          label="Recurring a month"
+          metric={metrics?.revenue.mrr}
+          loading={refreshing}
+          format={formatMoney}
+        />
         <Figure
           label="Active subscriptions"
           metric={metrics?.subscriptions.active}
           loading={refreshing}
         />
         <Figure
-          label="Failed payments, 24h"
-          metric={metrics?.payments.failedLast24h}
-          loading={refreshing}
-          tone={metrics?.payments.failedLast24h?.value > 0 ? "bad" : undefined}
-        />
-        <Figure
-          label="Monthly recurring revenue"
-          metric={metrics?.revenue.mrr}
-          loading={refreshing}
-          format={formatMoney}
-        />
-        <Figure
-          label="Free to Pro conversion"
+          label="Free to Pro"
           metric={metrics?.conversionPercent}
           loading={refreshing}
           format={(value) => `${value}%`}
         />
+        <Figure label="Failed payments, 24h" metric={metrics?.payments.failedLast24h} loading={refreshing} />
       </div>
 
       <div className="columns">
         <section className="panel">
           <header className="panel-head">
-            <h2>Signups, last 14 days</h2>
+            <h2 className="panel-title">Signups, last 14 days</h2>
+            {metrics?.growth.supported ? (
+              <span className="panel-count">{formatCount(metrics.growth.value.reduce((sum, day) => sum + day.signups, 0))}</span>
+            ) : null}
           </header>
-          <div className="panel-pad">
-            <GrowthChart metric={metrics?.growth} loading={refreshing} />
-          </div>
+          <GrowthChart metric={metrics?.growth} loading={refreshing} />
         </section>
 
         <section className="panel">
           <header className="panel-head">
-            <h2>System alerts</h2>
-            <ConnectionBadge state={alerts.status} />
+            <h2 className="panel-title">Needs attention</h2>
+            {alerts.status === "live" ? null : <ConnectionBadge state={alerts.status} />}
           </header>
-          <div className="panel-body">
-            {critical.length === 0 ? (
-              <div className="empty">
-                <strong>Nothing needs attention</strong>
-                No critical errors have been recorded.
-              </div>
+          <div>
+            {alerts.docs.length === 0 ? (
+              <p className="empty">{alerts.error ? describe(alerts.error) : alerts.status === "live" ? "All clear. No critical errors." : "Checking…"}</p>
             ) : (
-              critical.map((entry) => (
+              alerts.docs.map((entry) => (
                 <div className="row" key={entry.id}>
                   <span className="row-main">{entry.message || entry.code || "Error"}</span>
                   <span className="row-time">{timeAgo(entry.createdAt)}</span>
@@ -195,21 +193,17 @@ export default function Overview() {
       <div className="columns">
         <section className="panel">
           <header className="panel-head">
-            <h2>Recent activity</h2>
-            <ConnectionBadge state={activity.status} />
+            <h2 className="panel-title">Recent activity</h2>
+            {activity.status === "live" ? null : <ConnectionBadge state={activity.status} />}
           </header>
-          <div className="panel-body">
+          <div>
             {activity.docs.length === 0 ? (
-              <div className="empty">
-                <strong>No events yet</strong>
-                activityEvents is live and protected, but nothing writes to it until the
-                consumer app is wired up in a later phase.
-              </div>
+              <p className="empty">Nothing yet. Events show up here as people use the app.</p>
             ) : (
               activity.docs.map((entry) => (
                 <div className="row" key={entry.id}>
                   <span className="row-main">
-                    {entry.type}
+                    {words(entry.type)}
                     <span className="row-id"> · {shortId(entry.uid)}</span>
                   </span>
                   <span className="row-time">{timeAgo(entry.createdAt)}</span>
@@ -221,22 +215,18 @@ export default function Overview() {
 
         <section className="panel">
           <header className="panel-head">
-            <h2>Recent signups</h2>
-            <ConnectionBadge state={signups.status} />
+            <h2 className="panel-title">Recent signups</h2>
+            {signups.status === "live" ? null : <ConnectionBadge state={signups.status} />}
           </header>
-          <div className="panel-body">
+          <div>
             {signups.docs.length === 0 ? (
-              <div className="empty">
-                <strong>No billing records</strong>
-                Run the backfill once so existing accounts appear here and in the counts
-                above.
-              </div>
+              <p className="empty">No accounts yet. If people have signed up already, an owner can run Backfill billing in Settings.</p>
             ) : (
               signups.docs.map((entry) => (
                 <div className="row" key={entry.id}>
                   <span className="row-main">
                     {entry.email || shortId(entry.id)}
-                    <span className="row-id"> · {entry.planId}</span>
+                    <span className="row-id"> · {entry.planId === "pro" ? "Pro" : "Free"}</span>
                   </span>
                   <span className="row-time">{timeAgo(entry.createdAt)}</span>
                 </div>
@@ -250,47 +240,37 @@ export default function Overview() {
 }
 
 function GrowthChart({ metric, loading }) {
-  if (loading && !metric) return <p className="page-note">Loading…</p>;
-  if (!metric) return <p className="page-note">Not loaded.</p>;
-  if (!metric.supported) return <p className="page-note">{metric.reason}</p>;
+  if (loading && !metric) return <p className="panel-note">Loading…</p>;
+  if (!metric) return <p className="panel-note">Not loaded.</p>;
+  if (!metric.supported) return <p className="panel-note">{metric.reason}</p>;
 
   const points = metric.value || [];
-  if (points.length === 0) return <p className="page-note">No data yet.</p>;
+  if (points.length === 0) return <p className="panel-note">No data yet.</p>;
 
   const total = points.reduce((sum, point) => sum + point.signups, 0);
 
   if (total === 0) {
     return (
-      <div className="empty" style={{ padding: 0 }}>
-        <strong>No signups in this window</strong>
-        The chart fills in as accounts are created.
-      </div>
+      <p className="empty">Nobody signed up in the last 14 days.</p>
     );
   }
 
   return (
-    <div style={{ height: 168 }}>
+    <div className="chart">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={points} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
+        <BarChart title="Signups, last 14 days" data={points} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
           {/* Axis and grid colours come from CSS so they follow the theme; only
               the series itself is set here, because recharts needs the value. */}
           <XAxis
             dataKey="date"
-            tickFormatter={(value) => value.slice(5)}
+            tickFormatter={formatDay}
             axisLine={{ stroke: "var(--border)" }}
             tickLine={false}
             interval="preserveStartEnd"
           />
-          <Tooltip cursor={{ stroke: "var(--border-strong)" }} />
-          <Area
-            type="monotone"
-            dataKey="signups"
-            stroke="var(--chart-1)"
-            strokeWidth={1.5}
-            fill="var(--chart-1)"
-            fillOpacity={0.12}
-          />
-        </AreaChart>
+          <Tooltip labelFormatter={formatDay} />
+          <Bar dataKey="signups" name="Signups" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={22} />
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

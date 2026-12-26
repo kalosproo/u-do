@@ -146,9 +146,9 @@ function Login() {
         // Recorded after the account exists, because the record is keyed by uid
         // and the rules only accept it from the account it describes.
         await recordConsent(created.user.uid, "signup");
-        // Best effort: the account exists either way, and the banner in the
-        // app offers to send it again.
-        await sendVerification(created.user).catch(() => {});
+        // Best effort, and not waited for: the account exists either way, and
+        // the banner in the app offers to send it again.
+        sendVerification(created.user).catch(() => {});
       } else {
         await withCode(signInWithEmailAndPassword(auth, formattedEmail, password));
       }

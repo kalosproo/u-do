@@ -144,12 +144,14 @@ function PrivacyContent() {
 
       <h3>Resend (email)</h3>
       <p>
-        If you turn on the morning summary or the monthly report email, Resend sends it
-        for us. It receives your email address and that email&apos;s content — for the
-        morning summary, the titles of what&apos;s due, planned and to tick; for the
-        monthly report, last month&apos;s totals for focus time, tasks, habits and
-        spending — and nothing else. Both are off unless you switch them on, and every
-        email has a one-tap unsubscribe.
+        Resend sends our emails: the ones your account needs (welcome, confirming your
+        address, a new password, deletion), the ones about paying for Pro, and the morning
+        summary and monthly report if you turn them on. It receives your email address and
+        that email&apos;s content — for a payment, the amount, dates and payment ID; for the
+        morning summary, the titles of what&apos;s due, planned and to tick; for the monthly
+        report, last month&apos;s totals for focus time, tasks, habits and spending — and
+        nothing else. Both summaries are off unless you switch them on, and each has a
+        one-tap unsubscribe.
       </p>
 
       <h3>Razorpay</h3>

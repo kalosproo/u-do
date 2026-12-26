@@ -13,6 +13,11 @@ export const EMAIL_POLICY = {
     maxAttemptsPerIp: 20,
     maxAttemptsPerEmail: 10,
     maxAttemptsPerDevice: 15,
+    maxEmailsPerAddress: 5,
+    maxEmailsPerIp: 20,
+    // shortcut: half of what Resend's free plan sends in a day, so strangers can't
+    // use up the rest; raise it with the plan. Past it, Firebase sends instead.
+    maxEmailsPerDay: 50,
   },
 };
 

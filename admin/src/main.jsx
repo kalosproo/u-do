@@ -1,16 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import UdoBackground from "../../src/components/UdoBackground.jsx";
+import { ThemeProvider } from "../../src/context/ThemeProvider.jsx";
 import App from "./App.jsx";
 import SetupNeeded from "./pages/SetupNeeded.jsx";
 import { AdminAuthProvider } from "./context/AdminAuthContext.jsx";
-import { applyStoredTheme } from "./hooks/useTheme.js";
 import { MISSING_ENV } from "./services/firebase.js";
-import "./styles/fonts.css";
-import "./styles/tokens.css";
+import "../../src/index.css";
+import "../../src/styles/login.css";
+import "../../src/styles/profile.css"; // its settings rows
 import "./styles/admin.css";
-
-applyStoredTheme();
 
 // Firebase never initialised, so nothing below it can mount — including the
 // auth provider, which would call onAuthStateChanged on a null instance.
@@ -23,4 +23,11 @@ const tree =
     </AdminAuthProvider>
   );
 
-createRoot(document.getElementById("root")).render(<StrictMode>{tree}</StrictMode>);
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <ThemeProvider>
+      <UdoBackground />
+      <div className="app-layer">{tree}</div>
+    </ThemeProvider>
+  </StrictMode>,
+);

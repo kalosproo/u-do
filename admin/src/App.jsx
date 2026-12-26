@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import AdminShell from "./components/AdminShell.jsx";
-import { SECTIONS } from "./navigation.js";
+import Loading from "./components/Loading.jsx";
 import RequireAdmin from "./components/RequireAdmin.jsx";
 
 const SignIn = lazy(() => import("./pages/SignIn.jsx"));
@@ -19,14 +19,11 @@ const Plans = lazy(() => import("./pages/Plans.jsx"));
 const Audit = lazy(() => import("./pages/Audit.jsx"));
 const Reports = lazy(() => import("./pages/Reports.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
-const NotInstrumented = lazy(() => import("./pages/NotInstrumented.jsx"));
-
-const pending = SECTIONS.filter((section) => !section.built);
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<div className="gate"><p className="page-note">Loading…</p></div>}>
+      <Suspense fallback={<Loading>Loading…</Loading>}>
         <Routes>
           <Route path="/sign-in" element={<SignIn />} />
 
@@ -50,16 +47,6 @@ export default function App() {
             <Route path="/audit" element={<Audit />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<Settings />} />
-
-            {/* Every section is routable from the start. The ones without a
-                screen say so plainly rather than 404ing. */}
-            {pending.map((section) => (
-              <Route
-                key={section.path}
-                path={section.path}
-                element={<NotInstrumented />}
-              />
-            ))}
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
