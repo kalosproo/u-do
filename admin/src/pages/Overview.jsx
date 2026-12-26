@@ -5,7 +5,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import ConnectionBadge from "../components/ConnectionBadge.jsx";
 import Figure from "../components/Figure.jsx";
 import { db } from "../services/firebase.js";
-import { getAdminOverview } from "../services/adminApi.js";
+import { getAdminOverview, workerOrigin } from "../services/adminApi.js";
 import { useConnectionState } from "../hooks/useConnectionState.js";
 import { useLiveCollection } from "../hooks/useLiveCollection.js";
 import { describe } from "../utils/errors.js";
@@ -107,7 +107,9 @@ export default function Overview() {
       <div className="page-head">
         <div>
           <h1>Overview</h1>
-          <p className="page-sub">How U.Do is doing right now.</p>
+          <p className="page-sub">{workerOrigin
+            ? "Read-only. User counts and signups include only accounts with billing records. Activity may be incomplete."
+            : "How U.Do is doing right now."}</p>
         </div>
 
         <div className="head-tools">

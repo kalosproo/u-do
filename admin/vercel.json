@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/api/getAdminIdentity", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getAdminIdentity" },
+    { "source": "/api/getAdminOverview", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/getAdminOverview" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
