@@ -88,8 +88,9 @@ function PrivacyContent() {
         If the app crashes while you are signed in, it sends us a report of the error
         and the page it happened on, so we can fix it. Before a report is stored,
         email addresses, long numbers and anything after a &quot;?&quot; in a web
-        address are removed, and no account id is attached — we cannot tell whose
-        error it was. Reports are deleted after 30 days.
+        address are removed. Reports do not include an account ID. We keep up to
+        500 reports for up to 30 days and use a separate hashed account ID to
+        limit submissions for one hour.
       </p>
 
       <h3>On your device</h3>
@@ -103,10 +104,18 @@ function PrivacyContent() {
 
       <h3>Firebase (Google)</h3>
       <p>
-        Everything above is stored in Google Firebase — Authentication for accounts and
+        U.Do uses Google Firebase — Authentication for accounts and
         Cloud Firestore for content. Google processes it on our behalf. Access rules
         keep your workspace readable only by you; that includes the people who run
         U.Do, who cannot read your tasks, expenses or messages through the admin tools.
+      </p>
+
+      <h3>Cloudflare</h3>
+      <p>
+        Cloudflare processes sign-in checks, crash reports and admin dashboard
+        requests. To limit repeated sign-in attempts, we store temporary counters
+        keyed by hashes of your IP address, device identifier and email when available.
+        Each counter expires after 15 minutes.
       </p>
 
       <h3>Vercel</h3>
@@ -115,15 +124,12 @@ function PrivacyContent() {
         addresses and request times, as any web host does.
       </p>
 
-      <h3>The AI assistant — read this one</h3>
+      <h3>The AI assistant</h3>
       <p>
-        If you use the AI assistant, your question is sent to Groq along with a snapshot
-        of your current workspace — your tasks, planner entries, habits and finance
-        entries — because that is what lets it answer about your actual week rather
-        than in general. That snapshot leaves U.Do and is processed by Groq under their
-        terms. If you would rather that never happen, do not use the assistant. The only
-        other thing that sends your content out is the summary emails below, if you
-        turn them on.
+        With your permission, U.Do sends AI requests to Cloudflare Workers AI.
+        Depending on the feature, a request can include your question, tasks,
+        planner entries, habits and financial records. You can decline before
+        sending anything. We keep usage counters to enforce request limits.
       </p>
 
       <h3>Google AdSense</h3>
@@ -227,7 +233,7 @@ function PrivacyContent() {
         expire, which is at most 7 days later, and is never restored from them on
         purpose. Vercel&apos;s server logs keep IP addresses and request times on their
         own retention schedule, as any web host does. And anything you sent to the AI
-        assistant was processed by Groq under their terms — we cannot reach into their
+        assistant was processed by the AI provider (Cloudflare, or Groq on older versions) under its terms. We cannot reach into its
         systems to remove it.
       </p>
       <p>

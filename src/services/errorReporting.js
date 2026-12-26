@@ -1,5 +1,5 @@
-import { httpsCallable } from "firebase/functions";
-import { auth, functions } from "./firebase";
+import { auth } from "./firebase";
+import { scrubReport } from "../../worker/errorsScrub.js";
 
 /**
  * Sends crashes to the admin console's error panel.
@@ -13,7 +13,23 @@ import { auth, functions } from "./firebase";
 const MAX_PER_PAGE_LOAD = 10;
 const sent = new Set();
 let count = 0;
-let call;
+
+async function send(user, data) {
+  const token = await user.getIdToken();
+  if (user !== auth.currentUser) return;
+  const emulator = import.meta.env.VITE_USE_EMULATORS === "true";
+  const hosted = import.meta.env.MODE !== "app" && window.location.hostname.endsWith(".vercel.app");
+  const endpoint = emulator ? "http://127.0.0.1:5001/u-do-0/us-central1/reportClientError"
+    : hosted ? "/api/reportClientError" : "https://udo-admin-api.udo-admin-worker.workers.dev/reportClientError";
+  return fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(emulator ? { data } : data),
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+}
 
 // Noise the app cannot act on: extensions injecting code, and a browser
 // warning that fires on perfectly healthy layouts.
@@ -32,14 +48,15 @@ export const reportError = (error, { source = "app" } = {}) => {
     sent.add(key);
     count += 1;
 
-    if (!call) call = httpsCallable(functions, "reportClientError");
-    call({
+    const user = auth.currentUser;
+    const report = scrubReport({
       message,
       stack,
       source,
       route: window.location.pathname,
       userAgent: navigator.userAgent,
-    }).catch(() => {
+    }, user.uid);
+    if (report) send(user, report).catch(() => {
       // Reporting a failure must never become one.
     });
   } catch {

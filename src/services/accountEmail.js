@@ -10,6 +10,8 @@ const asked = {};
  * caller has Firebase send its plain one instead.
  */
 export const sendAccountEmail = async (kind, email = "") => {
+  // Spark installations use Firebase Auth's native verification and reset mail.
+  if (import.meta.env.VITE_USE_EMULATORS !== "true" && import.meta.env.VITE_CUSTOM_EMAIL !== "true") return false;
   // Two of ours and still asking: they may not be arriving, so Firebase has a go.
   const key = kind + email;
   asked[key] = (asked[key] || 0) + 1;

@@ -2,6 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/api/authorizeAuthAttempt",
+      "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/authorizeAuthAttempt"
+    },
+    {
+      "source": "/api/reportClientError",
+      "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/reportClientError"
+    },
+    {
+      "source": "/api/askAssistant",
+      "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/askAssistant"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

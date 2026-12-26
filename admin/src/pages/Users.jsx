@@ -1,24 +1,116 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 
 import UserDetail from "../components/UserDetail.jsx";
 import { findAdminUser, listAdminUsers, workerOrigin } from "../services/adminApi.js";
+import { auth } from "../services/firebase.js";
 import { formatDate, readableError, shortId, timeAgo } from "../utils/format.js";
 
 export default function Users() {
-  if (!workerOrigin) return <UserDirectory />;
+  return workerOrigin ? <BillingRecords /> : <UserDirectory />;
+}
+
+const PAGE_SIZE = 25;
+
+// Firestore's REST projection keeps names, emails and payment details out of
+// the response. Authenticated requests still go through Firestore rules.
+async function readBillingPage(cursor, signal) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in again to view accounts.");
+  const host = import.meta.env.VITE_USE_EMULATORS === "true"
+    ? "http://127.0.0.1:8080" : "https://firestore.googleapis.com";
+  const project = auth.app.options.projectId;
+  const endpoint = `${host}/v1/projects/${project}/databases/(default)/documents:runQuery`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    signal,
+    redirect: "error",
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "billing" }],
+        select: { fields: [{ fieldPath: "createdAt" }, { fieldPath: "planId" }] },
+        orderBy: ["createdAt", "__name__"].map(fieldPath => ({ field: { fieldPath }, direction: "DESCENDING" })),
+        startAt: cursor ? { values: cursor, before: false } : undefined,
+        limit: PAGE_SIZE + 1,
+      },
+    }),
+  });
+  if (!response.ok) throw new Error("Could not load billing records. Check your access and try again.");
+  const results = await response.json();
+  if (auth.currentUser !== user) throw new Error("Your session changed. Sign in again.");
+  const docs = results.filter(row => row.document).map(row => row.document);
+  const last = docs[PAGE_SIZE - 1];
+  return {
+    rows: docs.slice(0, PAGE_SIZE).map(({ name, fields }) => ({
+      id: name.split("/").pop(),
+      createdAt: Date.parse(fields.createdAt?.timestampValue),
+      plan: fields.planId?.stringValue,
+    })),
+    // The document name breaks ties when several accounts share a timestamp.
+    next: docs.length > PAGE_SIZE ? [last.fields.createdAt, { referenceValue: last.name }] : null,
+  };
+}
+
+function BillingRecords() {
+  const [page, setPage] = useState({ rows: [], next: null });
+  const [request, setRequest] = useState({ cursor: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    readBillingPage(request.cursor, signal)
+      .then(({ rows, next }) => {
+        if (!signal.aborted) setPage(previous => ({ rows: [...previous.rows, ...rows], next }));
+      })
+      .catch(cause => {
+        if (!signal.aborted) setError(readableError(cause, "Could not load billing records."));
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [request]);
+
+  function loadMore() {
+    setError(null);
+    setLoading(true);
+    setRequest({ cursor: page.next });
+  }
+
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Users</h1>
-          <p className="page-sub">The user directory, account search and account changes are unavailable in read-only mode.</p>
+          <p className="page-sub">Read-only. Only accounts with a dated billing record appear here.</p>
         </div>
       </div>
-      <section className="panel">
-        <p className="panel-note">
-          See <Link to="/">Overview</Link> for recent signups or <Link to="/usage">Usage</Link> for account activity counts.
-        </p>
+      <section className="panel" aria-busy={loading}>
+        <header className="panel-head">
+          <h2 className="panel-title">Newest billing records</h2>
+          <span className="panel-count">{page.rows.length} shown</span>
+        </header>
+        {page.rows.map(row => (
+          <div key={row.id} className="row">
+            <span className="row-main">Account {shortId(row.id)}</span>
+            <span className="tag" data-plan={row.plan}>
+              {row.plan === "pro" ? "Pro" : row.plan === "free" ? "Free" : "Unknown plan"}
+            </span>
+            <span className="row-time">{formatDate(row.createdAt)}</span>
+          </div>
+        ))}
+        {loading ? <p className="panel-note" role="status">Loading records…</p> : null}
+        {error ? <p className="page-error" role="alert">{error}</p> : null}
+        {!loading && !error && !page.rows.length ? <p className="empty">No dated billing records yet.</p> : null}
+        {page.next || error ? (
+          <div className="panel-foot">
+            <button type="button" className="btn" disabled={loading} onClick={loadMore}>
+              {error ? "Retry" : "Load more"}
+            </button>
+          </div>
+        ) : null}
       </section>
     </>
   );
