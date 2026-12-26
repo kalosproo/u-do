@@ -2,12 +2,13 @@ import { httpsCallable } from "firebase/functions";
 
 import { auth, functions } from "./firebase.js";
 
-const hosted = ["u-do-admin.vercel.app", "admin-git-free-worker-services-kalospros-projects.vercel.app"]
+const hosted = ["u-do-admin.vercel.app", "admin-git-complete-worker-migration-kalospros-projects.vercel.app"]
   .includes(window.location.hostname);
 export const workerOrigin = import.meta.env.VITE_ADMIN_WORKER_ORIGIN?.trim() ||
   (hosted ? window.location.origin : "");
 
-export async function workerRead(name) {
+let managedUser = null;
+export async function workerRead(name, payload = {}) {
   const url = new URL(workerOrigin);
   if (url.origin !== workerOrigin || (url.protocol !== "https:" &&
     !(import.meta.env.DEV && ["127.0.0.1", "localhost"].includes(url.hostname)))) {
@@ -15,18 +16,23 @@ export async function workerRead(name) {
   }
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in again.");
+  if (name === "getAdminIdentity") managedUser = null;
+  if (!["getAdminIdentity", "getAdminOverview", "listErrors"].includes(name) && user !== managedUser)
+    throw new Error("This operation is unavailable in read-only mode.");
   const prefix = workerOrigin === window.location.origin ? "/api/" : "/";
   const response = await fetch(new URL(prefix + name, url), {
     method: "POST",
-    headers: { Authorization: "Bearer " + await user.getIdToken() },
+    headers: { Authorization: "Bearer " + await user.getIdToken(), "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
     credentials: "same-origin",
     redirect: "error",
     signal: AbortSignal.timeout(30000),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Admin request failed.");
+  if (!response.ok || data.error) throw new Error(data.error || "Admin request failed.");
   if (user !== auth.currentUser || (name === "getAdminIdentity" && data.uid !== user.uid))
     throw new Error("Admin session changed. Sign in again.");
+  if (name === "getAdminIdentity" && data.managed === true) managedUser = user;
   return data;
 }
 
@@ -36,10 +42,7 @@ export async function workerRead(name) {
  * directly — the browser never holds the privilege to do it itself.
  */
 const call = (name) => async (payload = {}) => {
-  if (workerOrigin) {
-    if (name === "getAdminIdentity" || name === "getAdminOverview") return workerRead(name);
-    throw new Error("This operation isn't available on the read-only Worker yet.");
-  }
+  if (workerOrigin) return workerRead(name, payload);
   const fn = httpsCallable(functions, name);
   const result = await fn(payload);
   return result.data;
@@ -52,7 +55,19 @@ export const findAdminUser = call("findAdminUser");
 export const getAdminUserDetail = call("getAdminUserDetail");
 export const setAdminClaim = call("setAdminClaim");
 export const seedPlanLimits = call("seedPlanLimits");
-export const backfillBilling = call("backfillBilling");
+export async function backfillBilling() {
+  if (!workerOrigin) return call("backfillBilling")();
+  const total = { ok: true, scanned: 0, created: 0 };
+  let pageToken;
+  do {
+    const page = await workerRead("backfillBilling", { pageToken });
+    total.scanned += page.scanned;
+    total.created += page.created;
+    if (pageToken && page.nextPageToken === pageToken) throw new Error("Could not advance through accounts.");
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return total;
+}
 export const updatePlans = call("updatePlans");
 export const setUserPlan = call("setUserPlan");
 export const cancelUserSubscription = call("cancelUserSubscription");

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { FiCalendar, FiCopy } from "react-icons/fi";
 
 import { useAuth } from "../hooks/useAuth";
-import { getCalendarFeedUrl, googleCalendarUrl, webcalUrl } from "../services/calendarFeed";
+import { disableCalendar, getCalendarFeedUrl, googleCalendarUrl, webcalUrl } from "../services/calendarFeed";
 import { friendlyError } from "../utils/friendlyError";
 import "../styles/calendar-sync.css";
 
@@ -48,6 +48,19 @@ function CalendarSync() {
     }
   };
 
+  const disable = async () => {
+    if (!window.confirm("Delete the shared calendar and stop all subscriptions?")) return;
+    setBusy(true);
+    try {
+      await disableCalendar();
+      setUrl("");
+      setNote("Calendar deleted. Subscribers may still have previously downloaded events.");
+    } catch {
+      setNote("Couldn't delete the calendar. Try again.");
+    }
+    setBusy(false);
+  };
+
   const reset = () => {
     if (window.confirm("Make a new link? The old one stops working, so calendars using it stop updating.")) load(true);
   };
@@ -59,7 +72,9 @@ function CalendarSync() {
       </div>
 
       <p className="profile-data-copy">
-        See your exams and planner in Google Calendar or Apple Calendar. They update on their own every few hours.
+        Setting up sync shares a copy of exam and planner titles, dates, times and completion status
+        with Cloudflare and anyone with the link. It covers the past 30 and next 180 days, up to 500 events.
+        Updates run while U.Do is open on this device. The feed expires after 30 days without an update.
       </p>
 
       {url ? (
@@ -91,6 +106,9 @@ function CalendarSync() {
         </button>
       )}
 
+      <button type="button" className="calendar-sync-reset" onClick={disable} disabled={busy}>
+        Stop sync and delete shared calendar
+      </button>
       {note ? <p className="profile-status" role="status">{note}</p> : null}
     </article>
   );

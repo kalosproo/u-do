@@ -4,6 +4,16 @@ import { firestore, project } from "./firestore.js";
 import { authorizeAttempt } from "./auth.js";
 import { reportError, listErrors } from "./errors.js";
 import { askAssistant } from "./assistant.js";
+import { googleFetch } from "./google.js";
+import { handleCalendar } from "./calendar.js";
+import { handleAccount } from "./account.js";
+import { handleAdmin } from "./admin.js";
+import { syncUsage } from "./usage.js";
+import { testPush, scheduledPush } from "./push.js";
+import { handleMail, scheduledMail } from "./mail.js";
+import { handlePayment, checkOverdue } from "./payments.js";
+export { CalendarStore } from "./calendar.js";
+export { MailMeter } from "./mail.js";
 export { AssistantMeter } from "./assistant.js";
 export { AuthLimiter } from "./auth.js";
 export { ErrorStore } from "./errors.js";
@@ -12,20 +22,40 @@ const keys = createRemoteJWKSet(new URL(
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
 ));
 
-export function api(keySet = keys, send = fetch) {
-  return async (request, env) => {
+const managedRoutes = new Set(["/listAdminUsers", "/findAdminUser", "/getAdminUserDetail",
+  "/setAdminClaim", "/seedPlanLimits", "/backfillBilling", "/updatePlans", "/setUserPlan",
+  "/cancelUserSubscription", "/setUserDisabled"]);
+
+async function currentAdmin(env, claims) {
+  const result = await googleFetch(env, "https://identitytoolkit.googleapis.com/v1/projects/u-do-0/accounts:lookup",
+    { method: "POST", body: JSON.stringify({ localId: [claims.sub] }) });
+  if (!result.ok) throw new Error("Admin check unavailable");
+  const account = (await result.json()).users?.[0];
+  if (!account || account.disabled || account.localId !== claims.sub || !account.emailVerified ||
+      Number(account.validSince || 0) > claims.auth_time) return false;
+  const saved = JSON.parse(account.customAttributes || "{}");
+  return saved.admin === true && saved.adminRole === claims.adminRole;
+}
+
+export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
+  return async (request, env, ctx) => {
     const origin = request.headers.get("Origin");
     const headers = { "Cache-Control": "no-store", Vary: "Origin" };
     const reply = (status, data) => Response.json(data, { headers, status });
     const path = new URL(request.url).pathname;
-    const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant"].includes(path);
+    if (path === "/calendarFeed" && request.method === "GET") return handleCalendar(request, env, null);
+    if (path === "/emailUnsubscribe" && request.method === "GET") return handleMail(request, env, null, ctx);
+    if (path === "/razorpayWebhook" && request.method === "POST") return handlePayment(request, env, null);
+    const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
+      "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
+      "/createProSubscription", "/cancelProSubscription"].includes(path);
     const allowed = consumer ? env.APP_ORIGINS : env.ADMIN_ORIGINS;
     if (!origin || !allowed?.split(",").map(s => s.trim()).includes(origin))
       return reply(403, { error: "Origin denied." });
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
     headers["Access-Control-Allow-Methods"] = "POST";
-    if (!consumer && !["/getAdminIdentity", "/getAdminOverview", "/listErrors"].includes(path))
+    if (!consumer && !managedRoutes.has(path) && !["/getAdminIdentity", "/getAdminOverview", "/listErrors"].includes(path))
       return reply(404, { error: "Unknown operation." });
     if (request.method === "OPTIONS") return new Response(null, { headers, status: 204 });
     if (request.method !== "POST") return reply(405, { error: "POST required." });
@@ -40,6 +70,8 @@ export function api(keySet = keys, send = fetch) {
       }
     }
     if (path === "/authorizeAuthAttempt") return serve(() => authorizeAttempt(request, env));
+    if (path === "/sendAccountEmail" && !request.headers.has("Authorization"))
+      return serve(() => handleMail(request, env, null, ctx));
     const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     let claims;
     try {
@@ -56,14 +88,36 @@ export function api(keySet = keys, send = fetch) {
     } catch {
       return reply(401, { error: "Sign in again." });
     }
+    if (claims.sub.includes("/") || [".", ".."].includes(claims.sub)) return reply(401, { error: "Invalid account." });
     if (path === "/reportClientError") return serve(() => reportError(request, env, claims.sub));
-    if (path === "/askAssistant") return serve(() => askAssistant(request, env, claims.sub, token));
+    if (path === "/askAssistant") return serve(() => askAssistant(request, env, claims.sub, token, send));
+    if (path === "/getCalendarFeedUrl") return serve(() => handleCalendar(request, env, claims.sub));
+    if (path === "/syncUsage") return serve(() => syncUsage(request, env, claims));
+    if (path === "/sendTestPush") return serve(() => testPush(request, env, claims.sub));
+    if (path === "/sendAccountEmail") return serve(() => handleMail(request, env, claims, ctx));
+    if (path === "/deleteMyAccount" || path === "/signOutEverywhere")
+      return serve(() => handleAccount(request, env, claims));
+    if (path === "/createProSubscription" || path === "/cancelProSubscription")
+      return serve(() => handlePayment(request, env, claims));
     const role = claims.adminRole ?? "support";
     if (claims.admin !== true || claims.firebase?.sign_in_second_factor !== "totp" ||
         !["support", "admin", "owner"].includes(role))
       return reply(403, { error: "Administrator access and an authenticator code are required." });
+    if (env.GOOGLE_SERVICE_ACCOUNT) {
+      try {
+        if (!await verifyAdmin(env, claims)) return reply(403, { error: "Admin access changed. Sign in again." });
+      } catch {
+        return reply(503, { error: "Admin verification unavailable." });
+      }
+    }
+    if (managedRoutes.has(path)) {
+      if (!env.GOOGLE_SERVICE_ACCOUNT) return reply(503, { error: "Management is unavailable." });
+      if (path === "/cancelUserSubscription") return serve(() => handlePayment(request, env, claims));
+      return serve(() => handleAdmin(request, env, claims));
+    }
     if (path === "/getAdminIdentity")
-      return reply(200, { uid: claims.sub, email: claims.email ?? null, role });
+      return reply(200, { uid: claims.sub, email: claims.email ?? null, role,
+        ...(env.GOOGLE_SERVICE_ACCOUNT ? { managed: true } : {}) });
     if (path === "/listErrors") return serve(() => listErrors(env));
     const overview = await computeOverview(firestore(token, send), { fromDate: date => date });
     const counts = [...Object.values(overview.users), ...Object.values(overview.subscriptions),
@@ -74,4 +128,12 @@ export function api(keySet = keys, send = fetch) {
   };
 }
 
-export default { fetch: api() };
+export default {
+  fetch: api(),
+  async scheduled(event, env) {
+    if (!env.GOOGLE_SERVICE_ACCOUNT) return;
+    if (event.cron === "0,30 * * * *") await scheduledPush(env, event);
+    if (event.cron === "5,35 * * * *") await scheduledMail(env, event);
+    if (event.cron === "15 0 * * *") await checkOverdue(env);
+  },
+};

@@ -2,9 +2,10 @@ name = "udo-admin-api"
 main = "index.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
+compatibility_flags = ["nodejs_compat"]
 [vars]
-ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-free-worker-services-kalospros-projects.vercel.app"
-APP_ORIGINS = "https://u-do-sigma.vercel.app,https://u-do-git-free-worker-services-kalospros-projects.vercel.app,https://localhost,capacitor://localhost"
+ADMIN_ORIGINS = "https://u-do-admin.vercel.app,https://admin-git-complete-worker-migration-kalospros-projects.vercel.app"
+APP_ORIGINS = "https://u-do-sigma.vercel.app,https://u-do-git-complete-worker-migration-kalospros-projects.vercel.app,https://localhost,capacitor://localhost"
 
 [[durable_objects.bindings]]
 name = "AUTH_LIMITER"
@@ -24,3 +25,18 @@ class_name = "AssistantMeter"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AuthLimiter", "ErrorStore", "AssistantMeter"]
+
+[[durable_objects.bindings]]
+name = "CALENDAR_STORE"
+class_name = "CalendarStore"
+
+[[durable_objects.bindings]]
+name = "MAIL_METER"
+class_name = "MailMeter"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["CalendarStore", "MailMeter"]
+
+[triggers]
+crons = ["0,30 * * * *", "5,35 * * * *", "15 0 * * *"]

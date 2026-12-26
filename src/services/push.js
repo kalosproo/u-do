@@ -3,7 +3,7 @@ import { getMessaging, getToken, deleteToken, isSupported } from "firebase/messa
 import { httpsCallable } from "firebase/functions";
 
 import { IN_APP } from "../app/inApp";
-import { app, db, functions } from "./firebase";
+import { app, auth, db, functions } from "./firebase";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 const WORKER_PATH = "/firebase-messaging-sw.js";
@@ -180,7 +180,23 @@ export const sendTestPush = async () => {
     return { ok: true, sent: 1 };
   }
   try {
-    const { data } = await httpsCallable(functions, "sendTestPush")({});
+    if (import.meta.env.VITE_USE_EMULATORS === "true") {
+      const { data } = await httpsCallable(functions, "sendTestPush")({});
+      return { ok: true, ...data };
+    }
+    if (!auth.currentUser) return { ok: false, reason: "unknown" };
+    const endpoint = window.location.hostname.endsWith(".vercel.app")
+      ? "/api/sendTestPush" : "https://udo-admin-api.udo-admin-worker.workers.dev/sendTestPush";
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await auth.currentUser.getIdToken() },
+      credentials: "omit",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status === 429) return { ok: false, reason: "too-soon" };
+    if (!response.ok) return { ok: false, reason: "server" };
+    const data = await response.json();
     return { ok: true, ...data };
   } catch (error) {
     const code = String(error?.code || "");

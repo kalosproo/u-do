@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 
 import SettingRow from "../../../src/components/SettingRow.jsx";
 import { useAdminAuth } from "../hooks/useAdminAuth.js";
-import { backfillBilling, seedPlanLimits, workerOrigin } from "../services/adminApi.js";
+import { backfillBilling, seedPlanLimits } from "../services/adminApi.js";
 import { readableError, words } from "../utils/format.js";
 
 const ACTIONS = [
@@ -29,7 +29,7 @@ const ACTIONS = [
  * in the same call that performs it.
  */
 export default function Settings() {
-  const { user, role } = useAdminAuth();
+  const { user, role, readOnly } = useAdminAuth();
   const [busy, setBusy] = useState("");
   const [results, setResults] = useState({});
   const owner = role === "owner";
@@ -52,7 +52,7 @@ export default function Settings() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p className="page-sub">{workerOrigin ? "Your access and project details." : "Your access, and two jobs for an owner."}</p>
+          <p className="page-sub">{readOnly ? "Your access and project details." : "Your access, and two jobs for an owner."}</p>
         </div>
       </div>
 
@@ -67,7 +67,7 @@ export default function Settings() {
             <div><dt>Project</dt><dd><code>{import.meta.env.VITE_FIREBASE_PROJECT_ID || "—"}</code></dd></div>
             <div><dt>Build</dt><dd>{words(import.meta.env.MODE)}</dd></div>
           </dl>
-          <p className="panel-note panel-foot">{workerOrigin
+          <p className="panel-note panel-foot">{readOnly
             ? "Read-only mode. Sign in again if your role changes."
             : "Only an owner can change who gets in. Sign in again after a change."}</p>
         </section>
@@ -76,8 +76,8 @@ export default function Settings() {
           <header className="panel-head">
             <h2 className="panel-title">Maintenance</h2>
           </header>
-          {owner || workerOrigin ? null : <p className="panel-note">These need the owner role.</p>}
-          {workerOrigin ? (
+          {owner || readOnly ? null : <p className="panel-note">These need the owner role.</p>}
+          {readOnly ? (
             <p className="panel-note">Publishing plan limits and backfilling billing records are unavailable in read-only mode.</p>
           ) : ACTIONS.map((action) => (
             <Fragment key={action.id}>
