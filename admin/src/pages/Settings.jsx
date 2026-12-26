@@ -18,7 +18,7 @@ const ACTIONS = [
     label: "Backfill billing",
     run: backfillBilling,
     describe:
-      "Adds accounts made before the admin existed, so they show up in the counts. Changes nothing that's already there.",
+      "Adds accounts made before the admin existed, so they show up in Users and the counts. Changes nothing that's already there.",
     done: (result) => `Scanned ${result?.scanned ?? 0} accounts, created ${result?.created ?? 0} records.`,
   },
 ];

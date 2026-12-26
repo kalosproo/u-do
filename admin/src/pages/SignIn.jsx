@@ -18,6 +18,9 @@ const ADMIN_EMAILS = new Set([
   "haneeshvarma2006@gmail.com",
 ]);
 
+// name+admin@ is the same person's separate admin account: see docs/ADMIN.md.
+const allowed = (email) => ADMIN_EMAILS.has(email.trim().toLowerCase().replace("+admin@", "@"));
+
 /**
  * Admin sign-in: email, password, then the code from an authenticator app.
  *
@@ -46,7 +49,7 @@ export default function SignIn() {
     setError("");
     setNote("");
     try {
-      if (!ADMIN_EMAILS.has(email.trim().toLowerCase())) throw new Error("This email isn't allowed into U.Do admin.");
+      if (!allowed(email)) throw new Error("This email isn't allowed into U.Do admin.");
       await work();
     } catch (cause) {
       if (cause?.code === "auth/multi-factor-auth-required") setResolver(getMultiFactorResolver(auth, cause));
