@@ -1,8 +1,8 @@
 # Admin access
 
 Signing in to the admin console takes an email, a password and a 6-digit code from
-Google Authenticator. The code is checked by Firebase, and `firestore.rules` and every
-admin function refuse an admin whose sign-in didn't use one, whatever the page shows.
+Google Authenticator. The code is checked by Firebase, and `firestore.rules` and the
+server refuse an admin whose sign-in didn't use one, whatever the page shows.
 Closing the tab signs an admin out.
 
 | Role | Can do |
@@ -14,8 +14,8 @@ Closing the tab signs an admin out.
 ## Set up once
 
 1. **Firebase console → Authentication → Settings**: upgrade to *Firebase Authentication
-   with Identity Platform*. Authenticator codes don't work without it. Google lists it as
-   free up to 50,000 monthly users on the Blaze plan; check the price page first.
+   with Identity Platform*. Authenticator codes don't work without it. It is on for
+   U.Do, on the free Spark plan, which allows 3,000 people signing in a day.
 2. **Firebase console → Project settings → Service accounts → Generate new private key.**
    Keep the file outside this folder and delete it when you're done: whoever has it
    controls the whole project.
@@ -27,17 +27,38 @@ Closing the tab signs an admin out.
    node scripts/admin-2fa.mjs on
    node scripts/bootstrap-admin.mjs <owner's email>
    node scripts/bootstrap-admin.mjs <admin's email> --role=admin
-   firebase deploy --only firestore,functions
    ```
+
+   Then compare the live rules with `firestore.rules` before deploying them
+   (`firebase deploy --only firestore`): it replaces the whole live file.
 
    In Windows PowerShell the second line is
    `$env:GOOGLE_APPLICATION_CREDENTIALS="C:\path\to\serviceAccount.json"`.
 
-   If the deploy asks for a `RAZORPAY_…` value and there is no Razorpay account yet, type
-   `none`: Pro stays off until real keys are set ([PAYMENTS.md](PAYMENTS.md)).
-
 Both people need a U.Do account first, and their email in `ADMIN_EMAILS` in
 `admin/src/pages/SignIn.jsx`.
+
+## The server
+
+The admin site, reminders, emails and payments run on the Cloudflare Worker in
+`worker/`, not on Firebase Functions, which need a paid plan. Vercel doesn't deploy
+it. After merging a change to `worker/`:
+
+```sh
+cd worker
+npm ci
+npx wrangler login    # the Cloudflare account that runs U.Do
+npm test
+npm run deploy
+```
+
+It needs one secret, `GOOGLE_SERVICE_ACCOUNT` (the JSON key of
+`udo-workers@u-do-0.iam.gserviceaccount.com`), stored once with
+`npx wrangler secret put GOOGLE_SERVICE_ACCOUNT`. Without it, reminders don't run and
+the admin site is read only.
+
+To let someone else deploy: Cloudflare → Workers & Pages → `udo-admin-api` →
+**Invite**, access level **Editor**.
 
 ## First sign-in
 

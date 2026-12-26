@@ -35,6 +35,14 @@ export async function reportError(request, env, uid) {
   });
 }
 
+// Money that needs a person to look at it. Shows in the admin site under Errors.
+export async function logServer(env, source, message) {
+  const entry = { message, stack: "", source, route: "/", userAgent: "" };
+  await env.ERROR_STORE?.getByName("errors").fetch("https://errors.internal/report", {
+    method: "POST", body: JSON.stringify({ entry, fingerprint: await digest(source + message), account: "server" }),
+  }).catch(() => {});
+}
+
 export async function listErrors(env) {
   return env.ERROR_STORE.getByName("errors").fetch("https://errors.internal/list");
 }

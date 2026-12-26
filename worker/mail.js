@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { composeAccountEmail } from "../functions/src/email/accountCore.js";
+import { composeBillingEmail } from "../functions/src/email/billingCore.js";
 import { APP_URL } from "../functions/src/email/layout.js";
 import { verifyUnsubscribe } from "../functions/src/email/emailCore.js";
 import { googleFetch } from "./google.js";
@@ -48,7 +49,8 @@ export function mailService(env, google = googleFetch, send = fetch) {
   const hash = value => createHmac("sha256", env.EMAIL_LINK_SECRET).update(value).digest("hex");
   async function reserve(address, ip) {
     const keys = [["day", 80, 86400000], ["month", 2000, 31 * 86400000]];
-    if (ip) keys.push([hash("addr:" + address), 3, 900000], [hash("ip:" + ip), 10, 900000]);
+    if (address) keys.push([hash("addr:" + address), 3, 900000]);
+    if (ip) keys.push([hash("ip:" + ip), 10, 900000]);
     return (await env.MAIL_METER.getByName("mail").fetch("https://mail.internal/", {
       method: "POST", body: JSON.stringify(keys),
     })).ok;
@@ -66,7 +68,8 @@ export function mailService(env, google = googleFetch, send = fetch) {
       headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": hash(key) },
       body: JSON.stringify({
         from: env.EMAIL_FROM, to: [to], subject: content.subject, html: content.html, text: content.text,
-        headers: unsubscribe ? { "List-Unsubscribe": "<" + unsubscribe + ">" } : undefined,
+        headers: unsubscribe && { "List-Unsubscribe": "<" + unsubscribe + ">",
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
     await res.body?.cancel();
@@ -82,16 +85,31 @@ export function mailService(env, google = googleFetch, send = fetch) {
     const first = kind === "confirm" && Date.now() - Number(user.createdAt) < 600000;
     return deliver(user.email, composeAccountEmail(first ? "first" : kind, oobLink), oobLink);
   }
+  // News about something already done, so a failure here never undoes it.
+  async function news(email, content, key) {
+    try { return enabled(env) && !!email && await reserve(email.toLowerCase()) && await deliver(email, content, key); }
+    catch { return false; }
+  }
+  // Only to a confirmed address, because these say what someone paid. Receipts skip the daily
+  // cap of 80, which leaves them the rest of Resend's free 100.
+  async function billing(uid, kind, data) {
+    try {
+      const user = enabled(env) && await lookup({ localId: [uid] });
+      if (user?.email && user.emailVerified && !user.disabled)
+        await deliver(user.email, composeBillingEmail(kind, data), [uid, kind, JSON.stringify(data)].join(":"));
+    } catch { console.warn("Skipped a billing email after a data or delivery error."); }
+  }
   async function handle(request, claims, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/emailUnsubscribe" && request.method === "GET") {
+    // The link in the email (GET), or the mail app's own unsubscribe button (POST).
+    if (url.pathname === "/emailUnsubscribe") {
       const uid = url.searchParams.get("u");
       if (!valid(uid) || !(env.EMAIL_LINK_SECRET?.length >= 16) ||
         !verifyUnsubscribe(uid, url.searchParams.get("s"), env.EMAIL_LINK_SECRET))
         return new Response("Invalid unsubscribe link.", { status: 400 });
       await api(fs + "/emailPrefs/" + uid + "?updateMask.fieldPaths=daily&updateMask.fieldPaths=monthly&currentDocument.exists=true",
         { fields: { daily: { booleanValue: false }, monthly: { booleanValue: false } } }, "PATCH");
-      return new Response("Daily and monthly U.Do emails are off.", { headers: { "Cache-Control": "no-store" } });
+      return new Response("Daily and monthly U.Do emails are off. You can turn them back on in your Profile.", { headers: { "Cache-Control": "no-store" } });
     }
     if (!enabled(env) || url.pathname !== "/sendAccountEmail" || request.method !== "POST") return result(false);
     const length = Number(request.headers.get("Content-Length"));
@@ -111,7 +129,7 @@ export function mailService(env, google = googleFetch, send = fetch) {
     ctx.waitUntil(lookup({ email: [email] }).then(user => account("reset", user)).catch(() => false));
     return result(true);
   }
-  return { handle, run: time => enabled(env) ? digests({ api, lookup, deliver, reserve, fs, secret: env.EMAIL_LINK_SECRET }, time) : undefined };
+  return { handle, news, billing, run: time => enabled(env) ? digests({ api, lookup, deliver, reserve, fs, secret: env.EMAIL_LINK_SECRET }, time) : undefined };
 }
 
 export async function handleMail(request, env, claims, ctx) {

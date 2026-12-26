@@ -112,8 +112,12 @@ function PrivacyContent() {
 
       <h3>Cloudflare</h3>
       <p>
-        Cloudflare processes sign-in checks, crash reports and admin dashboard
-        requests. To limit repeated sign-in attempts, we store temporary counters
+        Cloudflare runs our server: sign-in checks, crash reports, usage counts,
+        reminders, emails, payments for Pro, account deletion and the admin dashboard.
+        It reads only what each job needs, such as the titles of what&apos;s due for a
+        reminder. If you set up calendar sync, it also stores a copy of your exams and
+        planner entries for the link, until you turn sync off, delete your account or
+        don&apos;t open U.Do for 30 days. To limit repeated sign-in attempts, we store temporary counters
         keyed by hashes of your IP address, device identifier and email when available.
         Each counter expires after 15 minutes.
       </p>
@@ -227,11 +231,9 @@ function PrivacyContent() {
         on your own device and are yours to manage.
       </p>
       <p>
-        Three things outlive a deletion and it would be wrong not to say so. Our
-        database is backed up daily so that a mistake or an outage cannot wipe out
-        everyone&apos;s data; a deleted account remains in those backups until they
-        expire, which is at most 7 days later, and is never restored from them on
-        purpose. Vercel&apos;s server logs keep IP addresses and request times on their
+        Three things outlive a deletion and it would be wrong not to say so. If our
+        database is being backed up, a deleted account remains in those backups for at
+        most 7 days, and is never restored from them on purpose. Vercel&apos;s server logs keep IP addresses and request times on their
         own retention schedule, as any web host does. And anything you sent to the AI
         assistant was processed by the AI provider (Cloudflare, or Groq on older versions) under its terms. We cannot reach into its
         systems to remove it.

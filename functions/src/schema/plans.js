@@ -93,6 +93,28 @@ export const LIMIT_FIELDS = Object.freeze([
   "aiRequestsPerMonth",
 ]);
 
+export const MIN_PRICE = 100; // ₹1, the least Razorpay charges.
+export const MAX_PRICE = 1_000_000; // ₹10,000: a slipped extra zero stops here.
+export const MAX_LIMIT = 100_000;
+
+/**
+ * Who sells Pro. Indian e-commerce rules want this in front of every customer,
+ * so Pro can't go on sale while any of it is missing. auditedOn is the day an
+ * owner last checked the app for dark patterns: see docs/LEGAL.md.
+ */
+const SELLER_FIELDS = ["legalName", "address", "phone", "email", "grievanceOfficer", "auditedOn"];
+
+export const cleanSeller = (seller) => {
+  const clean = Object.fromEntries([...SELLER_FIELDS, "gstin"].map((field) => [field, String(seller?.[field] ?? "").trim().slice(0, 300)]));
+  const complete = SELLER_FIELDS.every((field) => clean[field])
+    && /^\S+@\S+\.\S+$/.test(clean.email)
+    && clean.phone.replace(/\D/g, "").length >= 10
+    && /^\d{4}-\d{2}-\d{2}$/.test(clean.auditedOn);
+  return { clean, complete };
+};
+
+export const wholeNumber = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+
 /** Pro because they pay, or because an admin gave it to them until a date. */
 export const isPro = (billing, now = Date.now()) =>
   billing?.planId === PLAN_IDS.PRO || (billing?.grantedProUntil?.toMillis?.() || 0) > now;

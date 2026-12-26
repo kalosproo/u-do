@@ -57,3 +57,31 @@ test("scheduled reminders combine tasks with friend updates, outside window only
   assert.match(messages[0].body, /Due today/);
   assert.equal(messages[1].url, "/friends");
 });
+
+test("each minute reminds the next four people, once each half hour", async () => {
+  const people = "abcdef".split("").map(id => ({ name: "pushSubscriptions/" + id, updateTime: "v1", fields: subscription.fields }));
+  let state = null;
+  let reads = 0;
+  const reminded = [];
+  const wake = time => pushService(async (url, init) => {
+    if (url.includes("workerPushState")) {
+      reads++;
+      if (init.method === "PATCH") state = { updateTime: "v2", fields: JSON.parse(init.body).fields };
+      return state ? Response.json(state) : Response.json({}, { status: 404 });
+    }
+    const query = JSON.parse(init.body).structuredQuery;
+    if (query.from[0].collectionId !== "pushSubscriptions") {
+      const uid = url.match(/profiles\/(\w)/)?.[1];
+      if (uid && query.from[0].collectionId === "requests") reminded.push(uid);
+      return Response.json([]);
+    }
+    const after = query.startAt?.values[0].referenceValue.at(-1) ?? "";
+    return Response.json(people.filter(({ name }) => name.at(-1) > after).slice(0, 4).map(document => ({ document })));
+  }).run(time);
+  const night = Date.UTC(2026, 0, 1, 23);
+  for (let minute = 0; minute < 4; minute++) await wake(night + minute * 60000);
+  assert.deepEqual(reminded, [..."abcdef"]);
+  assert.equal(reads, 6); // Two working runs of two, then one read each.
+  await wake(night + 30 * 60000);
+  assert.equal(reminded.length, 10);
+});

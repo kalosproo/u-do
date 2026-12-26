@@ -8,8 +8,8 @@ const filter = (fieldPath, op, value) => ({ fieldFilter: { field: { fieldPath },
 const range = (key, from, to) => [filter(key, "GREATER_THAN_OR_EQUAL", from), filter(key, "LESS_THAN_OR_EQUAL", to)];
 
 export async function digests({ api, lookup, deliver, reserve, fs, secret }, time) {
-  const query = async (path, collectionId, filters, limit = 51, op = "AND") => {
-    const structuredQuery = { from: [{ collectionId }], limit };
+  const query = async (path, collectionId, filters, limit, op = "AND", orderBy = undefined) => {
+    const structuredQuery = { from: [{ collectionId }], limit, orderBy };
     if (filters.length) structuredQuery.where = filters.length === 1 ? filters[0] : { compositeFilter: { op, filters } };
     const rows = await api(fs + path + ":runQuery", { structuredQuery });
     return rows.filter(row => row.document).map(row => row.document);
@@ -26,7 +26,11 @@ export async function digests({ api, lookup, deliver, reserve, fs, secret }, tim
       const format = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23",
         year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
       const parts = Object.fromEntries(format.formatToParts(time).map(p => [p.type,p.value]));
-      if (!isSendTime(60 * Number(parts.hour) + Number(parts.minute), minutesOfTime(prefs.time))) continue;
+      const current = 60 * Number(parts.hour) + Number(parts.minute);
+      const chosen = minutesOfTime(prefs.time);
+      // Three people a run, so a popular time takes a few runs. Never past midnight, or it would be tomorrow's.
+      // shortcut: 54 people per chosen time, move to a queue when more share one.
+      if (current < chosen || !isSendTime(current, chosen, 180)) continue;
       const dayKey = [parts.year, parts.month, parts.day].join("-");
       const month = prefs.monthly === true ? previousMonth(dayKey) : null;
       const daily = prefs.daily === true && prefs.lastSentDay !== dayKey;
@@ -39,24 +43,31 @@ export async function digests({ api, lookup, deliver, reserve, fs, secret }, tim
       const unsubscribeUrl = "https://udo-admin-api.udo-admin-worker.workers.dev/emailUnsubscribe?u=" +
         uid + "&s=" + unsubscribeSignature(uid, secret);
       const common = { name: user.displayName, unsubscribeUrl };
+      // Claimed before anything is read, so one account that fails can't use up every run. Tied to this
+      // exact version of the preferences, so an opt-out wins over a stale scan.
+      const fields = { ...(daily && { lastSentDay: { stringValue: dayKey } }),
+        ...(monthly && { lastMonthlySent: { stringValue: month.monthKey } }) };
+      const params = new URLSearchParams({ "currentDocument.updateTime": doc.updateTime });
+      for (const name of Object.keys(fields)) params.append("updateMask.fieldPaths", name);
+      await api(fs + "/emailPrefs/" + uid + "?" + params, { fields }, "PATCH");
       const read = async (name, filters = []) => {
-        const rows = await query("/users/" + uid, name, filters);
-        if (rows.length > 50) throw new Error("Digest scan limit exceeded");
+        const rows = await query("/users/" + uid, name, filters, 501);
+        if (rows.length > 500) throw new Error("Digest scan limit exceeded");
         return rows.map(row => unpack(row.fields));
       };
       const habits = await read("habits");
       const out = [];
-      const fields = {};
       if (daily) {
-        const tasks = await read("tasks", [filter("dueDate", "GREATER_THAN", { stringValue: "" }),
-          filter("dueDate", "LESS_THAN_OR_EQUAL", { stringValue: dayKey })]);
+        // Newest first, or fifty finished tasks from long ago would hide today's.
+        const tasks = (await query("/users/" + uid, "tasks", [filter("dueDate", "GREATER_THAN", { stringValue: "" }),
+          filter("dueDate", "LESS_THAN_OR_EQUAL", { stringValue: dayKey })], 50, "AND",
+        [{ field: { fieldPath: "dueDate" }, direction: "DESCENDING" }])).map(row => unpack(row.fields));
         const plans = await read("planner", [filter("date", "EQUAL", { stringValue: dayKey })]);
         out.push(composeDigest({ ...common, dayKey,
           tasks: tasks.filter(item => item.status !== "done" && !item.completed),
           habits: habits.filter(item => !(item.logs || item.completedDays || {})[dayKey]),
           plans: plans.filter(item => !item.completed),
         }));
-        fields.lastSentDay = { stringValue: dayKey };
       }
       if (monthly) {
         const dated = name => read(name, range("date", { stringValue: month.start }, { stringValue: month.end }));
@@ -66,12 +77,7 @@ export async function digests({ api, lookup, deliver, reserve, fs, secret }, tim
         const counts = countMonth({ tasksDone: tasks.filter(t => t.completed || t.status === "done").length,
           habits, plans: await dated("planner"), expenses: await dated("expenses"), focusDays: await dated("focus") }, month);
         out.push(composeMonthly({ ...common, counts, label: month.label }));
-        fields.lastMonthlySent = { stringValue: month.monthKey };
       }
-      // Claim against this exact preference version so an opt-out wins over a stale scan.
-      const params = new URLSearchParams({ "currentDocument.updateTime": doc.updateTime });
-      for (const name of Object.keys(fields)) params.append("updateMask.fieldPaths", name);
-      await api(fs + "/emailPrefs/" + uid + "?" + params, { fields }, "PATCH");
       for (const [i, content] of out.entries()) {
         if (content && await reserve()) await deliver(user.email, content, [uid, dayKey, i].join(":"), unsubscribeUrl);
       }

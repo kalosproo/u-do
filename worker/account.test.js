@@ -4,7 +4,7 @@ import { runAccount } from "./accountCore.js";
 
 const now = Math.floor(Date.now() / 1000);
 const root = "projects/u-do-0/databases/(default)/documents/";
-function fixture({ user, billing, docs = {}, failCommit = false } = {}) {
+function fixture({ user, billing, docs = {}, failCommit = false, failCancel = false } = {}) {
   const events = [];
   const send = async (url, init) => {
     const data = init.body ? JSON.parse(init.body) : null;
@@ -25,7 +25,11 @@ function fixture({ user, billing, docs = {}, failCommit = false } = {}) {
   };
   const run = (claims, path = "deleteMyAccount", body = { confirm: "DELETE" }) => runAccount(
     new Request("https://example.org/" + path, { method: "POST", body: JSON.stringify(body) }),
-    { sub: "me", auth_time: now, ...claims }, send, async uid => events.push({ url: "erase", uid }),
+    { sub: "me", auth_time: now, ...claims }, send, {
+      cancel: async uid => { events.push({ url: "cancel", uid }); if (failCancel) throw new Error("Razorpay is down"); },
+      erase: async uid => events.push({ url: "erase", uid }),
+      farewell: async paid => events.push({ url: "farewell", paid }),
+    },
   );
   return { run, events };
 }
@@ -46,12 +50,22 @@ test("revoked, disabled and admin identities cannot start cleanup", async () => 
   }
 });
 
-test("Pro, billing pointers and subscription mirrors prevent any writes", async () => {
-  for (const config of [{ billing: { planId: { stringValue: "pro" } } },
-    { billing: { subscriptionId: { stringValue: "sub" } } }, { docs: { subscriptions: ["subscriptions/sub"] } }]) {
-    const { run, events } = fixture(config);
-    assert.equal((await run()).status, 409);
-    assert.ok(events.every(event => /:lookup|:runQuery|billing\/me/.test(event.url)));
+test("subscriptions are cancelled before anything is deleted, or nothing is", async () => {
+  const docs = { tasks: ["users/me/tasks/task"] };
+  const failed = fixture({ docs, failCancel: true });
+  assert.equal((await failed.run()).status, 503);
+  assert.equal(failed.events.at(-1).url, "cancel");
+  const { run, events } = fixture({ docs });
+  assert.equal((await run()).status, 202);
+  assert.ok(events.findIndex(event => event.url === "cancel") < events.findIndex(event => event.url.endsWith(":commit")));
+});
+
+test("the goodbye comes last and says whether payment records are kept", async () => {
+  for (const payments of [[], ["payments/pay_1"]]) {
+    const { run, events } = fixture({ docs: { payments } });
+    assert.equal((await run()).status, 200);
+    assert.ok(!events.some(event => event.data?.writes?.some(write => write.delete?.includes("/payments/"))));
+    assert.deepEqual(events.at(-1), { url: "farewell", paid: payments.length > 0 });
   }
 });
 
@@ -75,10 +89,10 @@ test("failed commit never deletes identity and bounded batches resume without a 
   assert.equal(events.at(-1).data.writes.length, 25);
   docs.tasks = [];
   assert.equal((await run()).status, 200);
-  assert.equal(events.at(-3).url, "erase");
-  assert.ok(events.at(-2).data.writes.some(write => write.delete === root + "profiles/me"));
-  assert.ok(events.at(-1).url.endsWith("accounts:delete"));
-  assert.deepEqual(events.at(-1).data, { localId: "me" });
+  assert.equal(events.at(-4).url, "erase");
+  assert.ok(events.at(-3).data.writes.some(write => write.delete === root + "profiles/me"));
+  assert.ok(events.at(-2).url.endsWith("accounts:delete"));
+  assert.deepEqual(events.at(-2).data, { localId: "me" });
   const failed = fixture({ failCommit: true });
   assert.equal((await failed.run()).status, 503);
   assert.ok(failed.events.at(-1).url.endsWith(":commit"));

@@ -1,6 +1,7 @@
 import { googleFetch } from "./google.js";
 import { project } from "./firestore.js";
-import { PLANS, LIMIT_FIELDS, DEFAULT_USAGE } from "../functions/src/schema/plans.js";
+import { paymentService } from "./payments.js";
+import { cleanSeller, DEFAULT_USAGE, LIMIT_FIELDS, MAX_LIMIT, MAX_PRICE, MIN_PRICE, PLANS, wholeNumber } from "../functions/src/schema/plans.js";
 import { monthKeyFor } from "../functions/src/usage/counters.js";
 
 const root = "projects/" + project + "/databases/(default)/documents";
@@ -69,7 +70,7 @@ function userRow(uid, billing, profile, usage) {
   };
 }
 
-export async function handleAdmin(request, env, claims, send = googleFetch) {
+export async function handleAdmin(request, env, claims, send = googleFetch, pay = fetch) {
   const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
   try {
     const method = new URL(request.url).pathname.slice(1);
@@ -91,6 +92,7 @@ export async function handleAdmin(request, env, claims, send = googleFetch) {
         adminUid: actor, adminRole: role, adminEmail: claims.email ?? null,
         action, targetUid, metadata, outcome, requestId, createdAt: new Date(),
       });
+    const payments = paymentService(env, (url, init) => send(env, url, init), pay);
     const commit = writes => call(fs + ":commit", { writes });
     async function batch(paths) {
       const map = new Map();
@@ -168,13 +170,26 @@ export async function handleAdmin(request, env, claims, send = googleFetch) {
       const docs = await batch(planIds.map(id => "planLimits/" + id));
       const pro = unpack(docs.get("planLimits/pro"));
       const limits = { friends: null };
+      const { priceMinor = null } = input;
+      const { clean, complete } = cleanSeller(input.seller);
+      const sale = { priceMinor, razorpayPlanId: null, razorpayKeyId: null, testMode: false };
       if (!seed) {
-        requireThat(input.priceMinor == null && !input.enforced && pro.priceMinor == null && !pro.razorpayPlanId,
-          "Paid plans and limit enforcement are unavailable.", 409);
         for (const key of LIMIT_FIELDS) {
           const value = input.limits?.[key];
-          requireThat(value === null || (Number.isSafeInteger(value) && value >= 0 && value <= 100000), "Invalid plan limit.");
+          requireThat(value === null || wholeNumber(value, 0, MAX_LIMIT), "Invalid plan limit.");
           limits[key] = value;
+        }
+        // Counts refresh every half hour here, so someone who made room would still be stopped.
+        requireThat(!input.enforced, "Limits can't be switched on yet: the counts behind them can be half an hour old.", 409);
+        if (priceMinor !== null) {
+          requireThat(wholeNumber(priceMinor, MIN_PRICE, MAX_PRICE), "The price has to be between ₹1 and ₹10,000.");
+          requireThat(complete, "Fill in who sells Pro first. Customers have a right to see it before they pay.", 409);
+          // A plan belongs to the keys that made it, so going from test to live makes a new one.
+          const reuse = pro.razorpayPlanId && pro.priceMinor === priceMinor && pro.razorpayKeyId === env.RAZORPAY_KEY_ID;
+          const made = reuse ? pro : await payments.createPlan(priceMinor)
+            .catch(() => requireThat(false, "Razorpay didn't accept that price. Nothing was changed.", 503));
+          requireThat(made, "Razorpay isn't connected yet. See docs/PAYMENTS.md.", 409);
+          for (const key of ["razorpayPlanId", "razorpayKeyId", "testMode"]) sale[key] = made[key];
         }
       }
       const writes = planIds.map(id => {
@@ -185,16 +200,12 @@ export async function handleAdmin(request, env, claims, send = googleFetch) {
         const data = { ...defaults, updatedAt: new Date() };
         if (seed) data.limits = { ...PLANS[id].limits, ...previous.limits, friends: null };
         else if (id === "free") Object.assign(data, { limits, enforced: false });
-        else {
-          const sellerKeys = ["legalName", "address", "phone", "email", "grievanceOfficer", "auditedOn", "gstin"];
-          if (input.seller) data.seller = Object.fromEntries(sellerKeys.map(key =>
-            [key, String(input.seller[key] ?? "").trim().slice(0, 300)]));
-        }
+        else Object.assign(data, sale, { seller: clean });
         return write(path, data, doc);
       });
       await commit([...writes, seed ? audit("plans.seed", null, { planIds })
-        : audit("plans.update", null, { priceMinor: null, enforced: false, limits, testMode: false })]);
-      return reply(seed ? { ok: true, planIds } : { ok: true, testMode: false });
+        : audit("plans.update", null, { priceMinor, enforced: false, limits, testMode: sale.testMode })]);
+      return reply(seed ? { ok: true, planIds } : { ok: true, testMode: sale.testMode });
     }
 
     const searching = method === "findAdminUser";
@@ -262,9 +273,6 @@ export async function handleAdmin(request, env, claims, send = googleFetch) {
     }
 
     requireThat(bill, "Run Backfill billing first.", 404);
-    requireThat(billing.planId === "free" && !billing.subscriptionId && !billing.subscriptionStatus &&
-      !(await query("subscriptions", { where: byUid(uid), limit: 1 })).length,
-    "Subscription changes are unavailable.", 409);
     const update = data => write(path, { ...data, updatedAt: new Date() }, bill);
     if (method === "setUserPlan") {
       const months = input.months;
@@ -277,6 +285,8 @@ export async function handleAdmin(request, env, claims, send = googleFetch) {
     requireThat(typeof input.disabled === "boolean" && uid !== actor, "Invalid account change.");
     requireThat(!custom.admin || role === "owner", "Only an owner can block another admin.", 403);
     const disabled = input.disabled;
+    if (disabled) await payments.cancelAll(uid)
+      .catch(() => requireThat(false, "Couldn't cancel their subscription, so the account wasn't blocked. Try again in a moment.", 503));
     return await changeAuth(disabled ? "account.block" : "account.unblock",
       { disableUser: disabled, ...(disabled ? revokeTokens : {}) }, {}, [update({ disabled })]);
   } catch (error) {

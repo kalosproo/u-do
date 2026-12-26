@@ -17,7 +17,7 @@ async function read(response, optional = false) {
   return response.json();
 }
 
-export async function refreshUsage(request, claims, send) {
+export async function refreshUsage(request, claims, send, welcome = () => {}) {
   if (request.method !== "POST") return reply(405, { error: "POST required." });
   const uid = claims?.sub;
   if (!uid || typeof uid !== "string" || uid.includes("/") || uid === "." || uid === "..")
@@ -86,6 +86,8 @@ export async function refreshUsage(request, claims, send) {
       updateTransforms: [stamp("lastActiveAt"), stamp("updatedAt")],
     });
     await read(await send(documents + ":commit", post({ writes })));
+    // First visit of a new account. Whoever wrote the billing record is the only one to say hello.
+    if (!billing && Date.now() - Number(account.createdAt) < 600000) await welcome(account);
     return reply(200, { ok: true });
   } catch {
     return reply(503, { error: "Usage sync unavailable." });

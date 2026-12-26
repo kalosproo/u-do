@@ -113,14 +113,16 @@ export function pushService(send) {
       habits: ["title", "logs", "completedDays"], planner: ["title", "completed"],
       exams: ["title", "subject", "date"], focus: ["subjects"],
     };
-    const read = async (name, filters, limit = 25) =>
+    const read = async (name, filters, limit = 25, extra) =>
       (await query("/users/" + uid, name, filters, limit, {
+        ...extra,
         select: { fields: columns[name].map(fieldPath => ({ fieldPath })) },
       })).map(doc => unpack(doc.fields));
     const first = offset < RUN_MINUTES;
     const tasks = types.tasks === false ? [] : await read("tasks", [
       filter("dueDate", "GREATER_THAN", ""), filter("dueDate", "LESS_THAN_OR_EQUAL", dayKey),
-    ], 50);
+      // Newest first, or fifty finished tasks from long ago would hide today's.
+    ], 50, { orderBy: [{ field: { fieldPath: "dueDate" }, direction: "DESCENDING" }] });
     const habits = types.habits === false || offset % 60 >= RUN_MINUTES ? [] : await read("habits", []);
     const plans = !first || types.planner === false ? [] : await read("planner", [filter("date", "EQUAL", dayKey)]);
     messages.push(...composeMessages({
@@ -140,18 +142,20 @@ export function pushService(send) {
     return messages;
   }
 
+  // Woken every minute, four accounts at a time, until everyone has had this half hour's turn.
+  // shortcut: 120 accounts per half hour, move to a queue when more people have reminders on.
   async function run(time) {
     const now = new Date(Math.floor(time / interval) * interval);
     const path = "/workerPushState/schedule";
     const state = await fetchGoogle(base + path);
     const { slot, cursor } = unpack(state?.fields);
-    if (slot >= now.getTime()) return;
+    const started = slot === now.getTime();
+    if (slot > now.getTime() || (started && !cursor)) return;
     const page = async after => query("", "pushSubscriptions", [filter("enabled", "EQUAL", { booleanValue: true })], 4, {
       orderBy: [{ field: { fieldPath: "__name__" }, direction: "ASCENDING" }],
       ...(after && { startAt: { before: false, values: [{ referenceValue: root + "/pushSubscriptions/" + after }] } }),
     });
-    let docs = await page(cursor);
-    if (!docs.length && cursor) docs = await page("");
+    const docs = await page(started ? cursor : "");
     await claim(path, state, {
       slot: { integerValue: String(now.getTime()) }, cursor: { stringValue: docs.length === 4 ? docs.at(-1).id : "" },
     });

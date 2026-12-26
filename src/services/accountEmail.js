@@ -21,9 +21,8 @@ export const sendAccountEmail = async (kind, email = "") => {
     if (import.meta.env.VITE_USE_EMULATORS !== "true") {
       const headers = { "Content-Type": "application/json" };
       if (kind === "confirm") headers.Authorization = "Bearer " + await auth.currentUser.getIdToken();
-      const url = import.meta.env.MODE === "app"
-        ? "https://udo-admin-api.udo-admin-worker.workers.dev/sendAccountEmail" : "/api/sendAccountEmail";
-      const result = await fetch(url, { headers, method: "POST", credentials: "omit", redirect: "error",
+      // Not through /api: the limit per visitor would then count everyone on the website as one.
+      const result = await fetch("https://udo-admin-api.udo-admin-worker.workers.dev/sendAccountEmail", { headers, method: "POST", credentials: "omit", redirect: "error",
         body: JSON.stringify({ kind, email }), signal: AbortSignal.timeout(12000) });
       return result.ok && (await result.json()).sent === true;
     }
