@@ -18,7 +18,6 @@ import {
   FiX,
 } from "react-icons/fi";
 import { IN_APP } from "../app/inApp";
-import { isOnSale, useProPlan } from "../hooks/useProPlan";
 import { auth } from "../services/firebase";
 import BrandLogo from "./BrandLogo";
 import ThemePick from "./ThemePick";
@@ -50,23 +49,11 @@ const BAR = ["/", "/tasks", null, "/planner"];
 
 const capture = () => window.dispatchEvent(new Event("udo:quick-capture"));
 
-/** The way to Pro, once it's really on sale: not while Razorpay is still in test mode. */
-function GetPro(props) {
-  const pro = useProPlan();
-  if (!isOnSale(pro) || pro.testMode) return null;
-  return (
-    <NavLink {...props} title="Get Pro">
-      <FiStar />
-      <span className="nav-label">Get Pro</span>
-    </NavLink>
-  );
-}
-
 /**
  * One nav, laid out twice: a column on the landscape on a desktop, and below
  * 1024px a bar of the main pages with this column as the sheet behind "More".
  */
-function Sidebar({ user, preload, onFree }) {
+function Sidebar({ user, preload }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const sheetRef = useRef(null);
@@ -174,7 +161,12 @@ function Sidebar({ user, preload, onFree }) {
 
         <div className="nav-foot">
           {/* Google Play doesn't let an app point to a purchase made elsewhere. */}
-          {!IN_APP && onFree ? <GetPro {...linkProps("/pricing")} /> : null}
+          {IN_APP ? null : (
+            <NavLink {...linkProps("/pricing")} title="Pro">
+              <FiStar />
+              <span className="nav-label">Pro</span>
+            </NavLink>
+          )}
           <div className="nav-person">
             {user ? (
               <NavLink {...linkProps("/profile")} className="nav-me" aria-label="Open profile" title={userName}>

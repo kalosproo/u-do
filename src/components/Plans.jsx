@@ -5,6 +5,7 @@ import { FiCheck, FiMinus } from "react-icons/fi";
 import { PLANS } from "../../functions/src/schema/plans.js";
 import { useAuth } from "../hooks/useAuth";
 import { usePlan } from "../hooks/usePlan";
+import { isOnSale } from "../hooks/useProPlan";
 import { checkPro, startPro, waitForPro } from "../services/billing";
 import { formatMoney } from "../utils/money";
 import "../styles/pricing.css";
@@ -37,6 +38,7 @@ function Plans({ pro }) {
   const [note, setNote] = useState(null);
 
   const isPro = plan.planId === "pro";
+  const onSale = isOnSale(pro);
   const price = formatMoney(pro.priceMinor, pro.currency || "INR");
 
   // Paid, but the page closed before Pro came on, as when a UPI app takes over the phone.
@@ -62,9 +64,9 @@ function Plans({ pro }) {
   };
 
   let action;
-  if (!user) action = <Link to="/login" className="btn btn-primary">Log in to get Pro</Link>;
-  else if (isPro) action = <Link to="/profile#plan" className="btn">Manage in Profile</Link>;
-  else if (note?.tone === "pending") action = null;
+  if (isPro) action = <Link to="/profile#plan" className="btn">Manage in Profile</Link>;
+  else if (!onSale || note?.tone === "pending") action = null;
+  else if (!user) action = <Link to="/login" className="btn btn-primary">Log in to get Pro</Link>;
   else action = <button type="button" className="btn btn-primary" onClick={() => setAgreeing(true)} disabled={plan.loading}>Get Pro</button>;
 
   return (
@@ -78,8 +80,8 @@ function Plans({ pro }) {
 
       <section className="panel plan" aria-labelledby="plan-pro">
         <h2 id="plan-pro">Pro</h2>
-        <p className="plan-price"><strong>{price}</strong> a month, tax included</p>
-        {agreeing && !isPro ? (
+        <p className="plan-price">{onSale ? <><strong>{price}</strong> a month, tax included</> : "Not on sale yet"}</p>
+        {agreeing && onSale && !isPro ? (
           // Someone's money: the whole price, that it repeats, and a tick they make themselves.
           <div className="plan-agree">
             <p>
@@ -111,7 +113,7 @@ function Plans({ pro }) {
           </>
         )}
         {note && !isPro ? <p className={`plan-note is-${note.tone}`} role="status">{note.text}</p> : null}
-        {pro.testMode && !isPro ? <p className="panel-note">Test mode: only Razorpay&apos;s test cards work, and no real money is taken.</p> : null}
+        {onSale && pro.testMode && !isPro ? <p className="panel-note">Test mode: only Razorpay&apos;s test cards work, and no real money is taken.</p> : null}
       </section>
     </div>
   );

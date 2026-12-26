@@ -1,13 +1,13 @@
 # Payments (Pro via Razorpay)
 
 Pro is **off until you switch it on**. Until all of the steps below are done,
-the app offers Pro nowhere and the server refuses to start
+`/pricing` says Pro isn't on sale yet and the server refuses to start
 a checkout — nothing can be charged by accident.
 
 ## How it works
 
-1. `/pricing` shows Free and Pro side by side. Free accounts reach it from **Get Pro**
-   in the menu (only with live keys), Profile → Plan, and the note about a limit.
+1. `/pricing` shows Free and Pro side by side. People reach it from **Pro**
+   in the menu, Profile → Plan, and the note about a limit.
    **Get Pro** there shows the full price, that it repeats, and a box
    to tick (18 or over, agrees to pay every month). Then it calls
    `createProSubscription`, which refuses without that agreement or if the price
@@ -95,8 +95,7 @@ the price on **Plans** instead.
 
 Use Razorpay **test** keys for steps 1–5, open `/pricing`, buy Pro with a test card,
 and watch the page change to "You're on Pro". Then cancel in Profile and check it says
-"Pro until …". While the keys are test ones the page says so, and the menu doesn't
-offer Pro.
+"Pro until …". While the keys are test ones the page says so.
 
 Switch to live keys only after that works:
 
