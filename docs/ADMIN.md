@@ -57,8 +57,11 @@ It needs one secret, `GOOGLE_SERVICE_ACCOUNT` (the JSON key of
 `npx wrangler secret put GOOGLE_SERVICE_ACCOUNT`. Without it, reminders don't run and
 the admin site is read only.
 
-To let someone else deploy: Cloudflare → Workers & Pages → `udo-admin-api` →
-**Invite**, access level **Editor**.
+To let someone else see the server, its logs and settings: Cloudflare → Workers &
+Pages → `udo-admin-api` → **Invite**, access level **Editor**. `wrangler login` doesn't
+work with access to a single Worker. To deploy as well, they need an API token: Manage
+Account → **Account API Tokens**, limited to `udo-admin-api` with the Editor role, set as
+`CLOUDFLARE_API_TOKEN` together with `CLOUDFLARE_ACCOUNT_ID`.
 
 ## First sign-in
 
