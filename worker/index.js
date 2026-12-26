@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { computeOverview } from "../functions/src/admin/computeOverview.js";
 import { firestore, project } from "./firestore.js";
 import { authorizeAttempt } from "./auth.js";
+import { askFromApp, askFromServer, databaseOn, personOf } from "./database.js";
 import { reportError, listErrors } from "./errors.js";
 import { askAssistant } from "./assistant.js";
 import { googleFetch } from "./google.js";
@@ -16,6 +17,7 @@ export { CalendarStore } from "./calendar.js";
 export { MailMeter } from "./mail.js";
 export { AssistantMeter } from "./assistant.js";
 export { AuthLimiter } from "./auth.js";
+export { Database } from "./database.js";
 export { ErrorStore } from "./errors.js";
 
 const keys = createRemoteJWKSet(new URL(
@@ -24,7 +26,7 @@ const keys = createRemoteJWKSet(new URL(
 
 const managedRoutes = new Set(["/listAdminUsers", "/findAdminUser", "/getAdminUserDetail",
   "/setAdminClaim", "/seedPlanLimits", "/backfillBilling", "/updatePlans", "/setUserPlan",
-  "/cancelUserSubscription", "/setUserDisabled"]);
+  "/cancelUserSubscription", "/setUserDisabled", "/copyDatabase"]);
 
 async function currentAdmin(env, claims) {
   const result = await googleFetch(env, "https://identitytoolkit.googleapis.com/v1/projects/u-do-0/accounts:lookup",
@@ -54,13 +56,15 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
       "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
       "/createProSubscription", "/cancelProSubscription"].includes(path);
-    const allowed = consumer ? env.APP_ORIGINS : env.ADMIN_ORIGINS;
+    // The app and the admin site both read and write here, once the database is switched on.
+    const database = path === "/database" && databaseOn(env);
+    const allowed = database ? env.APP_ORIGINS + "," + env.ADMIN_ORIGINS : consumer ? env.APP_ORIGINS : env.ADMIN_ORIGINS;
     if (!origin || !allowed?.split(",").map(s => s.trim()).includes(origin))
       return reply(403, { error: "Origin denied." });
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
     headers["Access-Control-Allow-Methods"] = "POST";
-    if (!consumer && !managedRoutes.has(path) && !["/getAdminIdentity", "/getAdminOverview", "/listErrors"].includes(path))
+    if (!consumer && !database && !managedRoutes.has(path) && !["/getAdminIdentity", "/getAdminOverview", "/listErrors"].includes(path))
       return reply(404, { error: "Unknown operation." });
     if (request.method === "OPTIONS") return new Response(null, { headers, status: 204 });
     if (request.method !== "POST") return reply(405, { error: "POST required." });
@@ -77,6 +81,7 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     if (path === "/authorizeAuthAttempt") return serve(() => authorizeAttempt(request, env));
     if (path === "/sendAccountEmail" && !request.headers.has("Authorization"))
       return serve(() => handleMail(request, env, null, ctx));
+    if (database && !request.headers.has("Authorization")) return serve(() => askFromApp(request, env));
     const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
     let claims;
     try {
@@ -94,8 +99,10 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
       return reply(401, { error: "Sign in again." });
     }
     if (claims.sub.includes("/") || [".", ".."].includes(claims.sub)) return reply(401, { error: "Invalid account." });
+    if (database) return serve(() => askFromApp(request, env, claims));
+    const read = databaseOn(env) ? (url, init) => askFromServer(env, url, init, personOf(claims)) : send;
     if (path === "/reportClientError") return serve(() => reportError(request, env, claims.sub));
-    if (path === "/askAssistant") return serve(() => askAssistant(request, env, claims.sub, token, send));
+    if (path === "/askAssistant") return serve(() => askAssistant(request, env, claims.sub, token, read));
     if (path === "/getCalendarFeedUrl") return serve(() => handleCalendar(request, env, claims.sub));
     if (path === "/syncUsage") return serve(() => syncUsage(request, env, claims));
     if (path === "/sendTestPush") return serve(() => testPush(request, env, claims.sub));
@@ -124,7 +131,7 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
       return reply(200, { uid: claims.sub, email: claims.email ?? null, role,
         ...(env.GOOGLE_SERVICE_ACCOUNT ? { managed: true } : {}) });
     if (path === "/listErrors") return serve(() => listErrors(env));
-    const overview = await computeOverview(firestore(token, send), { fromDate: date => date });
+    const overview = await computeOverview(firestore(token, read), { fromDate: date => date });
     const counts = [...Object.values(overview.users), ...Object.values(overview.subscriptions),
       ...Object.values(overview.payments), overview.growth];
     if (!counts.some(metric => metric.supported))

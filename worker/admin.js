@@ -1,3 +1,4 @@
+import { copyDatabase } from "./database.js";
 import { googleFetch } from "./google.js";
 import { project } from "./firestore.js";
 import { paymentService } from "./payments.js";
@@ -11,7 +12,7 @@ const roles = ["support", "admin", "owner"];
 const routes = {
   listAdminUsers: 0, findAdminUser: 0, getAdminUserDetail: 0,
   setUserPlan: 1, setUserDisabled: 1,
-  setAdminClaim: 2, backfillBilling: 2, seedPlanLimits: 2, updatePlans: 2,
+  setAdminClaim: 2, backfillBilling: 2, seedPlanLimits: 2, updatePlans: 2, copyDatabase: 2,
 };
 class Refusal extends Error {}
 function requireThat(valid, message, status = 400) {
@@ -162,6 +163,16 @@ export async function handleAdmin(request, env, claims, send = googleFetch, pay 
       const stats = { scanned: users.length, created };
       await commit([...writes, audit("billing.backfill", null, stats)]);
       return reply({ ok: true, ...stats, nextPageToken: result.nextPageToken || null });
+    }
+
+    if (method === "copyDatabase") {
+      const { cursor = null, check = false } = input;
+      requireThat((cursor === null || typeof cursor === "string") && typeof check === "boolean", "Invalid copy request.");
+      const response = await copyDatabase(env, { cursor, check });
+      const result = await response.json();
+      requireThat(response.ok, result.error?.message, response.status);
+      if (!result.cursor) await commit([audit(check ? "database.check" : "database.copy", null, { stored: result.stored })]);
+      return reply({ ok: true, ...result });
     }
 
     if (method === "seedPlanLimits" || method === "updatePlans") {
