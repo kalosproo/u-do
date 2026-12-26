@@ -21,10 +21,10 @@ function Pricing() {
   const email = seller.email || EMAIL;
 
   // Google Play wants its own billing for anything bought inside an app, so the app never sells Pro.
-  const lead = !IN_APP && isOnSale(pro) ? <Plans pro={pro} /> : null;
+  const lead = !IN_APP && pro ? <Plans pro={pro} /> : null;
 
   return (
-    <LegalPage title="Pricing, refunds and contact" version={TERMS_VERSION} updated={TERMS_UPDATED} lead={lead}>
+    <LegalPage title="Pro, pricing and refunds" version={TERMS_VERSION} updated={TERMS_UPDATED} lead={lead}>
       <h2>What it costs</h2>
       <ul>
         <li><strong>Free</strong> costs nothing and needs no card. It shows ads.</li>

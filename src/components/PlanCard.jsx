@@ -15,8 +15,7 @@ const dateLabel = (date) =>
 /**
  * Plan, what's left of Free, cancelling, and the way to Pro.
  *
- * Renders nothing for a Free account while Pro isn't on sale and Free has no
- * limits, so the app looks exactly as it does today until an owner sets them.
+ * The Android app shows it only to accounts with a plan or limits to speak of.
  * Every state shown here comes from billing/{uid}, which only the server
  * writes. Buying happens on /pricing, beside the refund rules.
  */
@@ -43,7 +42,7 @@ function PlanCard() {
   // app, so the app shows the plan but never sells it.
   const canBuy = isOnSale(offer) && !IN_APP;
   const price = canBuy ? formatMoney(offer.priceMinor, offer.currency || "INR") : "";
-  if (!isPro && !canBuy && limits.length === 0) return null;
+  if (!isPro && IN_APP && limits.length === 0) return null;
 
   // The paid month is over and the renewal hasn't come through yet.
   const overdue = isPro && sub?.periodEnd < new Date();
@@ -82,7 +81,7 @@ function PlanCard() {
           ? `Pro removes ads${limits.length ? " and every limit" : " and the assistant's monthly limit"}. ${price} a month, cancel any time.`
           : null}
       >
-        {canBuy && !isPro ? (
+        {!IN_APP && !isPro ? (
           <Link to="/pricing" className="btn btn-primary">See Pro</Link>
         ) : sub && !sub.cancelAtPeriodEnd ? (
           <button type="button" className="btn" onClick={cancel} disabled={busy}>
