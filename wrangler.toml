@@ -1,0 +1,4 @@
+# Stops a deploy started from this folder, which would put the website over the server.
+# The server's own settings are in worker/wrangler.toml.
+name = "udo-admin-api"
+main = "deploy-from-the-worker-folder-instead"
