@@ -21,4 +21,4 @@
 .android-pop-icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--r-md); }
 .android-pop .btn-primary { flex: 1 0 100%; text-decoration: none; }
 .android-pop .btn-icon { width: var(--tap-target); flex-shrink: 0; margin: -8px -8px 0 0; align-self: flex-start; }
-body:has(.modal-overlay, .coach-mark, .focus-pill, .focus-screen, .policy-notice) .android-pop { display: none; }
+body:has(.modal-overlay, .coach-mark, .focus-screen, .policy-notice) .android-pop { display: none; }

@@ -2,19 +2,20 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FiDownload, FiX } from "react-icons/fi";
 
-import { APK_URL, dismissedRecently, isAndroid, isInstalled, rememberDismissal } from "../services/install";
+import { APK_DISMISS_KEY, APK_URL, APK_VERSION, dismissedRecently, isAndroid, rememberDismissal } from "../services/install";
 import "../styles/install.css";
 
 /**
- * "Get the U.Do app", over / on Android phones, signed in or out. Closing or
+ * "Get the U.Do app", over / on Android phones, signed in or out, and for people
+ * who only added the website to their home screen. Closing or
  * using it keeps it away for two weeks; the download is always in Settings.
  */
 function AndroidPop() {
   const { pathname } = useLocation();
-  const [hidden, setHidden] = useState(dismissedRecently);
+  const [hidden, setHidden] = useState(() => dismissedRecently(APK_DISMISS_KEY));
   const [started, setStarted] = useState(false);
 
-  if (hidden || pathname !== "/" || !isAndroid() || isInstalled()) return null;
+  if (hidden || pathname !== "/" || !isAndroid()) return null;
 
   return (
     <section className="toast android-pop" aria-label="U.Do for Android">
@@ -24,7 +25,7 @@ function AndroidPop() {
         <span>
           {started
             ? "It's in your downloads. If your phone asks, allow installs from this browser."
-            : "Reminders pop up on time, even when it's closed."}
+            : `Version ${APK_VERSION} for Android. Reminders pop up on time, even when it's closed.`}
         </span>
       </span>
       <button
@@ -32,7 +33,7 @@ function AndroidPop() {
         className="btn btn-icon"
         aria-label="Close"
         onClick={() => {
-          rememberDismissal();
+          rememberDismissal(APK_DISMISS_KEY);
           setHidden(true);
         }}
       >
@@ -43,11 +44,11 @@ function AndroidPop() {
           className="btn btn-primary"
           href={APK_URL}
           onClick={() => {
-            rememberDismissal();
+            rememberDismissal(APK_DISMISS_KEY);
             setStarted(true);
           }}
         >
-          <FiDownload /> Download
+          <FiDownload /> Download APK
         </a>
       )}
     </section>

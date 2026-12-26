@@ -11,24 +11,26 @@ import { IN_APP } from "../app/inApp";
  */
 
 // shortcut: names one GitHub release, change it once a newer one is published.
-const APK_VERSION = "1.1";
+export const APK_VERSION = "1.1";
 export const APK_URL = `https://github.com/kalosproo/u-do/releases/download/v${APK_VERSION}/U.Do-${APK_VERSION}.apk`;
 
 const DISMISS_KEY = "u_do_install_dismissed";
+// Its own, so having closed the add-to-home-screen card doesn't hide the app.
+export const APK_DISMISS_KEY = "u_do_apk_dismissed";
 const QUIET_DAYS = 14;
 
-export const dismissedRecently = () => {
+export const dismissedRecently = (key = DISMISS_KEY) => {
   try {
-    const at = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    const at = Number(localStorage.getItem(key) || 0);
     return Date.now() - at < QUIET_DAYS * 86_400_000;
   } catch {
     return false;
   }
 };
 
-export const rememberDismissal = () => {
+export const rememberDismissal = (key = DISMISS_KEY) => {
   try {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    localStorage.setItem(key, String(Date.now()));
   } catch {
     /* Hidden for this visit anyway. */
   }

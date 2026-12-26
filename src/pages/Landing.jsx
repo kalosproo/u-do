@@ -180,7 +180,7 @@ function Landing() {
                 </Link>
                 {isIOS() ? null : (
                   <a className="btn land-start" href={APK_URL}>
-                    <FiDownload /> Android app
+                    <FiDownload /> Android APK
                   </a>
                 )}
               </div>
