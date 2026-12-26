@@ -1,4 +1,4 @@
-import { copyDatabase } from "./database.js";
+import { runDatabase, savingPaused } from "./database.js";
 import { googleFetch } from "./google.js";
 import { project } from "./firestore.js";
 import { paymentService } from "./payments.js";
@@ -12,7 +12,7 @@ const roles = ["support", "admin", "owner"];
 const routes = {
   listAdminUsers: 0, findAdminUser: 0, getAdminUserDetail: 0,
   setUserPlan: 1, setUserDisabled: 1,
-  setAdminClaim: 2, backfillBilling: 2, seedPlanLimits: 2, updatePlans: 2, copyDatabase: 2,
+  setAdminClaim: 2, backfillBilling: 2, seedPlanLimits: 2, updatePlans: 2, moveDatabase: 2, restoreDatabase: 2,
 };
 class Refusal extends Error {}
 function requireThat(valid, message, status = 400) {
@@ -165,14 +165,39 @@ export async function handleAdmin(request, env, claims, send = googleFetch, pay 
       return reply({ ok: true, ...stats, nextPageToken: result.nextPageToken || null });
     }
 
-    if (method === "copyDatabase") {
-      const { cursor = null, check = false } = input;
-      requireThat((cursor === null || typeof cursor === "string") && typeof check === "boolean", "Invalid copy request.");
-      const response = await copyDatabase(env, { cursor, check });
+    async function database(action, request) {
+      const response = await runDatabase(env, action, request);
       const result = await response.json();
       requireThat(response.ok, result.error?.message, response.status);
-      if (!result.cursor) await commit([audit(check ? "database.check" : "database.copy", null, { stored: result.stored })]);
+      return result;
+    }
+
+    if (method === "moveDatabase") {
+      const { cursor = null, how } = input;
+      requireThat((cursor === null || typeof cursor === "string") && ["copy", "check", "back"].includes(how), "Invalid copy request.");
+      const result = await database("move", { cursor, how });
+      if (!result.cursor && !savingPaused(env)) await commit([audit("database." + how, null, { stored: result.stored })]);
       return reply({ ok: true, ...result });
+    }
+
+    if (method === "restoreDatabase") {
+      requireThat(typeof input.at === "string", "Choose a date and time.");
+      const { undo } = await database("restore", { at: input.at });
+      let removed = null;
+      try {
+        await new Promise(done => setTimeout(done, 3000)); // It restarts to do it.
+        // Accounts deleted since then came back too. Firebase sign-in knows which.
+        // shortcut: 40 outside calls a run is 4,000 people, page it with a cursor past that.
+        const people = await database("people");
+        const known = new Set();
+        for (let i = 0; i < people.length; i += 100)
+          for (const user of (await call(auth + "lookup", { localId: people.slice(i, i + 100) })).users ?? []) known.add(user.localId);
+        const gone = people.filter(uid => !known.has(uid));
+        await database("forget", gone);
+        removed = gone.length;
+        if (!savingPaused(env)) await commit([audit("database.restore", null, { at: input.at, undo, removed })]);
+      } catch { /* The answer says so. Without the undo code there would be no way back. */ }
+      return reply({ ok: true, undo, removed });
     }
 
     if (method === "seedPlanLimits" || method === "updatePlans") {

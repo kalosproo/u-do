@@ -36,9 +36,9 @@ gcloud firestore backups list --location=<your-database-location>
 The first backup appears within a day. Your database location is shown in the
 Firebase console under **Firestore → Database → (default)**, e.g. `asia-south1`.
 
-**7 days is deliberate.** The privacy policy tells people a deleted account
-survives in backups for at most 7 days. Keep the retention at 7 days or less,
-or change the policy (and bump its version in `src/utils/consent.js`) first.
+The privacy policy tells people a deleted account survives in backups for at
+most 30 days. Keep the retention at 30 days or less, or change the policy (and
+bump its version in `src/utils/consent.js`) first.
 
 ## Restore
 

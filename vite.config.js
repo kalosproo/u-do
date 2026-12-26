@@ -1,6 +1,5 @@
-import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Firebase and React change far less often than the app does. In their own
@@ -19,7 +18,7 @@ const withoutAds = {
   transformIndexHtml: (html) => html.replace(/<script async src="https:\/\/pagead2[^>]*><\/script>/, ''),
 }
 
-// Builds made with VITE_DATABASE=auto can use U.Do's own database once it is live. See docs/DATABASE.md.
+// The server says whether the data is in Firestore or in U.Do's own database. See docs/DATABASE.md.
 const ownDatabase = {
   find: /^firebase\/firestore$/,
   replacement: fileURLToPath(new URL('src/services/store.js', import.meta.url)),
@@ -28,7 +27,7 @@ const ownDatabase = {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [react(), mode === 'app' && withoutAds],
-  resolve: { alias: loadEnv(mode, process.cwd()).VITE_DATABASE === 'auto' ? [ownDatabase] : [] },
+  resolve: { alias: [ownDatabase] },
   build: {
     // `--mode app` is the Android app: the same pages, plus src/app.
     outDir: mode === 'app' ? 'dist-app' : 'dist',

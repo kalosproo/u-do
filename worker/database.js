@@ -8,6 +8,8 @@ import { googleFetch } from "./google.js";
 // U.Do's own database, on Cloudflare. It answers the same questions as Firestore, in the same words, so
 // everything that used Firestore can use it. Nothing does until DATABASE_ENABLED is "true".
 export const databaseOn = env => env.DATABASE_ENABLED === "true";
+/** While everything is copied from one to the other, the server saves to neither. */
+export const savingPaused = env => env.DATABASE_PAUSED === "true";
 
 const store = env => env.DATABASE.getByName("main", { locationHint: "apac" });
 const ask = (env, caller, body) => store(env).fetch("https://database.internal/", {
@@ -28,14 +30,16 @@ export function askFromServer(env, url, { body } = {}, person = { server: true }
   return ask(env, person, `{"path":${JSON.stringify(path)},"action":"${action}","request":${body || "null"}}`);
 }
 
-/** Copies everything from Firestore, or compares the two, a part at a time. */
-export const copyDatabase = (env, request) => ask(env, { server: true }, JSON.stringify({ action: "copy", request }));
+const OWNER = ["move", "restore", "people", "forget"];
+/** The owner's jobs from the admin site. */
+export const runDatabase = (env, action, request) => ask(env, { server: true }, JSON.stringify({ action, request }));
 
 const words = { 400: "INVALID_ARGUMENT", 403: "PERMISSION_DENIED", 404: "NOT_FOUND", 409: "ALREADY_EXISTS", 413: "INVALID_ARGUMENT" };
-const refuse = (code, message) => Response.json({ error: { code, message, status: words[code] ?? "UNAVAILABLE" } }, { status: code });
+export const refuse = (code, message) => Response.json({ error: { code, message, status: words[code] ?? "UNAVAILABLE" } }, { status: code });
 const forbidden = () => new Refusal(403, "Missing or insufficient permissions.");
 const split = path => [path.slice(0, path.lastIndexOf("/")), path.slice(path.lastIndexOf("/") + 1)];
-const WEEK = 7 * 86_400_000;
+const HOUR = 3_600_000;
+const WEEK = 168 * HOUR;
 
 async function readBody(request, most) {
   const chunks = [];
@@ -52,6 +56,7 @@ export class Database {
   constructor(state, env) {
     this.env = env;
     this.storage = state.storage;
+    this.restart = () => state.abort("Restoring");
     this.sql = state.storage.sql;
     this.clock = 0;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS docs (parent TEXT, id TEXT, fields TEXT NOT NULL,
@@ -59,6 +64,22 @@ export class Database {
     // The admin's lists are newest first. Without this, each look would read a whole collection.
     this.sql.exec("CREATE INDEX IF NOT EXISTS newest ON docs (parent, at) WHERE at IS NOT NULL");
     this.sql.exec("CREATE TABLE IF NOT EXISTS seen (week INTEGER, id TEXT, PRIMARY KEY (week, id)) WITHOUT ROWID");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS notes (name TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID");
+    this.live = this.note("live");
+  }
+
+  note(name, value) {
+    if (value !== undefined) this.sql.exec("INSERT OR REPLACE INTO notes VALUES (?, ?)", name, JSON.stringify(value));
+    const [row] = this.sql.exec("SELECT value FROM notes WHERE name = ?", name);
+    return row ? JSON.parse(row.value) : null;
+  }
+
+  /** Goes live only right after a check found every record the same while saving was paused. */
+  mayAnswer() {
+    if (!databaseOn(this.env) || this.live) return true;
+    if (Date.now() - this.note("matched") > HOUR) return false;
+    this.live = this.note("live", Date.now());
+    return true;
   }
 
   async fetch(request) {
@@ -66,9 +87,10 @@ export class Database {
       const caller = JSON.parse(decodeURIComponent(request.headers.get("X-Caller")));
       const known = caller.server || caller.uid;
       const { path = "", action, request: body } = await readBody(request, known ? 10_000_000 : 10_000);
-      if (action === "copy" && caller.server) return Response.json(await this.copy(body));
+      if (OWNER.includes(action) && caller.server) return Response.json(await this[action](body));
       if (typeof path !== "string" || !["get", "batchGet", "commit", "runQuery", "runAggregationQuery"].includes(action))
-        throw new Refusal(400, "Unknown operation.");
+        throw new Refusal(this.mayAnswer() ? 400 : 503, "Unknown operation.");
+      if (!this.mayAnswer()) throw new Refusal(503, "This database hasn't been copied and checked.");
       return Response.json(this[action](caller, body ?? {}, path));
     } catch (error) {
       if (error instanceof Refusal) return refuse(error.status, error.message);
@@ -132,6 +154,7 @@ export class Database {
   /** All of the writes or none of them. Nothing else can run in between, so no lock is needed. */
   commit(caller, { writes, id }) {
     if (!Array.isArray(writes) || writes.length > 500) throw new Refusal(400, "Invalid writes.");
+    if (savingPaused(this.env)) throw new Refusal(503, "Saving is paused for a few minutes.");
     const time = this.tick();
     const week = Math.floor(Date.now() / WEEK);
     const once = typeof id === "string" && id.length <= 64;
@@ -228,34 +251,118 @@ export class Database {
     return [{ result: { aggregateFields: countAnswer(structuredAggregationQuery, count) }, readTime: this.tick() }];
   }
 
-  async copy({ cursor, check }) {
-    if (databaseOn(this.env)) throw new Refusal(409, "This database is live, so Firebase's copy can't replace it.");
-    if (!cursor && !check) this.sql.exec("DELETE FROM docs");
-    const report = { read: 0, different: 0, cursor: null };
-    let last = cursor && ROOT + "/" + pathOf(cursor);
-    // Cloudflare allows 50 outside calls a run on the free plan. The admin site asks again from the cursor.
+  /** Firebase itself, whichever database is live. */
+  async firebase(action, body) {
+    const response = await googleFetch({ GOOGLE_SERVICE_ACCOUNT: this.env.GOOGLE_SERVICE_ACCOUNT },
+      "https://firestore.googleapis.com/v1/" + ROOT + ":" + action, { method: "POST", body: JSON.stringify(body) });
+    if (!response.ok) throw new Refusal(503, "Firebase didn't answer. Nothing is lost: run this again.");
+    return response.json();
+  }
+
+  /** Puts everything back as it was at a moment since the switch. Restoring the bookmark it gives undoes that. */
+  async restore({ at }) {
+    const undoing = /^[\w-]{40,200}$/.test(at);
+    const time = Date.parse(at);
+    if (!databaseOn(this.env) || !this.live || !(undoing || (time > this.live && time < Date.now())))
+      throw new Refusal(409, "Choose a time between the switch and now.");
+    if (!undoing && Date.now() - time > 29 * 24 * HOUR) throw new Refusal(409, "Only the last 29 days can be restored.");
+    const bookmark = undoing ? at : await this.storage.getBookmarkForTime(time);
+    const undo = await this.storage.onNextSessionRestoreBookmark(bookmark);
+    setTimeout(this.restart, 1000);
+    return { undo };
+  }
+
+  /** Everyone with something stored under their account. */
+  people() {
+    return this.sql.exec(`SELECT DISTINCT id FROM docs WHERE parent IN ('billing', 'consents', 'profiles', 'usageCounters', 'users')
+      UNION SELECT DISTINCT substr(parent, 7, instr(substr(parent, 7), '/') - 1) FROM docs WHERE parent GLOB 'users/*/*'`)
+      .toArray().map(({ id }) => id);
+  }
+
+  /** Removes what a restore brought back of deleted accounts, as worker/accountCore.js did. Payment records stay. */
+  forget(gone) {
+    this.storage.transactionSync(() => {
+      for (const uid of gone) {
+        const rooms = this.sql.exec("SELECT id FROM docs WHERE parent = 'rooms' AND json_extract(fields, '$.host.stringValue') = ?", uid)
+          .toArray().map(({ id }) => id);
+        for (const parent of ["users/" + uid, "profiles/" + uid, ...rooms.map(id => "rooms/" + id)])
+          this.sql.exec("DELETE FROM docs WHERE parent = ? OR (parent > ? AND parent < ?)", parent, parent + "/", parent + "0");
+        for (const id of [uid, ...rooms]) this.sql.exec("DELETE FROM docs WHERE id = ?", id);
+        this.sql.exec(`DELETE FROM docs WHERE parent IN ('usernames', 'inviteCodes', 'activityEvents')
+          AND json_extract(fields, '$.uid.stringValue') = ?`, uid);
+      }
+    });
+    return {};
+  }
+
+  // Cloudflare allows 50 outside calls a run on the free plan. The admin site asks again from the cursor.
+  async move({ cursor, how }) {
+    if (how === "copy" && databaseOn(this.env))
+      throw new Refusal(409, "This database is live, so Firebase's copy can't replace it.");
+    if (how === "back" && !(databaseOn(this.env) && savingPaused(this.env)))
+      throw new Refusal(409, "Copying back needs this database to be live, with saving paused.");
+    if (!cursor) {
+      this.note("report", { read: 0, different: 0 });
+      this.note("matched", 0);
+      if (how === "copy") {
+        this.live = this.note("live", false);
+        this.sql.exec("DELETE FROM docs");
+      }
+    }
+    const report = this.note("report");
+    const next = how === "back" && cursor !== "sent" && !cursor?.startsWith(ROOT)
+      ? await this.sendBack(cursor ?? "", report) ?? "sent" : await this.readFirebase(cursor, how, report);
+    this.note("report", report);
+    const [{ stored }] = this.sql.exec("SELECT COUNT(*) AS stored FROM docs");
+    const same = !report.different && report.read === stored;
+    if (!next && how === "check" && same && savingPaused(this.env) && !databaseOn(this.env)) this.note("matched", Date.now());
+    // Firebase has it all now, so this one mustn't be used again without a new check.
+    if (!next && how === "back") this.live = this.note("live", false);
+    return { ...report, stored, cursor: next, paused: savingPaused(this.env) };
+  }
+
+  /** Goes through Firebase's documents: keeps them, compares them, or removes the ones we no longer have. */
+  async readFirebase(cursor, how, report) {
+    let last = cursor?.startsWith(ROOT) ? ROOT + "/" + pathOf(cursor) : null;
     for (let page = 0; page < 20; page++) {
-      const response = await googleFetch(this.env, "https://firestore.googleapis.com/v1/" + ROOT + ":runQuery", {
-        method: "POST", body: JSON.stringify({ structuredQuery: {
-          from: [{ allDescendants: true }], orderBy: [{ field: { fieldPath: "__name__" } }], limit: 200,
-          startAt: last ? { before: false, values: [{ referenceValue: last }] } : undefined,
-        } }),
-      });
-      if (!response.ok) throw new Refusal(503, "Couldn't read from Firebase.");
-      const docs = (await response.json()).flatMap(row => row.document ?? []);
+      const rows = await this.firebase("runQuery", { structuredQuery: {
+        from: [{ allDescendants: true }], orderBy: [{ field: { fieldPath: "__name__" } }], limit: 200,
+        startAt: last ? { before: false, values: [{ referenceValue: last }] } : undefined,
+      } });
+      const docs = rows.flatMap(row => row.document ?? []);
+      const other = [];
       this.storage.transactionSync(() => {
         for (const doc of docs) {
           const path = pathOf(doc.name);
           const fields = cleanFields(doc.fields);
-          if (!check) this.save(path, { fields, createTime: timestamp(doc.createTime), updateTime: timestamp(doc.updateTime) });
-          else if (!isDeepStrictEqual(this.read(path)?.fields, fields)) report.different++;
+          const ours = how === "copy" ? null : this.read(path);
+          if (how === "copy") this.save(path, { fields, createTime: timestamp(doc.createTime), updateTime: timestamp(doc.updateTime) });
+          else if (!ours || (how === "check" && !isDeepStrictEqual(ours.fields, fields))) other.push({ delete: doc.name });
         }
       });
+      if (how === "back" && other.length) await this.firebase("commit", { writes: other });
       report.read += docs.length;
+      report.different += other.length;
       last = docs.at(-1)?.name;
-      report.cursor = docs.length === 200 ? last : null;
-      if (!report.cursor) break;
+      if (docs.length < 200) return null;
     }
-    return { ...report, stored: this.sql.exec("SELECT COUNT(*) AS n FROM docs").one().n };
+    return last;
+  }
+
+  /** Writes our documents to Firebase, only the ones it doesn't have the same. */
+  async sendBack(after, report) {
+    for (let page = 0; page < 20; page++) {
+      const docs = [...this.sql.exec("SELECT * FROM docs WHERE (parent, id) > (?, ?) ORDER BY parent, id LIMIT 100", ...split(after))]
+        .map(row => this.unpack(row));
+      if (!docs.length) return null;
+      const answers = await this.firebase("batchGet", { documents: docs.map(doc => doc.name) });
+      const theirs = new Map(answers.flatMap(({ found }) => found ? [[found.name, cleanFields(found.fields)]] : []));
+      const writes = docs.filter(({ name, fields }) => !isDeepStrictEqual(theirs.get(name), fields))
+        .map(({ name, fields }) => ({ update: { name, fields } }));
+      if (writes.length) await this.firebase("commit", { writes });
+      report.different += writes.length;
+      after = pathOf(docs.at(-1).name);
+    }
+    return after;
   }
 }

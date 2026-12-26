@@ -68,7 +68,7 @@ function DeleteAccount() {
             <li>It can&apos;t be undone. We can&apos;t recover it for you, even if you ask.</li>
             <li>A Pro subscription is cancelled first. The rest of a paid period isn&apos;t refunded.</li>
             <li>Your username becomes free for someone else to take.</li>
-            <li>Backup copies expire within 7 days and are never restored.</li>
+            <li>Backup copies expire within 30 days. If we ever restore one, your account is removed again.</li>
           </ul>
           <p className="panel-note">
             Want a copy? Use Export in Your data above first. Details in the{" "}

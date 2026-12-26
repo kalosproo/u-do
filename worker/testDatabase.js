@@ -3,9 +3,10 @@ import { Database } from "./database.js";
 import { locate } from "./documents.js";
 
 /** The real database class on Node's own SQLite, for tests. */
-export function testDatabase(env = {}) {
+export function testDatabase(env = {}, { abort, ...history } = {}) {
   const db = new DatabaseSync(":memory:");
-  const store = new Database({ storage: {
+  const store = new Database({ abort, storage: {
+    ...history,
     sql: { exec(sql, ...values) {
       const rows = db.prepare(sql).all(...values);
       return Object.assign(rows, { toArray: () => rows, one: () => rows[0] });

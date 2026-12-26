@@ -1,5 +1,5 @@
-// Stands in for "firebase/firestore" in builds made with VITE_DATABASE=auto (see vite.config.js). The server
-// says which database is live, so the website, the admin and phones all change over by themselves on the day.
+// Stands in for "firebase/firestore" everywhere (see vite.config.js). The server says which database is live,
+// so the website, the admin and phones all change over by themselves on the day.
 import { lookForSwitch, onCloudflare } from "./databaseSwitch.js";
 
 if (!onCloudflare) {

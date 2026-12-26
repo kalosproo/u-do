@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { computeOverview } from "../functions/src/admin/computeOverview.js";
 import { firestore, project } from "./firestore.js";
 import { authorizeAttempt } from "./auth.js";
-import { askFromApp, askFromServer, databaseOn, personOf } from "./database.js";
+import { askFromApp, askFromServer, databaseOn, personOf, savingPaused } from "./database.js";
 import { reportError, listErrors } from "./errors.js";
 import { askAssistant } from "./assistant.js";
 import { googleFetch } from "./google.js";
@@ -26,7 +26,7 @@ const keys = createRemoteJWKSet(new URL(
 
 const managedRoutes = new Set(["/listAdminUsers", "/findAdminUser", "/getAdminUserDetail",
   "/setAdminClaim", "/seedPlanLimits", "/backfillBilling", "/updatePlans", "/setUserPlan",
-  "/cancelUserSubscription", "/setUserDisabled", "/copyDatabase"]);
+  "/cancelUserSubscription", "/setUserDisabled", "/moveDatabase", "/restoreDatabase"]);
 
 async function currentAdmin(env, claims) {
   const result = await googleFetch(env, "https://identitytoolkit.googleapis.com/v1/projects/u-do-0/accounts:lookup",
@@ -147,7 +147,8 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
 export default {
   fetch: api(),
   async scheduled(event, env) {
-    if (!env.GOOGLE_SERVICE_ACCOUNT) return;
+    // While saving is paused nothing could note what was sent, and it would go out again.
+    if (!env.GOOGLE_SERVICE_ACCOUNT || savingPaused(env)) return;
     if (event.cron === "* * * * *") await scheduledPush(env, event);
     if (event.cron === "*/10 * * * *") await scheduledMail(env, event);
     if (event.cron === "15 0 * * *") await checkOverdue(env);
