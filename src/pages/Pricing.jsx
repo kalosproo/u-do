@@ -1,14 +1,15 @@
+import { IN_APP } from "../app/inApp";
 import LegalPage from "../components/legal/LegalPage";
 import PaymentTerms from "../components/legal/PaymentTerms";
-import { useProPlan } from "../hooks/useProPlan";
-import { isOnSale } from "../services/billing";
+import Plans from "../components/Plans";
+import { isOnSale, useProPlan } from "../hooks/useProPlan";
 import { TERMS_UPDATED, TERMS_VERSION } from "../utils/consent";
 import { formatMoney } from "../utils/money";
 
 const EMAIL = "muttukururahul@gmail.com";
 
 /**
- * What U.Do costs, how to cancel, how refunds work and who to complain to.
+ * What U.Do costs, buying Pro, how to cancel, how refunds work and who to complain to.
  *
  * Indian e-commerce rules want all of this easy to find before anyone pays, so
  * it is readable signed out. Who sells it is typed in by an owner on the admin
@@ -19,8 +20,11 @@ function Pricing() {
   const seller = pro?.seller || {};
   const email = seller.email || EMAIL;
 
+  // Google Play wants its own billing for anything bought inside an app, so the app never sells Pro.
+  const lead = !IN_APP && isOnSale(pro) ? <Plans pro={pro} /> : null;
+
   return (
-    <LegalPage title="Pricing, refunds and contact" version={TERMS_VERSION} updated={TERMS_UPDATED}>
+    <LegalPage title="Pricing, refunds and contact" version={TERMS_VERSION} updated={TERMS_UPDATED} lead={lead}>
       <h2>What it costs</h2>
       <ul>
         <li><strong>Free</strong> costs nothing and needs no card. It shows ads.</li>
@@ -29,7 +33,7 @@ function Pricing() {
           {pro === undefined
             ? "…"
             : isOnSale(pro)
-              ? `is ${formatMoney(pro.priceMinor, pro.currency || "INR")} a month. That is the full price, with any tax included. It has no ads and no limits.`
+              ? `is ${formatMoney(pro.priceMinor, pro.currency || "INR")} a month. That is the full price, with any tax included. It has no ads, and no monthly limit on the assistant.`
               : "isn't on sale at the moment."}
         </li>
       </ul>

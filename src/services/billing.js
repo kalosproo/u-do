@@ -26,9 +26,9 @@ async function payment(name, payload = {}) {
  * Upgrading to Pro through Razorpay Checkout.
  *
  * The browser only collects the payment. It never decides who is Pro: the
- * server starts the subscription, Razorpay's signed webhook activates it, and
- * the Plan card follows billing/{uid} as it changes. Closing this tab mid-way
- * loses nothing — the webhook still arrives.
+ * server starts the subscription, then activates it once Razorpay says it is
+ * paid, by its signed webhook or when asked. Closing this tab mid-way loses
+ * nothing: the webhook still arrives.
  */
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
@@ -49,9 +49,6 @@ const loadCheckout = () => {
   });
   return loading;
 };
-
-/** Sale needs a price, the Razorpay plan behind it, and the seller's details for people to see. */
-export const isOnSale = (pro) => pro?.priceMinor > 0 && Boolean(pro.razorpayPlanId && pro.seller);
 
 const message = (error, fallback) => error?.message || fallback;
 
@@ -82,6 +79,18 @@ export const startPro = async (user, priceMinor) => {
     });
     checkout.open();
   });
+};
+
+/** Whether Pro is on. The server asks Razorpay when it hasn't heard yet. */
+export const checkPro = async () => (await payment("confirmProSubscription")).data.pro === true;
+
+/** After paying. Razorpay needs a moment itself, so this asks a few times. */
+export const waitForPro = async () => {
+  for (const seconds of [1, 3, 6, 10, 15]) {
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    if (await checkPro().catch(() => false)) return true;
+  }
+  return false;
 };
 
 /** Pro until the end of the period already paid for, then Free. */

@@ -55,7 +55,7 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     }
     const consumer = ["/authorizeAuthAttempt", "/reportClientError", "/askAssistant", "/getCalendarFeedUrl",
       "/deleteMyAccount", "/signOutEverywhere", "/sendTestPush", "/syncUsage", "/sendAccountEmail",
-      "/createProSubscription", "/cancelProSubscription"].includes(path);
+      "/createProSubscription", "/confirmProSubscription", "/cancelProSubscription"].includes(path);
     // The app and the admin site both read and write here, once the database is switched on. Until then
     // they ask here whether it is (src/services/databaseSwitch.js).
     const database = path === "/database";
@@ -113,7 +113,7 @@ export function api(keySet = keys, send = fetch, verifyAdmin = currentAdmin) {
     if (path === "/sendAccountEmail") return serve(() => handleMail(request, env, claims, ctx));
     if (path === "/deleteMyAccount" || path === "/signOutEverywhere")
       return serve(() => handleAccount(request, env, claims));
-    if (path === "/createProSubscription" || path === "/cancelProSubscription")
+    if (["/createProSubscription", "/confirmProSubscription", "/cancelProSubscription"].includes(path))
       return serve(() => handlePayment(request, env, claims));
     const role = claims.adminRole ?? "support";
     if (claims.admin !== true || claims.firebase?.sign_in_second_factor !== "totp" ||

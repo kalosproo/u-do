@@ -7,7 +7,7 @@ import "../../styles/legal.css";
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** A legal document as a page: the text at a readable measure, its headings beside it. */
-function LegalPage({ title, version, updated, children }) {
+function LegalPage({ title, version, updated, lead, children }) {
   const [sections, setSections] = useState([]);
 
   // Read from the text itself, so the list can never drift from the document.
@@ -31,6 +31,8 @@ function LegalPage({ title, version, updated, children }) {
           </p>
         </div>
       </header>
+
+      {lead}
 
       <div className="legal">
         <div className="panel">

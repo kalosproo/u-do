@@ -87,7 +87,7 @@ window.fetch = async (input, init) => {
   if (url.startsWith("https://firestore.googleapis.com/v1/")) return answer(url, init.body);
   const response = await browserFetch(input, init);
   // These change someone's plan or counts on the server, and Razorpay confirms a little later.
-  const [, name] = /\/(syncUsage|createProSubscription|cancelProSubscription)$/.exec(url) ?? [];
+  const [, name] = /\/(syncUsage|createProSubscription|confirmProSubscription|cancelProSubscription)$/.exec(url) ?? [];
   if (name) {
     if (name !== "syncUsage") hurryUntil = Date.now() + 5 * 60_000;
     for (const listener of listeners) if (listener.plan) listener.look();

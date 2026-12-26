@@ -62,7 +62,7 @@ if (window.location.pathname !== "/") preload(window.location.pathname);
 /** The signed-in chrome. Login sits outside it, on its own full-page canvas. */
 function AppLayout() {
   const { user } = useAuth();
-  const { adsEnabled: showAds } = usePlan();
+  const { adsEnabled: showAds, planId, loading } = usePlan();
   const { pathname } = useLocation();
   const arrival = useNavigationType();
 
@@ -80,7 +80,7 @@ function AppLayout() {
 
   return (
     <>
-      <Sidebar user={user} preload={preload} />
+      <Sidebar user={user} preload={preload} onFree={Boolean(user) && !loading && planId === "free"} />
       <QuickCapture />
       <CommandPalette />
       <KeyboardShortcuts />

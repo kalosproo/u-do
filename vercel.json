@@ -22,6 +22,7 @@
     { "source": "/api/database", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/database" },
     { "source": "/api/emailUnsubscribe", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/emailUnsubscribe" },
     { "source": "/api/createProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/createProSubscription" },
+    { "source": "/api/confirmProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/confirmProSubscription" },
     { "source": "/api/cancelProSubscription", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/cancelProSubscription" },
     { "source": "/api/razorpayWebhook", "destination": "https://udo-admin-api.udo-admin-worker.workers.dev/razorpayWebhook" },
     {

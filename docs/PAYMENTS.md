@@ -1,12 +1,14 @@
 # Payments (Pro via Razorpay)
 
 Pro is **off until you switch it on**. Until all of the steps below are done,
-the app shows no Plan card to Free accounts and the server refuses to start
+the app offers Pro nowhere and the server refuses to start
 a checkout — nothing can be charged by accident.
 
 ## How it works
 
-1. Profile → **Upgrade to Pro** shows the full price, that it repeats, and a box
+1. `/pricing` shows Free and Pro side by side. Free accounts reach it from **Get Pro**
+   in the menu (only with live keys), Profile → Plan, and the note about a limit.
+   **Get Pro** there shows the full price, that it repeats, and a box
    to tick (18 or over, agrees to pay every month). Then it calls
    `createProSubscription`, which refuses without that agreement or if the price
    has changed, and keeps the agreement on `subscriptions/{id}`. The server
@@ -14,7 +16,10 @@ a checkout — nothing can be charged by accident.
 2. Razorpay Checkout opens in the browser and collects the payment.
 3. Razorpay calls `razorpayWebhook`. The server checks the signature, then
    writes `subscriptions/{id}`, `billing/{uid}` and `payments/{id}`.
-   **Only the webhook makes an account Pro** — never the browser.
+   In case that is late or lost, the page also calls `confirmProSubscription`
+   after paying, and again if someone comes back to `/pricing` mid-way: the
+   server asks Razorpay itself. **Only Razorpay's word makes an account Pro**,
+   never the browser's.
 4. Profile → **Cancel Pro** calls `cancelProSubscription`: Pro until the end
    of the paid period, then Free. The same goes for someone who cancels from
    their bank or UPI app. While a failed renewal is being retried, cancelling
@@ -23,7 +28,8 @@ a checkout — nothing can be charged by accident.
    data is deleted. If Razorpay can't be reached, the deletion doesn't start.
 
 Once a day `checkOverdue` asks Razorpay about up to seven people on Pro whose
-paid time ended more than four days ago, in case a webhook never arrived. A payment from a
+paid time ended more than four days ago, in case a webhook never arrived. With live keys in,
+it also ends Pro that was bought with a test card. A payment from a
 deleted account, or two subscriptions charging one account, shows up in the
 admin console under Errors: check those for a refund.
 
@@ -60,7 +66,7 @@ Do the list in [LEGAL.md](LEGAL.md) first.
    matching Razorpay plan itself, so what the app shows and what Razorpay
    charges can't disagree. Don't create a plan by hand.
 
-The Plan card appears for Free accounts as soon as step 5 is saved. Emptying
+`/pricing` and the Plan card offer Pro as soon as step 5 is saved. Emptying
 the price takes Pro off sale; people already subscribed keep it. A new price
 applies to new customers only.
 
@@ -87,24 +93,30 @@ the price on **Plans** instead.
 
 ## Test mode first
 
-Use Razorpay **test** keys for steps 1–5, buy Pro with a test card, and watch
-Profile flip to Pro once the webhook lands. Then cancel and check it says
-"Pro until …". Switch to live keys only after that works (step 3 again),
-then save the price once more on **Plans**: a Razorpay plan belongs to
-the keys that made it.
+Use Razorpay **test** keys for steps 1–5, open `/pricing`, buy Pro with a test card,
+and watch the page change to "You're on Pro". Then cancel in Profile and check it says
+"Pro until …". While the keys are test ones the page says so, and the menu doesn't
+offer Pro.
+
+Switch to live keys only after that works:
+
+1. In Razorpay's **live** mode, generate new keys and add the webhook again with a **new**
+   secret. Test and live mode each have their own, and with the old secret Razorpay's test
+   messages could still keep test accounts on Pro.
+2. Store all three again (step 3).
+3. Save the price once more on **Plans**: a Razorpay plan belongs to the keys that made it.
+4. Buy Pro once with a real card, check **Webhooks** in the admin console shows the event,
+   then cancel and refund it in Razorpay.
 
 ## Android app
 
 Google Play requires Play Billing for subscriptions bought inside an app.
-The Plan card therefore never offers an upgrade inside the Android app (it
-detects the `android-app://` referrer); people upgrade on the website, and
-Pro then applies everywhere they sign in.
+The Android app is therefore built without any way to buy Pro; people upgrade on
+the website, and Pro then applies everywhere they sign in.
 
 ## Not verified here
 
-- No real or test-mode Razorpay call has been made from this repo — the
-  network to Razorpay isn't reachable from where this was built. The webhook
-  handling, signature checks and deletion-cancel were tested with Razorpay
-  and Firestore faked (`npm test` in `worker`).
-- Checkout opening in a real browser is **UNVERIFIED** until step "Test mode
-  first" above is done.
+- Razorpay isn't reachable from where this was built, so the webhook handling,
+  signature checks and deletion-cancel were tested with Razorpay faked (`npm test`
+  in `worker`), and so was buying on `/pricing` in a browser. Redo "Test mode first"
+  after changing any of it.

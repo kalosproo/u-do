@@ -241,6 +241,20 @@ export function paymentService(env, send = (url, init) => googleFetch(env, url, 
     }
   }
 
+  const settle = sub => apply({ event: "subscription." + sub.status, payload: { subscription: { entity: sub } } });
+
+  // Asked right after paying, so Pro doesn't depend on Razorpay's webhook arriving.
+  async function confirm(uid) {
+    const pro = bill => bill?.fields?.planId?.stringValue === "pro";
+    const bill = await db("/billing/" + uid);
+    const id = bill?.fields?.subscriptionId?.stringValue;
+    if (pro(bill) || !subId(id) || finished(bill.fields.subscriptionStatus?.stringValue)) return reply(200, { pro: pro(bill) });
+    const sub = await look(id);
+    if (sub?.id !== id || sub.status !== "active" || sub.notes?.uid !== uid) return reply(200, { pro: false });
+    await settle(sub);
+    return reply(200, { pro: pro(await db("/billing/" + uid)) });
+  }
+
   async function webhook(request) {
     const signature = request.headers.get("x-razorpay-signature");
     const id = request.headers.get("x-razorpay-event-id");
@@ -270,6 +284,7 @@ export function paymentService(env, send = (url, init) => googleFetch(env, url, 
       if (path === "/razorpayWebhook") return await webhook(request);
       if (!valid(claims?.sub)) return fail(401, "Sign in again.");
       if (path === "/createProSubscription") return await create(claims.sub, await request.json());
+      if (path === "/confirmProSubscription") return await confirm(claims.sub);
       if (path === "/cancelProSubscription") return await cancel(claims.sub);
       if (path !== "/cancelUserSubscription") return fail(404, "Unknown operation.");
       if (claims.admin !== true || !["admin", "owner"].includes(claims.adminRole) ||
@@ -297,9 +312,12 @@ export function paymentService(env, send = (url, init) => googleFetch(env, url, 
       if (!subId(id)) continue;
       // One that fails must not keep the rest on Pro for ever.
       try {
-        const sub = await razor("/subscriptions/" + id);
-        if (sub.id === id && sub.status !== "pending")
-          await apply({ event: "subscription." + sub.status, payload: { subscription: { entity: sub } } });
+        let sub = await look(id);
+        // Bought with a test card before the live keys went in, so nobody is paying for it.
+        if (!sub && env.RAZORPAY_KEY_ID.startsWith("rzp_live_"))
+          sub = { id, status: "expired", notes: { uid: row.document.name.split("/").at(-1) } };
+        if (!sub) throw new Error("Unknown subscription");
+        if (sub.id === id && sub.status !== "pending") await settle(sub);
       } catch { await logServer(env, "checkOverdue", `Couldn't check subscription ${id}. Look it up in Razorpay.`); }
     }
   }
