@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { FiX } from "react-icons/fi";
 
-/** The frame the planner's dialogs share: a title, a close button, Escape. */
-function PlannerSheet({ title, onClose, children }) {
+/** The frame the planner's dialogs share: a title, a close button, Escape. Only the middle scrolls. */
+function PlannerSheet({ title, onClose, actions, children }) {
   useEffect(() => {
     const onKeyDown = (event) => event.key === "Escape" && onClose();
     document.addEventListener("keydown", onKeyDown);
@@ -18,7 +18,8 @@ function PlannerSheet({ title, onClose, children }) {
             <FiX aria-hidden="true" />
           </button>
         </div>
-        {children}
+        <div className="autoplan-body">{children}</div>
+        {actions ? <div className="autoplan-actions">{actions}</div> : null}
       </section>
     </div>
   );
