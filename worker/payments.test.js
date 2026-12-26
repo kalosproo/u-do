@@ -57,7 +57,7 @@ const fixture = (env = config, active = false, { extra = {}, answer = () => subs
 test("disabled or partially configured payments never contact providers", async () => {
   for (const env of [{}, { ...config, PAYMENTS_ENABLED: "false" }, { ...config, RAZORPAY_WEBHOOK_SECRET: "" }]) {
     const { run, calls, provider, service } = fixture(env);
-    for (const path of ["createProSubscription", "cancelProSubscription", "razorpayWebhook", "cancelUserSubscription"])
+    for (const path of ["createProSubscription", "confirmProSubscription", "cancelProSubscription", "razorpayWebhook", "cancelUserSubscription"])
       assert.equal((await run(path)).status, 503);
     await service.overdue();
     assert.equal(calls.length + provider.length, 0);
@@ -186,6 +186,42 @@ test("one broken account doesn't stop the daily check for the rest", async () =>
   assert.equal(documents["billing/alice"].planId.stringValue, "pro");
   assert.equal(documents["billing/bob"].planId.stringValue, "free");
   assert.deepEqual(mails.map(([uid, kind]) => [uid, kind]), [["bob", "ended"]]);
+});
+
+test("someone who paid gets Pro without waiting for the webhook, and only for their own payment", async () => {
+  const bill = { "billing/alice": { planId: text("free"), subscriptionStatus: text("pending"), subscriptionId: text("sub_example") } };
+  const ask = async (sub, extra = bill) => {
+    const { run, documents, mails, provider, hook } = fixture(config, false, { extra, answer: () => ({ ...subscription, current_end: soon, ...sub }) });
+    const { pro } = await (await run("confirmProSubscription")).json();
+    return { pro, plan: documents["billing/alice"].planId.stringValue, documents, mails, provider, hook };
+  };
+  const paidUp = await ask({ status: "active" });
+  assert.deepEqual([paidUp.pro, paidUp.plan], [true, "pro"]);
+  assert.equal(Date.parse(paidUp.documents["billing/alice"].currentPeriodEnd.timestampValue), soon * 1000);
+  // The webhook coming in afterwards still sends the receipt, and only that.
+  assert.equal(paidUp.mails.length, 0);
+  await paidUp.hook("subscription.charged", { status: "active", current_end: soon, paid_count: 1 }, paid, Math.floor(Date.now() / 1000) - 60);
+  assert.deepEqual(paidUp.mails.map(([, kind]) => kind), ["started"]);
+  assert.equal(paidUp.documents["billing/alice"].planId.stringValue, "pro");
+
+  for (const sub of [{ status: "created" }, { status: "authenticated" }, { status: "active", notes: { uid: "bob" } }]) {
+    const { pro, plan } = await ask(sub);
+    assert.deepEqual([pro, plan], [false, "free"]);
+  }
+  const never = await ask({ status: "active" }, {});
+  assert.deepEqual([never.pro, never.provider.length], [false, 0]);
+});
+
+test("Pro bought with a test card ends once the live keys are in", async () => {
+  const old = { timestampValue: new Date(Date.now() - 9 * 86400000).toISOString() };
+  const after = async key => {
+    const { service, documents } = fixture({ ...config, RAZORPAY_KEY_ID: key }, false, { answer: () => 400, extra: {
+      "billing/alice": { planId: text("pro"), subscriptionStatus: text("active"), subscriptionId: text("sub_example"), currentPeriodEnd: old } } });
+    await service.overdue();
+    return documents["billing/alice"].planId.stringValue;
+  };
+  assert.equal(await after("rzp_live_fixture"), "free");
+  assert.equal(await after("rzp_test_fixture"), "pro");
 });
 
 test("cancelling says until when Pro lasts", async () => {

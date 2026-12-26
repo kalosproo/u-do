@@ -133,8 +133,3 @@ label.setting { cursor: pointer; }
   .settings > .calendar-sync:has(> .btn) { display: flex; gap: var(--s-3); align-items: flex-start; }
   .setting .btn { min-height: var(--tap-target); }
 }
-
-/* The step before paying. */
-.plan-agree { display: grid; gap: var(--s-3); margin: var(--s-2) 0 var(--s-4); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2); }
-.plan-agree a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.plan-agree-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }

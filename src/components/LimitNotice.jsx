@@ -31,7 +31,7 @@ function LimitNotice({ user }) {
       </span>
       {/* Google Play doesn't let an app point to a purchase made elsewhere. */}
       {IN_APP ? null : (
-        <Link to="/profile#plan" className="btn btn-primary" onClick={close}>See Pro</Link>
+        <Link to="/pricing" className="btn btn-primary" onClick={close}>See Pro</Link>
       )}
       <button type="button" className="btn btn-icon" onClick={close} aria-label="Close">
         <FiX />
