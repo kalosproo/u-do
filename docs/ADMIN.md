@@ -41,8 +41,13 @@ Both people need a U.Do account first, and their email in `ADMIN_EMAILS` in
 ## The server
 
 The admin site, reminders, emails and payments run on the Cloudflare Worker in
-`worker/`, not on Firebase Functions, which need a paid plan. Vercel doesn't deploy
-it. After merging a change to `worker/`:
+`worker/`, not on Firebase Functions, which need a paid plan. Vercel doesn't deploy it.
+Cloudflare does, by itself, after every merge to `main`. The merge commit on GitHub shows
+whether it worked. The connection is in Cloudflare → Workers & Pages → `udo-admin-api` →
+Settings → Builds: branch `main`, root directory `worker`, deploy command
+`npx wrangler deploy`, other branches off. Settings and secrets saved in the dashboard stay.
+
+To deploy by hand instead:
 
 ```sh
 cd worker
@@ -58,9 +63,8 @@ It needs one secret, `GOOGLE_SERVICE_ACCOUNT` (the JSON key of
 the admin site is read only. `npx wrangler secret list` shows whether it's there.
 
 After a deploy, check: the admin site opens and lists users, Profile → **Send a test**
-arrives, and the assistant answers. If something is wrong, check out the previous commit
-and deploy it the same way, rather than using Rollback in the dashboard, so the timers
-match the code.
+arrives, and the assistant answers. If something is wrong, revert the merge on GitHub,
+rather than using Rollback in the dashboard, so the timers match the code.
 
 To let someone else see the server, its logs and settings: Cloudflare → Workers &
 Pages → `udo-admin-api` → **Invite**, access level **Editor**. `wrangler login` doesn't

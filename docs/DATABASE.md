@@ -20,7 +20,11 @@ themselves. Android 1.1 only knows Firestore, and stops working at the switch.
 
 Pick a quiet hour. It takes about ten minutes, and U.Do can't be used during them. An owner signs in to the
 admin **first** and stays on Settings. The database refuses to go live unless step 3 found every record the
-same within the last hour, so steps can't be skipped by accident.
+same within the last hour, so steps can't be skipped by accident. Merge nothing meanwhile.
+
+Without a computer: instead of the `wrangler` commands, set the same names in Cloudflare → `udo-admin-api` →
+Settings → Variables and Secrets, as plain text. Instead of the `firebase` command, paste
+`firestore.locked.rules` into Firebase → Firestore → Rules and publish.
 
 1. Pause the server's own saving and its scheduled jobs. In `worker/`:
    `npx wrangler deploy --var DATABASE_PAUSED:true`
